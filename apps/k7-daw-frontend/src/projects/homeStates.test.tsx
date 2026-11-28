@@ -76,6 +76,7 @@ describe("the home page with only the examples", () => {
     expect(html).toMatch(
       /Could not list your workspaces.*<details.*file service: no code root.*<\/details>/s,
     );
+    expect(html).not.toContain("No workspace yet");
   });
 });
 

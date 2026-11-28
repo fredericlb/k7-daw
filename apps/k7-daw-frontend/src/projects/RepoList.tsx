@@ -299,7 +299,8 @@ export function RepoList({
         <div className="type-secondary text-fg-2">
           <Loading label={m["common.loading"]()} />
         </div>
-      ) : workspaces.length === 0 ? (
+      ) : workspaces.length === 0 && error ? null : workspaces.length === 0 ? (
+        // A list that could not be read is no empty one: the headline above says so, and the poll asks again.
         <EmptyState
           glyph={<Folder />}
           title={m["repos.emptyTitle"]()}

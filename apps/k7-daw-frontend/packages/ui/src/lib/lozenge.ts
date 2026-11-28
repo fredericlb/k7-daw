@@ -37,6 +37,8 @@ export function useLozenge(
     if (typeof ResizeObserver === "undefined") return;
     const resize = new ResizeObserver(measure);
     resize.observe(root);
+    // A tab sized by its words moves when they do (a web font arriving), with the row's own box unchanged.
+    for (const child of root.children) resize.observe(child);
     const mutate = new MutationObserver(measure);
     mutate.observe(root, {
       attributes: true,
