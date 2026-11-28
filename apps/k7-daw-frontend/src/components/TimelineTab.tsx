@@ -10,23 +10,18 @@ import { beatsToDuration, parsePosition } from "@studio/k7-wasm/timecode";
 import { cn } from "@studio/ui/lib/utils";
 import type { TrackToggleKind } from "@studio/ui/track-toggle";
 import { MARKER_COLOR, ROW_H } from "@studio/ui-timeline/lanes";
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { laneNamer } from "../clipNames";
 import { useLatest } from "../hooks/useLatest";
 import { laneMixOf } from "../laneMix";
 import { cursorOf } from "../modeIcons";
 import { m } from "../paraglide/messages.js";
 import { projectRows, rowKey } from "../rows";
-import {
-  useReloadKey,
-  useShell,
-  useShellStore,
-  useVerbs,
-} from "../state/shellStore";
+import { useReloadKey, useShell, useVerbs } from "../state/shellStore";
 import { type TimelineMode, timelineMode } from "../timelineMode";
 import type { Tool } from "../timelineTools";
 import type { WebProject } from "../types";
-import { Grid, type RulerMode, rulerScale, rulerTicks } from "./Ruler";
+import { Grid, rulerScale, rulerTicks } from "./Ruler";
 import { AutomationRow } from "./timeline/AutomationRow";
 import { GroupRow } from "./timeline/GroupRow";
 import { GROW } from "./timeline/grow";
@@ -50,6 +45,7 @@ import { TrackRow } from "./timeline/TrackRow";
 import { useCaretMoves } from "./timeline/useCaretMoves";
 import { useClipDrag } from "./timeline/useClipDrag";
 import { useRowGestures } from "./timeline/useRowGestures";
+import { useRulerUnit } from "./timeline/useRulerUnit";
 import { useTimelineCaret } from "./timeline/useTimelineCaret";
 import { useTimelineDocument } from "./timeline/useTimelineDocument";
 import { useTimelineHandle } from "./timeline/useTimelineHandle";
@@ -151,31 +147,16 @@ function TimelineTabView({
     songVideoTracks,
     timelineVideoTracks,
   });
-  // Expanded: taller lanes showing each clip's content. A per-session view toggle, on by default, not a saved preference.
-  const wantExpanded = useShell((s) => s.lanesExpanded);
-  const setExpanded = useShell((s) => s.setLanesExpanded);
-  const expanded = wantExpanded && !lanesLocked;
-  // Whether each lane's automation rows are drawn under it — a view toggle like Expand, writing nothing.
-  const showAutomation = useShell((s) => s.automationShown);
-  const setShowAutomation = useShell((s) => s.setAutomationShown);
-  // Which unit the RULER counts in: a song carrying picture is read in bars while you write it and in seconds while you cut it.
-  const shellStore = useShellStore();
-  const rulerSeconds = useShell((s) => s.rulerSeconds);
-  const setRulerSeconds = useShell((s) => s.setRulerSeconds);
-  const rulerMode: RulerMode = rulerSeconds ? "seconds" : "bars";
-  // Set once the clock button is pressed: from then on the picture arriving no longer picks the unit.
-  const rulerChosen = useRef(false);
-  useEffect(() => {
-    // A picture project opens in seconds, once, as a store write the bar then shows; a press of the clock ends it.
-    if (fps && !rulerChosen.current) {
-      rulerChosen.current = true;
-      setRulerSeconds(true);
-    }
-  }, [fps, setRulerSeconds]);
-  const toggleRuler = useCallback(() => {
-    rulerChosen.current = true;
-    setRulerSeconds(!shellStore.getState().rulerSeconds);
-  }, [setRulerSeconds, shellStore]);
+  const {
+    wantExpanded,
+    setExpanded,
+    expanded,
+    showAutomation,
+    setShowAutomation,
+    rulerMode,
+    toggleRuler,
+  } = useRulerUnit({ fps, lanesLocked });
+  // Hover, the zoom stack and the loop band (timeline/useTimelineLoop.ts).
   const {
     hoverMarker,
     setHoverMarker,
