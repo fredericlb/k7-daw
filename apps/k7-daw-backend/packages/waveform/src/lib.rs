@@ -1,5 +1,5 @@
-// lib.rs — the hot loops of a waveform sidecar, in Rust: what ../src/envelope.ts and decode.ts compute per sample.
-// A reader would get wrong what is here: only arithmetic that is exact in both languages; exp/log constants come in from JS (docs/analysis.md).
+// lib.rs — the audio measure of a waveform sidecar, with the decoder and the encoders behind features.
+// A reader would get wrong what is exact: only arithmetic IEEE 754 defines; the exp/log constants come in from the caller (docs/analysis.md).
 
 #[cfg(feature = "encode")]
 pub mod coders;
@@ -9,12 +9,8 @@ pub mod decode;
 pub mod edit;
 #[cfg(feature = "encode")]
 pub mod encode;
-#[cfg(feature = "ffi")]
-pub mod ffi;
-#[cfg(all(feature = "decode", target_arch = "wasm32"))]
-pub mod ffi_decode;
-#[cfg(all(feature = "encode", target_arch = "wasm32"))]
-pub mod ffi_encode;
+#[cfg(feature = "encode")]
+pub mod loudness;
 pub mod measure;
 #[cfg(feature = "decode")]
 pub mod opus;

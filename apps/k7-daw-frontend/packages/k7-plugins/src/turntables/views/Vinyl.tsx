@@ -203,10 +203,17 @@ export function Vinyl({
       className="relative aspect-square w-full shrink-0 select-none"
       style={{ maxWidth: `${size}px` }}
     >
+      {/* The platter's halo, on a layer of its own under the turning disc: lit while the record runs, never animated. */}
+      <span
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-[1%] rounded-full border-2 border-neon shadow-[0_0_28px_2px,inset_0_0_18px_0] shadow-neon/70 transition-opacity ${
+          spinning ? "opacity-100" : "opacity-45"
+        }`}
+      />
       <svg
         ref={disc}
         viewBox="0 0 100 100"
-        className={`h-full w-full ${onScratch ? "cursor-grab touch-none" : ""}`}
+        className={`relative h-full w-full ${onScratch ? "cursor-grab touch-none" : ""}`}
         // The GROOVES take the hand; the label above them keeps its click, being a separate element.
         onPointerDown={grab}
         // The record turns; the LABEL below does not — a title you tilt your head to read is worse.
@@ -217,9 +224,9 @@ export function Vinyl({
         <defs>
           {/* Not flat black: a record reads as one because the light moves across it. */}
           <radialGradient id={`vinyl-${side}`} cx="50%" cy="50%" r="50%">
-            <stop offset="55%" stopColor="#101014" />
-            <stop offset="82%" stopColor="#26262e" />
-            <stop offset="100%" stopColor="#0b0b0e" />
+            <stop offset="55%" stopColor="var(--k7-vinyl-deep)" />
+            <stop offset="82%" stopColor="var(--k7-vinyl-mid)" />
+            <stop offset="100%" stopColor="var(--k7-vinyl-rim)" />
           </radialGradient>
         </defs>
         <circle cx="50" cy="50" r="49" fill={`url(#vinyl-${side})`} />
@@ -230,7 +237,7 @@ export function Vinyl({
             cy="50"
             r={r * 49}
             fill="none"
-            stroke="#ffffff"
+            stroke="var(--k7-vinyl-groove)"
             strokeOpacity={0.055}
             strokeWidth={0.35}
           />
@@ -241,9 +248,9 @@ export function Vinyl({
           cy="50"
           r={0.71 * 49}
           fill="none"
-          stroke="#ffffff"
-          strokeOpacity={0.16}
-          strokeWidth={0.5}
+          stroke="var(--k7-neon)"
+          strokeOpacity={0.55}
+          strokeWidth={0.6}
           strokeDasharray="1.6 26"
         />
       </svg>
@@ -255,7 +262,7 @@ export function Vinyl({
         aria-hidden="true"
       >
         {/* Empty at 0 and the whole disc at 1, translucent so the grooves stay legible under it. */}
-        <path ref={wedge} d="" fill="#ffffff" fillOpacity={0.12} />
+        <path ref={wedge} d="" fill="var(--k7-neon)" fillOpacity={0.2} />
         {/* A cue is a RADIUS, centre to rim, not a dot on a ring — ../../docs/vinyl.md. */}
         {markers.map((m, i) =>
           m == null || !(length > 0) ? null : (
@@ -280,8 +287,8 @@ export function Vinyl({
           type="button"
           onClick={onPick}
           title={loaded ? m["vinyl.change"]() : m["vinyl.choose"]()}
-          className={`pointer-events-auto flex aspect-square w-[46%] cursor-pointer flex-col items-center justify-center rounded-full px-3 text-center transition-shadow hover:ring-2 hover:ring-fg-1/30 ${
-            loaded ? "bg-row text-fg-1" : "bg-row text-fg-2"
+          className={`pointer-events-auto flex aspect-square w-[46%] cursor-pointer flex-col items-center justify-center rounded-full border border-neon/60 bg-ground/85 px-3 text-center shadow-[0_0_16px_-2px,inset_0_0_14px_-6px] shadow-neon/70 transition-shadow hover:ring-2 hover:ring-neon/60 ${
+            loaded ? "text-fg-1" : "text-fg-2"
           }`}
         >
           {loaded ? (
@@ -299,7 +306,7 @@ export function Vinyl({
             <span className="text-xs">{m["vinyl.deck"]({ side })}</span>
           )}
           {/* The spindle hole — the one detail that makes the ring read as a label. */}
-          <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-ground" />
+          <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-neon shadow-[0_0_8px] shadow-neon" />
         </button>
       </div>
     </div>

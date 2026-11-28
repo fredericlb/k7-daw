@@ -17,8 +17,11 @@ function Cue({
   onSet,
   now,
   disabled,
+  height,
 }: {
   slot: number;
+  /** The key's height, from the deck's layout: 44 px for a finger. */
+  height: number;
   /** Where this cue is, in SOURCE seconds, or null for an empty button. */
   at: number | null;
   onJump: () => void;
@@ -67,16 +70,23 @@ function Cue({
     <button
       type="button"
       disabled={disabled}
-      // An empty pad is the quietest thing on the desk, a set one wears its series colour with dark type (6:1 on every hue).
-      className={`h-7 flex-1 rounded border font-mono text-[10px] tabular-nums transition-transform ${
+      // An empty pad is the quietest thing on the desk, a set one is lit in its series colour with dark type (6:1 on every hue).
+      className={`min-w-0 rounded-md border font-mono text-[10px] tabular-nums transition-transform ${
         holding ? "scale-95" : ""
       } ${disabled ? "opacity-40" : ""} ${
         at === null
-          ? "border-fg-2/40 border-dashed bg-transparent text-fg-2"
-          : "text-ground"
+          ? "border-neon/35 border-dashed bg-transparent text-fg-2"
+          : "font-bold text-neon-ink"
       }`}
       style={
-        at === null ? undefined : { background: colour, borderColor: colour }
+        at === null
+          ? { height }
+          : {
+              height,
+              background: colour,
+              borderColor: colour,
+              boxShadow: `0 0 12px ${colour}`,
+            }
       }
       onPointerDown={down}
       onPointerUp={up}
@@ -104,7 +114,12 @@ export function CueButtons({
   onSet,
   now,
   disabled,
+  columns = 8,
+  height = 28,
 }: {
+  /** How many keys share a row, and how tall one is — the deck's layout. */
+  columns?: number;
+  height?: number;
   /** Eight slots, positional. `null` — or a missing tail — is an empty button. */
   markers: readonly (number | null)[];
   onJump: (slot: number) => void;
@@ -115,7 +130,10 @@ export function CueButtons({
   disabled: boolean;
 }) {
   return (
-    <div className="flex w-full gap-1">
+    <div
+      className="grid w-full shrink-0 gap-1"
+      style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
+    >
       {CUE_COLOURS.map((_, i) => (
         <Cue
           // biome-ignore lint/suspicious/noArrayIndexKey: the slot IS the identity — a cue button is a fixed position on a desk, never a row that reorders.
@@ -126,6 +144,7 @@ export function CueButtons({
           onSet={(seconds) => onSet(i, seconds)}
           now={now}
           disabled={disabled}
+          height={height}
         />
       ))}
     </div>

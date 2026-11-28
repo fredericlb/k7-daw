@@ -23,8 +23,12 @@ as the vinyl and to its left, above the waveform. The same hand puts the record 
 vocal out of it, so both gestures are in one place — and the waveform keeps the full width,
 because it is read edge to edge.
 
-It costs zero height: the block is shorter than the smallest vinyl drawn (`VINYL_MIN`, 176 px) at
-every step of the scale, so the row is the size of the record. `deskLayout.test` holds that
+Where two knobs abreast would leave the record no room the block is one column, and on a deck too
+narrow for columns it stands under the keys, between the tempo and the strip
+([deskLayout.md](deskLayout.md)).
+
+Under a mouse it costs zero height: the block is shorter than the smallest vinyl drawn (`VINYL_MIN`,
+176 px) at every step of the scale, so the row is the size of the record. `deskLayout.test` holds that
 inequality at each step, because it is what `deskLayout` assumes: a step where the block were
 bigger would grow the row and push the waveform out of the column, with nothing to say so.
 

@@ -11,6 +11,7 @@ import { Button } from "@studio/ui/button";
 import { Headphones, Link2, Repeat, Undo2 } from "@studio/ui/icons";
 import { usePointerFollow } from "@studio/ui-timeline/drag";
 import { m } from "../../paraglide/messages.js";
+import { deckAttr, KEY_BUTTON, LIT } from "./neon";
 
 /** A deck's two MOMENTARY effects — held, never toggled. See ../../docs/fx.md.
  *
@@ -46,12 +47,15 @@ export function FxButtons({
         }
       : {};
   return (
-    <div className="flex shrink-0 items-center gap-1">
+    <div
+      className="flex shrink-0 items-center gap-1"
+      data-deck={deckAttr(side)}
+    >
       <Button
         size="sm"
         variant="secondary"
         disabled={!censorable}
-        className="shrink-0 px-2 text-xs"
+        className={`${KEY_BUTTON} text-xs`}
         title={
           censorable ? m["fx.censor"]({ side }) : m["fx.censorEmpty"]({ side })
         }
@@ -63,7 +67,7 @@ export function FxButtons({
         size="sm"
         variant={echoingOut ? "default" : "secondary"}
         disabled={!echoLive}
-        className="shrink-0 px-2 text-xs"
+        className={`${KEY_BUTTON} text-xs ${echoingOut ? LIT : ""}`}
         title={echoLive ? m["fx.echoOut"]({ side }) : m["fx.noEcho"]({ side })}
         aria-pressed={echoingOut}
         {...held(onEchoOut, echoLive)}
@@ -95,7 +99,8 @@ export function CueButton({
       size="sm"
       variant={on ? "default" : "secondary"}
       disabled={!live}
-      className="shrink-0"
+      className={`${KEY_BUTTON} ${on ? LIT : ""}`}
+      data-deck={deckAttr(side)}
       title={
         // The reason, not the rule — and WHICH of the two is missing, since the fixes are different.
         !wired
@@ -135,7 +140,8 @@ export function SyncButton({
       size="sm"
       variant={on ? "default" : "secondary"}
       disabled={!enabled}
-      className="shrink-0"
+      className={`${KEY_BUTTON} ${on ? LIT : "border-neon/40"}`}
+      data-deck={deckAttr(side)}
       title={
         !enabled
           ? m["sync.needTempo"]()

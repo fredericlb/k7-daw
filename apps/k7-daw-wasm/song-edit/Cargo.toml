@@ -22,9 +22,3 @@ ts-rs = { version = "11", optional = true }
 [features]
 # The types of the intake, the kit and the buffer reads cross the ABI: k7-wasm's bindings binary writes their TypeScript.
 ts = ["dep:ts-rs", "song-schema/ts", "song/ts"]
-
-[dev-dependencies]
-
-# The replays edit a thousand files: unoptimized, the k7x editor is slow.
-[profile.dev.package.k7x]
-opt-level = 2

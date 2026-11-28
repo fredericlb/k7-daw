@@ -105,6 +105,7 @@ function Knob({
   step,
   size,
   readout,
+  comfy,
   unit,
   onChange,
   disabled,
@@ -121,6 +122,8 @@ function Knob({
   size: number;
   /** Show the value under the label? The first thing to go when the strip is short. */
   readout: boolean;
+  /** Pad the dial and its label to a finger's 44 px target. */
+  comfy?: boolean;
   /** What the readout says after the number, when it is not at rest. */
   unit: string;
   onChange: (value: number) => void;
@@ -158,9 +161,9 @@ function Knob({
         aria-valuemax={hi}
         aria-valuenow={value}
         aria-disabled={disabled}
-        className={`touch-none select-none ${
-          disabled ? "opacity-40" : "cursor-ns-resize"
-        }`}
+        className={`flex touch-none select-none flex-col items-center justify-center gap-0.5 rounded-lg ${
+          comfy ? "min-h-11 min-w-11" : ""
+        } ${disabled ? "opacity-40" : "cursor-ns-resize"}`}
         onPointerDown={drag}
         onDoubleClick={() => !disabled && onChange(neutral)}
         onKeyDown={(e) => {
@@ -183,7 +186,7 @@ function Knob({
             cx="20"
             cy="20"
             r="15"
-            className="fill-row stroke-hairline"
+            className="fill-row stroke-neon/35"
             strokeWidth="1.5"
           />
           <line
@@ -206,7 +209,7 @@ function Knob({
             fill="none"
             strokeWidth="2"
             strokeLinecap="butt"
-            className="stroke-fg-1"
+            className="stroke-neon [filter:drop-shadow(0_0_2px_var(--k7-neon))]"
           />
           <line
             x1="20"
@@ -219,14 +222,14 @@ function Knob({
             transform={`rotate(${angle} 20 20)`}
           />
         </svg>
+        <span className="flex items-center gap-[2px] font-mono text-[9px] text-fg-2 leading-none">
+          {/* Sized to the LABEL's line so the block's height arithmetic is untouched — ../deskLayout.ts. */}
+          {Icon ? (
+            <Icon className="h-[9px] w-[9px] shrink-0" aria-hidden />
+          ) : null}
+          {label}
+        </span>
       </div>
-      <span className="flex items-center gap-[2px] font-mono text-[9px] text-fg-2 leading-none">
-        {/* Sized to the LABEL's line so the block's height arithmetic is untouched — ../deskLayout.ts. */}
-        {Icon ? (
-          <Icon className="h-[9px] w-[9px] shrink-0" aria-hidden />
-        ) : null}
-        {label}
-      </span>
       {/* The number, only off rest, and dropped whole on a short strip — ../../docs/eq.md. */}
       {readout ? (
         <span className="h-3 font-mono text-[9px] tabular-nums leading-none">
@@ -292,11 +295,12 @@ export function ChannelStrip({
         step={0.1}
         size={layout.knob}
         readout={layout.readout}
+        comfy={layout.comfy}
         unit=""
         onChange={onTrim}
         disabled={!trimLive}
       />
-      <div className="h-px w-8 shrink-0 bg-hairline" />
+      <div className="h-px w-8 shrink-0 bg-neon/35" />
       {EQ_BANDS.map((b) => (
         <Knob
           key={b.id}
@@ -307,13 +311,14 @@ export function ChannelStrip({
           step={0.1}
           size={layout.knob}
           readout={layout.readout}
+          comfy={layout.comfy}
           unit=""
           onChange={(dB) => onEq(b.id, dB)}
           disabled={!eqLive}
         />
       ))}
       {/* A rule, because the filter is not a fourth band but a different instrument on the same strip. */}
-      <div className="h-px w-8 shrink-0 bg-hairline" />
+      <div className="h-px w-8 shrink-0 bg-neon/35" />
       <Knob
         label={m["strip.filter"]()}
         icon={Filter}
@@ -322,6 +327,7 @@ export function ChannelStrip({
         step={1}
         size={layout.filter}
         readout={layout.readout}
+        comfy={layout.comfy}
         unit="%"
         onChange={onFilter}
         disabled={!filterLive}
@@ -330,7 +336,7 @@ export function ChannelStrip({
           set, so there is nothing here to go and fix. Same rule as the stems — ../../docs/fx.md. */}
       {echoLive ? (
         <>
-          <div className="h-px w-8 shrink-0 bg-hairline" />
+          <div className="h-px w-8 shrink-0 bg-neon/35" />
           <Knob
             label={m["strip.echo"]()}
             icon={Repeat}
@@ -339,6 +345,7 @@ export function ChannelStrip({
             step={0.01}
             size={layout.knob}
             readout={false}
+            comfy={layout.comfy}
             unit=""
             onChange={onEcho}
             disabled={false}
@@ -355,6 +362,7 @@ export function StemStrip({
   live,
   ready,
   layout,
+  columns = 2,
   onStem,
 }: {
   /** 0..2 by stem: 0 drops the part, 1 is as it was cut, 2 doubles it. Absent reads as unity. */
@@ -362,12 +370,16 @@ export function StemStrip({
   live: boolean;
   ready: boolean;
   layout: StripLayout;
+  /** Two knobs abreast, or one where a record would not fit beside two. */
+  columns?: 1 | 2;
   onStem: (stem: Stem, level: number) => void;
 }) {
   if (!live) return null;
   return (
     <div
-      className="grid w-32 shrink-0 grid-cols-2 content-center justify-items-center py-2"
+      className={`grid shrink-0 content-center justify-items-center py-2 ${
+        columns === 2 ? "w-32 grid-cols-2" : "w-14 grid-cols-1"
+      }`}
       style={{ gap: `${layout.gap}px` }}
       title={m[ready ? "stems.ready" : "stems.unprepared"]()}
     >
@@ -384,6 +396,7 @@ export function StemStrip({
           step={0.01}
           size={layout.knob}
           readout={layout.readout}
+          comfy={layout.comfy}
           unit=""
           onChange={(v) => onStem(s, v)}
           disabled={!ready}

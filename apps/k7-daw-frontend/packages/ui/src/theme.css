@@ -122,6 +122,21 @@
   --k7-take-4: #ffc46b;
   --k7-take-unheard: 0.32;
 
+  /* The DJ desk's neon: one hue per deck, the accent's for what both share; --k7-neon follows data-deck below. Dark ink on each reaches 7:1. */
+  --k7-neon-a: #47e6ff;
+  --k7-neon-b: #ff6ad5;
+  --k7-neon-mix: #b29bff;
+  --k7-neon: var(--k7-neon-mix);
+  --k7-neon-ink: #07040f;
+  --k7-vinyl-deep: #101014;
+  --k7-vinyl-mid: #26262e;
+  --k7-vinyl-rim: #0b0b0e;
+  --k7-vinyl-groove: #ffffff;
+  --k7-wave-beat: #facc15; /* the inferred grid */
+  --k7-wave-bar: #f97316; /* a downbeat, another hue so bars are counted at a glance */
+  --k7-wave-transient: rgba(148, 163, 184, 0.55);
+  --k7-wave-quiet: rgba(148, 163, 184, 0.9); /* the clock's figures on the band */
+
   /* Source editor syntax (SourceDesk) */
   --k7-code-text: #d9d3e6;
   --k7-code-keyword: #ff9fb0;
@@ -313,6 +328,14 @@
   * { animation: none !important; transition: none !important; }
 }
 
+/* A deck's colour, taken by everything inside it. */
+[data-deck="a"] {
+  --k7-neon: var(--k7-neon-a);
+}
+[data-deck="b"] {
+  --k7-neon: var(--k7-neon-b);
+}
+
 /* The corner radius the Tailwind `rounded-*` steps derive from. */
 :root {
   --k7-radius: 10px;
@@ -351,6 +374,10 @@
   --color-menu: var(--k7-menu);
   --color-on-accent: var(--k7-on-accent);
   --color-focus: var(--k7-focus-line);
+  --color-neon: var(--k7-neon);
+  --color-neon-a: var(--k7-neon-a);
+  --color-neon-b: var(--k7-neon-b);
+  --color-neon-ink: var(--k7-neon-ink);
   --color-primary: var(--k7-accent);
   --color-primary-hover: color-mix(in srgb, var(--k7-accent) 88%, white);
 }

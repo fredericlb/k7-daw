@@ -19,6 +19,7 @@ import {
   INCLUDED,
   pathDeps,
   rustSourceHash,
+  WORKSPACE,
 } from "../scripts/rustSources.mjs";
 import { call, wasmReady } from "./abi.ts";
 import { BYTES, SOURCES } from "./k7Wasm.generated.ts";
@@ -57,7 +58,7 @@ describe("the WebAssembly module", () => {
     for (const dep of pathDeps()) expect(CRATES).toContain(dep);
   });
 
-  it("holds the compiler and its reader among the crates, and their lock", () => {
+  it("holds the compiler and its reader among the crates", () => {
     expect(CRATES).toEqual(
       expect.arrayContaining(["apps/k7-daw-wasm/song", "apps/k7-daw-wasm/k7x"]),
     );
@@ -72,11 +73,7 @@ describe("the WebAssembly module", () => {
           cpSync(join(root, crate, part), join(copy, crate, part), {
             recursive: true,
           });
-      for (const file of [
-        ...INCLUDED,
-        "apps/k7-daw-wasm/k7-wasm/Cargo.lock",
-        "apps/k7-daw-wasm/song/Cargo.lock",
-      ]) {
+      for (const file of [...INCLUDED, ...WORKSPACE]) {
         mkdirSync(dirname(join(copy, file)), { recursive: true });
         cpSync(join(root, file), join(copy, file));
       }
@@ -98,11 +95,7 @@ describe("the WebAssembly module", () => {
           cpSync(join(root, crate, part), join(copy, crate, part), {
             recursive: true,
           });
-      for (const file of [
-        ...INCLUDED,
-        "apps/k7-daw-wasm/k7-wasm/Cargo.lock",
-        "apps/k7-daw-wasm/song/Cargo.lock",
-      ]) {
+      for (const file of [...INCLUDED, ...WORKSPACE]) {
         mkdirSync(dirname(join(copy, file)), { recursive: true });
         cpSync(join(root, file), join(copy, file));
       }

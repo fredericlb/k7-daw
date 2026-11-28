@@ -3,7 +3,6 @@
 
 import { describe, expect, it } from "vitest";
 import {
-  deckMinWidth,
   deskLayout,
   PICK,
   recordRow,
@@ -272,13 +271,5 @@ describe("the strip's two new rows", () => {
       expect(stripLayout(h, true).knob).toBeLessThanOrEqual(
         stripLayout(h, false).knob,
       );
-  });
-});
-
-describe("deckMinWidth", () => {
-  it("grows with the record and keeps room for the label's button without one", () => {
-    expect(deckMinWidth({ vinyl: 352 })).toBe(552);
-    expect(deckMinWidth({ vinyl: 176 })).toBe(376);
-    expect(deckMinWidth({ vinyl: 0 })).toBe(360);
   });
 });

@@ -39,8 +39,6 @@ pub struct Settings {
     pub upload_limits: k7_engine::tunnel::uploads::UploadLimits,
     /// `K7_ENGINE_CORE=front`: the registry, the relay and the hub answered here, not by the backend (`docs/engine.md`).
     pub engine_core: bool,
-    /// The front's own folder for compiled modules: `K7_FRONT_CACHE`, else `<STUDIO_HOME or ~/.k7>/front-cache`.
-    pub front_cache: PathBuf,
     /// `K7_FILES=front`: the file hub answered here once the backend runs none of it (`docs/files.md`).
     pub files_front: bool,
     /// Where AI organize asks Claude: `ANTHROPIC_BASE_URL`, as the SDK reads it, or the API's own host.
@@ -102,12 +100,6 @@ impl Settings {
                 .unwrap_or_else(|| mediatek.join(".engines")),
             mediatek_dir: mediatek,
             engine_core: raw("K7_ENGINE_CORE").as_deref() == Some("front"),
-            front_cache: raw("K7_FRONT_CACHE").map(PathBuf::from).unwrap_or_else(|| {
-                raw("STUDIO_HOME")
-                    .map(PathBuf::from)
-                    .unwrap_or_else(|| home.join(".k7"))
-                    .join("front-cache")
-            }),
             files_front,
             frontend_dist: raw("K7_FRONTEND_DIST").map(PathBuf::from),
             dev_frontend: raw("K7_DEV_FRONTEND"),

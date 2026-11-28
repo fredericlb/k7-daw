@@ -1,9 +1,0 @@
-{
-  "name": "@studio/audio-analysis",
-  "version": "0.1.0",
-  "private": true,
-  "description": "The Rust audio measure, decoders and encoders (rust/), built to WebAssembly for the Rust front to embed (waveform.wasm). No TypeScript.",
-  "scripts": {
-    "build:wasm": "node scripts/buildWasm.mjs"
-  }
-}

@@ -10,5 +10,5 @@ eval "$(node apps/k7-daw-engine/scripts/sccache.mjs agent --export)"
 # The file service's frozen vectors replayed by the crate; a vector edited by hand or a replay broken fails here.
 (cd apps/k7-daw-backend && cargo test --locked --target-dir "${K7_VECTORS_TARGET:-$HOME/.cache/k7-vectors}" -p k7-file-service --test all -- vectors rig::)
 # song-edit's frozen vectors and goldens replayed by the crate itself.
-(cd apps/k7-daw-wasm/song-edit && cargo test --locked --release --target-dir "${K7_EDIT_TARGET:-$HOME/.cache/k7-edit-replay}" --test replay --test replay_lane)
+(cd apps/k7-daw-wasm/song-edit && cargo test --locked --profile plain --target-dir "${K7_EDIT_TARGET:-$HOME/.cache/k7-edit-replay}" --test replay --test replay_lane)
 echo "vectors: the frozen vectors replay"

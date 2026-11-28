@@ -5,6 +5,7 @@ import { LOOP_BEATS } from "@studio/k7-wasm/desk";
 import { ChevronLeft, ChevronRight, RotateCcw } from "@studio/ui/icons";
 import type { ReactNode } from "react";
 import { m } from "../../paraglide/messages.js";
+import { LIT, UNLIT } from "./neon";
 
 /** How a length reads on a button: `16`, and `1/2` rather than `0.5` once ÷2 has been past one. */
 function lengthLabel(beats: number): string {
@@ -21,7 +22,10 @@ function Key({
   disabled,
   onClick,
   onHold,
+  height,
 }: {
+  /** The key's height, from the deck's layout: 44 px for a finger. */
+  height: number;
   label: ReactNode;
   title: string;
   on?: boolean;
@@ -46,13 +50,10 @@ function Key({
       type="button"
       disabled={disabled}
       title={title}
-      className={`h-6 min-w-0 flex-1 rounded border font-mono text-[10px] tabular-nums transition-colors ${
+      className={`min-w-0 rounded-md border font-mono text-[10px] tabular-nums transition-colors ${
         disabled ? "opacity-40" : ""
-      } ${
-        on
-          ? "border-amber-500 bg-amber-500 text-white"
-          : "border-hairline bg-ground text-fg-1"
-      }`}
+      } ${on ? LIT : UNLIT}`}
+      style={{ height }}
       // A roll is a gesture: the browser's long-press menu would land in the middle of one.
       onContextMenu={(e) => e.preventDefault()}
       {...held}
@@ -75,7 +76,12 @@ export function LoopRow({
   onLength,
   onResize,
   onRoll,
+  columns = 11,
+  height = 24,
 }: {
+  /** How many keys share a row, and how tall one is — the deck's layout. */
+  columns?: number;
+  height?: number;
   /** The running loop's length, or null when nothing loops. */
   beats: number | null;
   /** …and whether it is a ROLL, which the length buttons must not claim as theirs. */
@@ -95,20 +101,26 @@ export function LoopRow({
 }) {
   const jump = lengthLabel(step);
   return (
-    <div className="flex w-full gap-1">
+    <div
+      className="grid w-full shrink-0 gap-1"
+      style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
+    >
       <Key
+        height={height}
         label={<ChevronLeft className="size-3" />}
         title={m["loop.back"]({ beats: jump })}
         disabled={disabled}
         onClick={() => onJump(-step)}
       />
       <Key
+        height={height}
         label={<ChevronRight className="size-3" />}
         title={m["loop.forward"]({ beats: jump })}
         disabled={disabled}
         onClick={() => onJump(step)}
       />
       <Key
+        height={height}
         label="IN"
         title={m["loop.in"]()}
         on={pending}
@@ -116,6 +128,7 @@ export function LoopRow({
         onClick={onIn}
       />
       <Key
+        height={height}
         label="OUT"
         title={pending ? m["loop.out"]() : m["loop.outFirst"]()}
         disabled={disabled || !pending}
@@ -123,6 +136,7 @@ export function LoopRow({
       />
       {LOOP_BEATS.map((n) => (
         <Key
+          height={height}
           key={n}
           label={String(n)}
           title={m["loop.length"]({ beats: n })}
@@ -133,6 +147,7 @@ export function LoopRow({
         />
       ))}
       <Key
+        height={height}
         label="÷2"
         title={m["loop.half"]()}
         disabled={disabled || beats === null}
@@ -145,19 +160,22 @@ export function LoopRow({
             ? m["loop.next"]({ beats: jump })
             : m["loop.running"]({ beats: lengthLabel(beats) })
         }
-        className={`flex h-6 min-w-0 flex-1 items-center justify-center rounded font-mono text-[10px] tabular-nums ${
-          beats === null ? "text-faint" : "bg-amber-500/15 text-amber-600"
+        className={`flex min-w-0 items-center justify-center rounded-md font-mono text-[10px] tabular-nums ${
+          beats === null ? "text-fg-3" : "bg-neon/15 font-bold text-neon"
         }`}
+        style={{ height }}
       >
         {lengthLabel(beats ?? step)}
       </span>
       <Key
+        height={height}
         label="×2"
         title={m["loop.double"]()}
         disabled={disabled || beats === null}
         onClick={() => onResize(2)}
       />
       <Key
+        height={height}
         label={<RotateCcw className="size-3" />}
         title={m["loop.roll"]({ beats: jump })}
         on={rolling}

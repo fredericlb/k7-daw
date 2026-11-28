@@ -46,7 +46,6 @@ the app's process on `STANDALONE_PORT`, the one every view loads.
 | the readiness wait asks the studio's port for `/api/health` | the front is the only server there is |
 | the engine core in the front (`K7_ENGINE_CORE=front`, `apps/k7-daw-backend/docs/engine.md`), the machine's engine not (`K7_LOCAL_ENGINE` unset) | the registry, the relay and the tunnel hub are the same Rust on every host; the supervisor is `SupervisorHost.kt`'s, which no front runs here, so there is no local engine for the front to take |
 | a front that cannot start fails the start, with its reason | without it no view loads anything, and a start screen waiting forever says nothing |
-| the compiled modules in `front-cache` beside the front's state (`K7_FRONT_CACHE`) | the same Rust as the desktop app's; the app's process runs from no folder the front could search up from, and a compiled module is machine code, so its folder is the app's own; a cold one costs the first scan some 20 s |
 | `BackendHost.kt` sets no file-service variable: the front runs all fifteen native pieces answering, within the embedded 192 MB heap; `engine`, `media` and `runtime` degrade as the front does with no engine bound, and none is proved on a device yet (5-13) | the pieces are the only file service there is |
 | the file hub in the front (`K7_FILES=front`, `apps/k7-daw-backend/docs/files.md`): every account's file service and the libraries' are the front's own | one hub, the same Rust as the desktop app's |
 | the front given the table's environment, its folders, the page's folder (`K7_FRONTEND_DIST`) and the switches | it answers every route and reads the settings those routes read |
@@ -540,8 +539,8 @@ libgit2 and zlib are compiled into `libk7_embed.so` by the NDK's clang (`buildFr
 - **The standalone app has not been built and run as one APK yet.** Its backend and file service
   were run on the emulator as an app, with `BackendHost.kt`'s layout and environment (below); the
   APK itself, and the view on the local studio are still to drive.
-- **No ffmpeg on the phone**: waveforms are decoded by WebAssembly instead, and an mp4 or a .mov is probed from its boxes
-  (`apps/k7-daw-frontend/packages/audio-analysis/docs/analysis.md`); what else needs them — transcoding — answers as it does on a machine without them.
+- **No ffmpeg on the phone**: waveforms are decoded by the front instead, and an mp4 or a .mov is probed from its boxes
+  (`apps/k7-daw-backend/packages/waveform/docs/analysis.md`); what else needs them — transcoding — answers as it does on a machine without them.
 - **The tunnel is untested on a phone.** It is the code a computer runs, built unchanged; no
   studio has driven a phone through it yet.
 - **No external plugins, no plugin scan.** An offline render or freeze is the engine's own, asked by the supervisor's `render` job over the engine's socket (`apps/k7-daw-backend/packages/k7-runtime-server/docs/protocol.md`), and `Busy.kt` counts it as busy.

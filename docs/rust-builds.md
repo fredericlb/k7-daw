@@ -1,7 +1,7 @@
 # Rust builds — the compiler cache, the debug info and the test runner
 
-The two Cargo workspaces, `apps/k7-daw-backend` and the desktop app's `apps/k7-daw-desktop/src-tauri`, are the
-slowest builds after the engine's C++: Wasmtime, Cranelift, QuickJS and SQLite compile from source,
+The Cargo workspaces `apps/k7-daw-backend` and the desktop app's `apps/k7-daw-desktop/src-tauri` are the
+slowest builds after the engine's C++: QuickJS and SQLite compile from source,
 and every new worktree or target folder compiles them again. Three choices make that
 cheaper. The linker is the platform's own: it is not one of them.
 
@@ -21,7 +21,7 @@ ours starts goes through it: the dev session's `k7-front` and desktop app (`dev-
 | outside Windows the port moved by `100 × (uid % 100)` (`userPort` in `apps/k7-daw-engine/scripts/sccache.mjs`), a `SCCACHE_SERVER_PORT` already set kept | a server writes its outputs as the user who started it: one account's builds through another's server fail on `Permission denied` |
 | 10 GB for the cache | the disk is shared with the engine's build folders |
 | a target folder named with `--target-dir`, never `CARGO_TARGET_DIR` | sccache puts every `CARGO_*` variable in its key: a per-branch `CARGO_TARGET_DIR` would make each branch miss what the others compiled |
-| the browser crates in their own target folder beside the backend's (`<target>-browser`, `scripts/agent/mac-checks.sh`) | `waveform` is a `cdylib` too, so Cargo names its rlib without a hash: the backend's build (`encode`) and `k7-wasm`'s (no feature) write the same file, and the last one wins; `waveform`'s own check (`--features encode`) takes a third, `<target>-browser-waveform` |
+| the browser workspace's checks build in a target folder of their own beside the backend's (`<target>-browser`, `scripts/agent/mac-checks.sh`) | the two workspaces resolve their dependencies apart, and a check of one never waits on the other's build lock |
 
 What sccache does not cache: a workspace crate built incrementally (every workspace member in a
 debug build), a `bin`, `cdylib` or `proc-macro` crate, and a compile whose paths changed. What it
@@ -30,6 +30,19 @@ saves is the dependencies, which are most of the time.
 Measured on a Windows machine (the seconds are rough): `cargo build -p k7-front` in a fresh target folder takes 759 s with an empty cache and 453 s
 with a warm one, 73 % of its rustc calls hits; the rest are the workspace's own crates and the
 build scripts.
+
+## The browser's workspace
+
+`apps/k7-daw-wasm` is one Cargo workspace: the crates that build for the browser, their harnesses and
+`apps/k7-daw-backend/packages/waveform`, which `k7-wasm` links and the backend's workspace excludes.
+
+| choice | why |
+|---|---|
+| one lock and one target folder | the crates link each other: one resolution pins what the module and its tests build against, and a dependency is compiled once for all of them |
+| every profile in the root manifest, a crate's optimization a `[profile.dev.package.<crate>]` there | Cargo reads profiles from the root alone: one in a member's manifest is ignored, which `crates.test.mjs` refuses |
+| the release profile is the page's module's (LTO, one codegen unit, `panic = "abort"`, stripped); the frozen vectors' replay and a manual harness build with `--profile plain`, Cargo's own release settings | LTO over the workspace's test binaries buys the replay nothing |
+| the checks run clippy once and the tests once over the whole workspace, then a member's extra feature set and each wasm32 build with `-p` | one build graph and tests spread over every crate's binaries; a wasm build of one package resolves that package's features alone |
+| features are unified over the workspace's runs, so a crate's tests may see a feature another member asks for (`song`'s `disk`) | the wasm builds, per package, are what holds a crate to compiling without it |
 
 ## Lighter debug info in debug builds
 
@@ -94,9 +107,9 @@ code): that one still needs a Windows machine.
 
 | choice | why |
 |---|---|
-| an area the branch did not touch since `main` is skipped: `backend` (`apps/k7-daw-backend`, the lockfile) and `browser` (every standalone crate but the desktop app, `waveform` included); a browser change runs both, since the backend links the song crate (`apps/k7-daw-engine/scripts/ci/areas.mjs`) | a branch in one area paid for the other's clippy and tests on every round |
+| an area the branch did not touch since `main` is skipped: `backend` (`apps/k7-daw-backend`, the lockfile) and `browser` (the members of `apps/k7-daw-wasm`'s workspace, `waveform` included); a browser change runs both, since the backend links the song crate (`apps/k7-daw-engine/scripts/ci/areas.mjs`) | a branch in one area paid for the other's clippy and tests on every round |
 | a change to the checks' own scripts or the workflows run everything, and so does a base that cannot be fetched | a skip on a doubt would pass a branch nothing checked |
-| nextest for the browser crates too | it spreads the test binaries over the cores; none of the three crates holds a doctest, which nextest does not run |
+| nextest for the browser crates too | it spreads the test binaries over the cores; they hold no doctest, which nextest does not run |
 | no incremental build in the native checks (`CARGO_INCREMENTAL=0`), and no folder copied for a new branch | the incremental caches were most of a target folder's writes and sccache caches no crate built that way; sccache brings back the dependencies a copy would, writing only what a build reads |
 | the song crate's 131 test files are one binary, `tests/all/main.rs`, each file a module named as it was; `lanes_memory.rs` stays alone | most of a test build was linking 131 binaries (measured with sccache warm: a clean `cargo test --no-run` 50 s to 42 s, a one-file `src` change 9.2 s to 4.4 s, 146 test binaries down to 4 with the doctests; the same 1445 tests pass, 1446 with `--features ts`); a global allocator that counts live bytes would count every other test's, so that file keeps its own process; a gate is `--test all -- --ignored <module>::` |
 
@@ -106,7 +119,6 @@ code): that one still needs a Windows machine.
 |---|---|
 | each crate of `apps/k7-daw-backend` with more than one test file has one binary, `tests/all/main.rs`, each former `tests/<name>.rs` a module of the same name and the support folders declared once there; a crate with one file keeps it as it is | every test binary links the whole crate and its dependencies, so each one is a link to wait for and a copy of them on disk: the twelve crates' 82 binaries are 16, the workspace's test executables 105 to 39 and 3.4 GB to 1.1 GB; a test build after touching `k7-js` relinks in 7 to 11 s instead of 10 s, `k7-front` in 4 to 10 s instead of 7 s, within the noise of a Mac loaded to 20-30 by other agents |
 | a hostile test over a wide folder counts operations at two sizes (n against 4n, a thousand files and four thousand) rather than writing 20,000; a full-size variant is `#[ignore = "scale: ..."]`, named `*_at_scale`, and runs by hand with `--run-ignored ignored-only`, in no gate | a quadratic walk shows in the ratio of two small sizes, and 200,000 files written on every gate run flooded the Mac's file-event and security agents |
-| the media tests share one compiled waveform module through a folder under the temp dir (`k7-stream-cache`, keyed by the module's hash and the engine's build), and a test that waits on a timer shortens the bound through the settings it is given (the stop grace, the render timeout, the decode deadline) | a debug build compiles the module in 8 to 25 s, once per test process, and a 10-s timeout around that compile failed under load; a production bound of 5 or 6 s made every such test wait it out |
 | a single test is `--test all <name>::`, an ignored one `--test all -- --ignored <name>::` | the module path is the filter, as in the song crate |
 | `k7-front`'s `files_health.rs`, `files_hub.rs` and `files_hub_refusal.rs` keep a binary each, beside `tests/files_hub_support/`, which only they use | each fronts one hub over a folder of its own and checks that no node program ran, which one binary per test keeps simple under `cargo test`'s threads |
 | `k7-mediatek`'s `analysis.rs` keeps its own binary | it sets `FFPROBE_BIN` for its whole process, which every other test would then read |

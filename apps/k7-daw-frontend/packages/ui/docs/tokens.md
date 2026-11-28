@@ -36,6 +36,9 @@ meaning colours in its `index.css`.
 - **The tab lozenge slides.** A segmented control (`Tabs`, `Choice`) and the home `TabBar` draw
   one pill under the selected label, positioned from the label's box, instead of painting each
   tab. Under jsdom there is no box, so no lozenge draws.
+- **The DJ desk has its own neon** (`--k7-neon-a`, `-b`, `-mix`, and `--k7-neon`, which a
+  `data-deck` ancestor sets), with its vinyl and waveform colours:
+  [the desk's page](../../k7-plugins/docs/turntables/neon.md) holds the choices.
 - **Motion is off under `prefers-reduced-motion`**, for every animation the tokens define. A state
   that only a motion showed (a lane recording) keeps a static ring beside it.
 - **A control's edge reaches 3:1** against its ground (WCAG 1.4.11): the input line, the switch's

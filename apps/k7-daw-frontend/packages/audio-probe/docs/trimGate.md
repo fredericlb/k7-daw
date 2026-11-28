@@ -32,7 +32,7 @@ come back as a window and not a point.
 
 `amp_to_db` puts a zero bucket at −100 dB rather than at −infinity, so comparisons are TOTAL: a NaN
 and an infinity both compare false, and one of those is a bug waiting to happen. The same floor is
-`PEAK_FLOOR_DB` of `@studio/audio-analysis`'s `peak.ts`, which spawns a decoder and so is not shared.
+the floor `k7-front`'s true-peak answer uses, on the host that holds the decoder.
 
 The default gate is −40 dBFS: below a room's noise floor on any usable take, above true digital
 silence, so a take recorded with the preamp up does not trim to nothing.

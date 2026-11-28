@@ -1,13 +1,16 @@
-// The shell's panes are memoised and stay mounted while hidden, so App must hand them nothing it
+// The shell's panes are memoised and stay mounted while hidden, so the shell must hand them nothing it
 // rebuilds per render: an inline closure or literal re-renders a hidden pane on every caret move.
-// Read as TEXT, since nothing here mounts App; the callbacks live in hooks/usePaneCallbacks.ts.
+// Read as TEXT, since no test here sees a re-render; the callbacks live in hooks/usePaneCallbacks.ts.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const here = import.meta.dirname;
-const app = readFileSync(join(here, "App.tsx"), "utf8");
+// The shell's JSX: the frame in App.tsx, the panes in their own file.
+const app = ["App.tsx", "shell/Panes.tsx", "shell/TimelinePane.tsx"]
+  .map((f) => readFileSync(join(here, f), "utf8"))
+  .join("\n");
 
 const PANES = [
   "TimelineTab",
@@ -17,7 +20,7 @@ const PANES = [
   "ViewportTab",
 ];
 
-/** The props of every `<Name …/>` in App.tsx, comment lines dropped. */
+/** The props of every `<Name …/>` in the shell's JSX, comment lines dropped. */
 function propsOf(name: string): string[] {
   const out: string[] = [];
   for (const at of app.matchAll(new RegExp(`<${name}\\b`, "g"))) {

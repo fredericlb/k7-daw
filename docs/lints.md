@@ -10,7 +10,7 @@ report a debt. Each guards a property the ordinary tooling has no opinion about.
 | `scripts/check-i18n-keys.mjs` | `lint:i18n` | yes | a message of a `messages/en.json` that no source names: quoted whole, in the catalogue's package or a Rust, Kotlin, Swift or C++ file, or under a prefix a TypeScript template builds (`` `a.b.${x}` ``); `--fix` deletes it in every language. A key a Rust file would build with `format!` has to be written whole |
 | `scripts/check-cargo-locks.mjs` | `lint:locks` | yes | a Rust workspace's `Cargo.lock` that no longer pins its manifests |
 | `scripts/lint-rustfmt.sh` | `lint:rustfmt`, in `ci:local` | yes | a Rust workspace not as `cargo fmt --all` prints it; `gate.sh` checks only a branch's changed files, so the rest drifted unseen until a branch touching one file had to reformat it whole |
-| `scripts/agent/generated-check.mjs` | `lint:generated`; `gate.sh`, when a source of a generated file changed | yes | a WebAssembly module (`k7Wasm.wasm` by its stamp `k7Wasm.generated.ts`, `waveform.wasm`), or a `generated/` folder of ts-rs types (`graph-model`) whose `// SOURCES` stamp is not the hash of its Rust sources; it names the file and `npm run rebuild:generated` |
+| `scripts/agent/generated-check.mjs` | `lint:generated`; `gate.sh`, when a source of a generated file changed | yes | a WebAssembly module (`k7Wasm.wasm` by its stamp `k7Wasm.generated.ts`), or a `generated/` folder of ts-rs types (`graph-model`) whose `// SOURCES` stamp is not the hash of its Rust sources; it names the file and `npm run rebuild:generated` |
 | `scripts/check-vectors.sh` | `ci:local` | yes | a frozen vector that no longer replays: the k7x editor's (`apps/k7-daw-wasm/k7x/tests/vectors/`, written by the TypeScript editor before it was deleted; a corpus file edited since is skipped), the file service's `tests/vectors/` (`k7-file-service`'s `vectors` and `rig::` tests) and `song-edit`'s vectors and goldens (its `replay` and `replay_lane` tests); none has a generator |
 | `scripts/check-comments.mjs` | `lint:comments` | no | long headers, multi-line body comments, French where English is expected |
 | knip | `lint:dead` | no | dead and duplicated code on the audio axis |
@@ -37,8 +37,7 @@ flips it by changing one constant, and `scripts/check-cargo-locks.test.mjs` prov
 lock that pins it (`scripts/fixtures/locks/`). `ci:local` runs it beside `lint:docs`.
 
 Every workspace is held the same way, and none is listed by hand: `scripts/agent/crates.mjs` reads the tracked
-`Cargo.toml` files, and each one outside the backend's `members` is a workspace with its own lock
-(`apps/k7-daw-wasm/song-schema/docs/wasmBoundary.md`, `apps/k7-daw-wasm/song/docs/rustCompiler.md`).
+`Cargo.toml` files and the members of the backend's and the browser's workspaces (`docs/rust-builds.md`).
 `lint:rustfmt`, `mac-checks.sh`, `win-clippy.sh` and `areas.mjs` read the same list, and
 `scripts/agent/crates.test.mjs` (run by `gate.sh` and `lint:locks`) fails on a crate that no check covers.
 

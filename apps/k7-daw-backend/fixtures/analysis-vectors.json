@@ -14,7 +14,7 @@
   {
    "name": "mono-8k-120",
    "wav": "efe5bce3962df39a431c711a87a7989e101a4d08a0157983ecf9feed80a75f62",
-   "sidecar": "e705a5392c93373e9851a963de1cdbb436a72cce205a344ed5925d29b77ae2bc",
+   "sidecar": "624d7bd2ee18d6e589ab0570633186cdaa3c269bbac9314e882418d367d17bb8",
    "bytes": 4640,
    "envelope": "2170b1dce40f5aeca6b83a568e6f7993357b979bf810b50699a7a7a337809623",
    "bpm": 118.32,
@@ -23,7 +23,7 @@
   {
    "name": "stereo-44k-140",
    "wav": "4e7f42f85912f93597a863ca52c1978e4da4cb015ef528aa80c594dbf366b50e",
-   "sidecar": "87172c4e16da0b0ccb82b1af12e6c8bc8dcbd28fe018f646f9457bfe9acca46e",
+   "sidecar": "4c9bc2bfb397b42beb31a41193e4340b2aed7f332f911421e7c88ea927fb2cde",
    "bytes": 36513,
    "envelope": "58221652c51a1004814df5303dd38d0b6cfbee4a74c43d04c9b9e1e11ac1631a",
    "bpm": 139.81,
@@ -32,7 +32,7 @@
   {
    "name": "mono-22k-87",
    "wav": "e1fad2ac6525afa38d12f43caac361aeffc1338ae4293993b48387d1d696e76b",
-   "sidecar": "f7630f07fc93432e66c334a33aa138370d1bda2961ca56722f8449fa8efbfbc1",
+   "sidecar": "57736c885a2baff0484304fab2f6bf248922657cb9c038d2877ede5cdf9c8691",
    "bytes": 24453,
    "envelope": "2c43a405591bac9e26109900837f54cc73b3650900d12b7a666edc52b5da87aa",
    "bpm": 87.22,
@@ -41,7 +41,7 @@
   {
    "name": "quad-48k-174",
    "wav": "faeb85f5d457e1cdb0319fe1338138639b351c908c0458542750b10389969f32",
-   "sidecar": "129603756b05d8ec13dc9e8f2b4ecee3504b57bef6f7d0bb9858cb960beafc88",
+   "sidecar": "7c819bbeb47559a841af508c16b7ec4b229cbee304b493b7ad10acc88ec9e525",
    "bytes": 19983,
    "envelope": "a687e3c92794a3e28d2dfab11142b5023bbf669b55d5c4d2b8e27ba2ac897fc8",
    "bpm": 173.44,
@@ -50,7 +50,7 @@
   {
    "name": "mono-11k-70",
    "wav": "92a82a5c7f59e704a7a8a3f0b1ce959c75cdc474ee04e1327a98de30f10fd911",
-   "sidecar": "d81ed05e4713b11c846242ef7e0fcf25760b98660dd3c20f5e52e5f7e300dcf1",
+   "sidecar": "49ed8df31fd30b1e7263ef349364a89d7044a1dc892f4ec2d676795152fb7b8c",
    "bytes": 15389,
    "envelope": "ed1357ed85a61efda0f2e30aa1521c0809d57d2c974e846f0d8970d01aebd3b3",
    "bpm": 69.84,
@@ -59,7 +59,7 @@
   {
    "name": "stereo-48k-silence",
    "wav": "7d12f526fa70b10d3f99df5ed33a43e95aaae989b4f881e5a856da204f1cf14a",
-   "sidecar": "037f82c830c96dc57d97039268afa40a0616480ec919425f3c1f7392d7a12171",
+   "sidecar": "5752c2886faa7ed35edf6fec9227c70b6f276534beaef6c2b80c4af6cf8e2ee9",
    "bytes": 13427,
    "envelope": "9e5b4297a584e737296a741ff181d93b7428d24aaeae3c543ed8413669c02b15",
    "bpm": 80.36,
@@ -68,7 +68,7 @@
   {
    "name": "one-frame",
    "wav": "15885feabad1084e38e671632677c0087d84cb940bc115b834b24419fdcdd3d7",
-   "sidecar": "39ee4fe63e3dc7a9c5821854df89a45db3d5b37f627b1d12746a8232c7ea31fb",
+   "sidecar": "89c18d594d1e941846ce0b909e4027cd4d6a8380617aa5a3813378f1ace8e5ef",
    "bytes": 230,
    "envelope": "a831c08332001bebabd38874e41a531320a2efab6ede0daa37a410eed9c2ea3e",
    "bpm": 0,

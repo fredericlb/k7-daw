@@ -1,10 +1,10 @@
-# The desk adapts to its height
+# The desk adapts to its room
 
 The desk is a **pane** (`layout: split`, see
 [apps/k7-daw-wasm/song/docs/surfaces.md](../../../../../k7-daw-wasm/song/docs/surfaces.md)). Its height is therefore not a
 constant: half the column beside the graph, the whole window under `full`, a third of a phone in
-landscape. `deskLayout.ts` answers "at this height, what do we draw", and `useContentHeight.ts`
-is what measures it.
+landscape. `deskLayout.ts` answers "at this height, what do we draw", `deskRoom.ts` answers the
+width, and `useDeskRoom.ts` measures both.
 
 ## The record goes first
 
@@ -33,7 +33,7 @@ That is the desk a phone shows in landscape, and every height under the record's
 same control under the same name at every size, for a hand, a keyboard and a screen reader
 alike — and for the functional suite, which finds the browser by that name.
 
-The row costs `PICK` (32 px) of height, charged to the waveform — but only on a set that wires no
+The row costs `PICK` (32 px, 44 off a desk) of height, charged to the waveform — but only on a set that wires no
 stem cut: a stem block is always taller than the button, and the button stands beside it for
 nothing (`deskLayout.test`, "the song browser's door"). `recordRow` answers that row's height for
 both the deck and the middle column, which restates it to keep the crossfader on the waveform's
@@ -57,7 +57,7 @@ rest of the room keeps the cues and the title where the hand expects them.
 ## The stem block, which costs nothing while there is a record
 
 The four stem knobs are on the **same row as the vinyl**, to its left ([stems.md](stems.md)).
-That is free in height: `stemStripHeight` is at most 150 px at the widest step, when the smallest
+Under a mouse and two abreast that is free in height: `stemStripHeight` is at most 150 px at the widest step, when the smallest
 record drawn is 176. The row is the size of the record and the budget is unchanged.
 
 That is not a coincidence to leave sleeping: `deskLayout.test` checks
@@ -69,8 +69,11 @@ When the record has gone (step 1 above) the block's only neighbour is the record
 then takes a row of its own and the waveform pays for it — growing slightly less than the record
 freed. That is
 `deskLayout`'s second argument, and it exists because the answer depends on the SET: a desk that
-wires no stem cut must not reserve room for a block it never draws — only for the label's
-32 px.
+wires no stem cut must not reserve room for a block it never draws — only for the label's row.
+
+Where two knobs abreast would leave no room for a record the block is one column
+(`stemColumns`), and off a desk its dials are 44 px targets: it may then be taller than the
+record, and the row takes the taller of the two.
 
 A third test adds the whole budget — waveform, cues, title, gaps, block — at every height a pane
 can have, and requires the sum to fit in the column. It is the only check that catches an
@@ -91,6 +94,8 @@ Nothing is **removed** here, unlike the record: three bands and a filter is what
 a strip without treble is not a smaller strip. It shrinks in steps, because a knob is a drawn
 object and interpolating between 36 and 32 would produce a 33 nobody chose:
 
+Under a mouse:
+
 | row | knob | filter | values |
 |---|---|---|---|
 | ≥ 317 | 36 | 44 | yes |
@@ -109,18 +114,46 @@ height.
 either the strip fits or it is already the smallest. The `justify-center` without `overflow` is
 correct **only** because of that guarantee.
 
+Off a desk (the `desk:` variant not matching) a dial and its label are one target of 44 px at
+least, so the ladder's steps are taller there and `stripHeight` counts it.
+
 ## Measured, not handed down
 
-`MixView` observes the **deck row** with a `ResizeObserver` and reads its `contentRect` — so
-without the container's `p-4`, which means `deskLayout` receives exactly what a `DeckSide` has.
+`MixView` observes the desk's width and the scrolling box the decks sit in, with a
+`ResizeObserver`. A hidden pane measures nothing, so the last size stays.
 
-Measured rather than given a `compact` boolean by k7, because k7 does not know that number
-either: the height depends on the window, the log pane, the error cards at the top of the desk,
-and whether there is a timeline. A flag would be k7 guessing.
+Measured rather than given a `compact` boolean by k7, because k7 does not know those numbers
+either: they depend on the window, the log pane, the error cards at the top of the desk, and
+whether there is a timeline. A flag would be k7 guessing.
 
 `deskLayout` is **total**: 0 (before the first measurement), a negative, or a fractional pixel
 all answer with a drawable layout. The first frame therefore draws a readable desk and the second
 the right one, with no `NaN` reaching a style attribute.
+
+## The width decides what faces what
+
+`deskRoom.ts` answers the width's half, from the desk's measured width and whether a finger may be
+on it:
+
+| the desk is | it draws | why |
+|---|---|---|
+| wide enough for two decks and the mixer (`TWO_DECKS_MIN`) | the two decks facing each other | the layout a set is mixed on |
+| narrower | the crossfader, then tabs: deck A, deck B, the mixer | two decks squeezed side by side lie over each other's knobs |
+| narrower than `STACK_UNDER` | the same tabs, no record, a short waveform, and a deck's tempo, stems and strip in a row under its keys | three columns do not fit a phone held upright, and a column that scrolls keeps its controls near |
+
+A tab's panel stays mounted while hidden, and reads itself out of sight so its meters and record
+rest ([hosting.md](hosting.md)). The foot bar draws the shown deck's pill alone.
+
+Inside a deck the cue row is eight keys or two rows of four, the loop row eleven, six or four
+abreast, and the stem block two knobs abreast or one: each as many as the centre column holds at
+the target a hand needs. Nothing shrinks below its target; a column taller than its box
+**scrolls**, under two fingers, as every editing surface does.
+
+## Every target is 44 px off a desk
+
+The kit's `desk:` variant (a mouse on a large window) is what may be small. `useComfy` asks the
+same media query, which `deskRoom.ts` spells once as `DESK_QUERY`, so the arithmetic and the
+classes cannot disagree about which desk is drawn.
 
 ## The slack falls ABOVE the waveform, not below
 
@@ -167,32 +200,13 @@ anchored to the same foot land on the same line:
 | 1000 (full screen) | 352 | 80 | 816 — crossfader 816 |
 | 1360 | 352 | 80 | 1176 — crossfader 1176 |
 
-`underWave` lives in `deskLayout.ts` with the four constants it adds: a copy in the view would be
+`underWave` lives in `deskLayout.ts` with the rows it adds: a copy in the view would be
 a copy that goes stale silently. `deskLayout.test` ("where the crossfader lands") holds the
 equality at every height, title drawn or not — it is all that guarantees the alignment, since
 `MixerColumn` computes no number of its own.
 
-#### And its WIDTH: `self-stretch`, not `w-full`
+#### Its width is the mixer column's
 
-The crossfader must end where the neighbouring waveform ends. It therefore overflows its column
-by `CROSSFADE_BLEED` on each side — the row's `gap-4`, the strip's `w-16`, the section's `gap-2`
-— through two negative margins.
-
-What gives it its width is **`self-stretch` in a column container**: a stretched element is sized
-to the container **minus** its margins, so two −88 margins make it 160 + 176 = 336, edge to edge
-between the two bands. `w-full` in a row is **not** the same thing: it is plain 100 %, i.e. 160,
-and the margins then only shift it 88 to the left — a bar too short and set crooked, which
-nothing can report.
-
-The three numbers in `CROSSFADE_BLEED` are a **copy** of classes written in three other files,
-and a stale copy breaks nothing: the bar simply stops a little short. `crossfadeReach.test`
-therefore re-reads those classes and refuses the sum if one of them has moved.
-
-## A narrow screen scrolls the desk sideways
-
-Under `md` (768 px) the deck row is a horizontal scroll container, and each deck holds a minimum
-width, `deckMinWidth(layout)`: the record the height allows plus the tempo fader, the stem block
-and the strip. A deck squeezed below that overlaps itself, so a phone's portrait screen would
-cover the record's label with the channel fader and make the song browser unreachable. A wider
-screen keeps the layout above untouched. `surfaces.spec.ts` holds it at 390 px: the label's tap
-point must belong to the label.
+The crossfader stays inside its column, which is wide enough for it (`MIXER_WIDTH`). Reaching
+over the neighbouring strips would put it across knobs on every column short enough for a strip to
+come down to the waveform's line.

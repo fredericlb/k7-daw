@@ -26,7 +26,6 @@ const GATE: usize = 2;
 pub struct Settings {
     pub engine: Option<PathBuf>,
     pub env: Vec<(String, String)>,
-    pub wasm_cache: Option<PathBuf>,
     pub local_user: bool,
     pub memo_bytes: usize,
     pub idle: Duration,
@@ -38,7 +37,6 @@ impl Settings {
         Settings {
             engine: c.engine.clone(),
             env: c.env.iter().map(|(k, v)| (k.clone(), v.clone())).collect(),
-            wasm_cache: c.wasm_cache.clone(),
             local_user: c.setting("STUDIO_LOCAL_USER") == Some("1"),
             memo_bytes: MEMO_BYTES,
             idle: KEEP_IDLE,
@@ -300,14 +298,13 @@ impl Envelopes {
 
     /// The decode and the sidecar's atomic write, on a blocking thread; nothing recursive runs here (2417).
     fn decode(&self, source: &Path, sensitivity: f64, flight: &Flight) -> Result<Envelope, String> {
-        let wf = super::direct::module(self.inner.s.wasm_cache.as_deref())?;
         let run = self.inner.s.engine.as_deref().map(|bin| Engine {
             bin,
             env: Some(&self.inner.s.env),
         });
         let stop = || flight.stop.load(Ordering::Relaxed);
         let run = run.as_ref();
-        let env = measure_file_with(&wf, source, sensitivity, run, &stop)
+        let env = measure_file_with(source, sensitivity, run, &stop)
             .map_err(|e| e.message().to_string())?;
         sidecar::write_atomic(source, &env).map_err(|e| e.to_string())?;
         Ok(env)

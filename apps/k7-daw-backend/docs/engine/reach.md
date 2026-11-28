@@ -13,7 +13,7 @@ file service on that machine for a browser to call, and a page on HTTPS could no
 ## What it does NOT ask: an analysis
 
 A `{file}.cache` sidecar is written by **the front**, out of its own decoder, because the front
-holds the bytes (`apps/k7-daw-frontend/packages/audio-analysis/docs/analysis.md`). Asking a machine for it would mean
+holds the bytes (`apps/k7-daw-backend/packages/waveform/docs/analysis.md`). Asking a machine for it would mean
 downloading the master to that machine first and posting the sidecar back, to compute something the host
 already has everything for. That is also why an engine may be absent without anything degrading
 except playback on it.

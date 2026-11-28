@@ -291,7 +291,6 @@ async fn the_routes_refuse_as_node_does_and_a_decline_hands_the_request_back() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_prewarm_reaches_done_equal_to_total_and_a_cancel_resets_the_status() {
-    super::testkit::warm_module().await;
     let rig = Rig::new("routes_prewarm", 3);
     let (status, first) = rig.get(Kind::Prewarm, "/waveforms/prewarm").await.unwrap();
     assert_eq!(status, 200);

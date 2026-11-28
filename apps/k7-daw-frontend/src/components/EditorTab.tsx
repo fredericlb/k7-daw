@@ -8,37 +8,24 @@
 import { redo, redoDepth, undo, undoDepth } from "@codemirror/commands";
 import { Transaction } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
-import {
-  clipWindowBand,
-  NO_READS,
-  readBuffer,
-  readScalarField,
-} from "@studio/k7-wasm/buffer";
-import { LIBRARIES_DIR } from "@studio/k7-wasm/consts";
+import { NO_READS, readBuffer, readScalarField } from "@studio/k7-wasm/buffer";
 import {
   allEntries,
   fileStem,
-  inActiveProject,
   isClipFile,
   isSeqFile,
-  isTrackFile,
   isVideoTrackFile,
   moduleBehind,
   norm,
   projectDir,
-  resolveGutterSource,
   textFiles,
-  toProjectRelative,
 } from "@studio/k7-wasm/paths";
 import {
   editClipWindow,
   editVideo,
   listVideoPlacements,
 } from "@studio/k7-wasm/text";
-import { askConfirm } from "@studio/project-shell/ask";
 import { isStaleWrite } from "@studio/project-shell/files";
-import { showToast } from "@studio/project-shell/toast";
-import type { DroppedFile } from "@studio/ui/file-tree";
 import { FolderTree, X } from "@studio/ui/icons";
 import { cn } from "@studio/ui/lib/utils";
 import { Sheet } from "@studio/ui/side-panel";
@@ -55,7 +42,6 @@ import {
   useDeferredValue,
   useEffect,
   useImperativeHandle,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -64,11 +50,9 @@ import { api } from "../api";
 import { chainOps, filterOps, processLine } from "../clipOps";
 import { dockPlan, gridOf } from "../dockPlan";
 import { useDiskSync } from "../hooks/useDiskSync";
-import { useDocPerRevision } from "../hooks/useDocPerRevision";
-import { type LibraryAssemblyRow, libraryOfPath } from "../libraryTree";
+import type { LibraryAssemblyRow } from "../libraryTree";
 import { BuilderWords } from "../moduleBuilderLabels";
 import { m } from "../paraglide/messages.js";
-import { type PreviewStrip, previewStrips } from "../previewStrip";
 import { movedTheTree, movedTheVocabulary } from "../reloadScope";
 import { type EditFocus, keepIfSame } from "../shellEquality";
 import { setSliceWindow } from "../sliceSymbols";
@@ -85,6 +69,10 @@ import type {
 import { useIsMobile } from "../useIsMobile";
 import { EditorPane } from "./EditorPane";
 import { DiskConflictBar, EditorToolbar, type SeqTab } from "./EditorToolbar";
+import { useDockedSource } from "./editor/useDockedSource";
+import { useEditorPreview } from "./editor/useEditorPreview";
+import { useTreeOps } from "./editor/useTreeOps";
+import { useUpload } from "./editor/useUpload";
 import { FileTree, type FileTreeHandle } from "./FileTree";
 import { LibraryUpgrades } from "./LibraryUpgrades";
 import type { MinimapItem } from "./Minimap";
@@ -278,95 +266,24 @@ function EditorTabView({
     // What the strip's ▶ sends: a clip file names its CLIP, a rack's dock the plain SOURCE it shares, which has no window.
     play?: PreviewReq;
   } | null>(null);
-  // The last sound auditioned from a gutter ▶, docked under the editor until dismissed or the file changes.
-  const [preview, setPreview] = useState<PreviewStrip | null>(null);
-  const [strips] = useState(() => previewStrips(setPreview));
-
-  // Point the minimap at the open file's entity: a clip or sequence highlights a clip, a track file a track.
-  const minimapPath = file && !file.binary ? file.path : null;
-  useEffect(() => {
-    const p = norm(minimapPath ?? "");
-    const stem = fileStem(p);
-    const item: MinimapItem | null =
-      // A file of ANOTHER project in this workspace points at nothing here: the minimap draws the
-      // one the engine holds, and its ids are that project's — @studio/k7-wasm/paths.
-      !minimapPath || !inActiveProject(p, activeProject)
-        ? null
-        : isClipFile(p) || isSeqFile(p)
-          ? { kind: "clip", id: stem }
-          : isTrackFile(p)
-            ? { kind: "track", id: stem }
-            : null;
-    onOpenItem(item);
-  }, [minimapPath, onOpenItem, activeProject]);
-
-  // A new file — drop the previous preview, and whatever is still being read for it.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the path IS the signal.
-  useEffect(() => {
-    strips.close();
-  }, [file?.path, strips]);
-
-  // One compile per change token: the effect below re-runs on every keystroke, and the doc does not move with one.
-  const projectDoc = useDocPerRevision();
-
-  // Audition from a gutter ▶: play it AND fetch a waveform to dock. Playback happens regardless of the fetch.
-  const previewSound = useCallback(
-    (req: PreviewReq) => strips.open(req, projectDoc, hints.projectRoot || ""),
-    [hints.projectRoot, projectDoc, strips],
-  );
-
-  // A gutter ▶ handler with a STABLE identity: an inline arrow would reconfigure CodeMirror on every keystroke.
-  const filePath = file?.path ?? "";
-
-  /** A sequence opens on its NOTES, keyed on the PATH — a LAYOUT effect, so the swap lands before the paint. */
-  useLayoutEffect(() => {
-    setTab(filePath && isSeqFile(filePath) ? "roll" : "text");
-  }, [filePath]);
-
-  // The open file's findings, matched by the project-relative path the loader reports; memoized so typing is cheap.
-  const fileDiagnostics = useMemo<Diagnostic[]>(() => {
-    if (!filePath) return [];
-    const rel = toProjectRelative(filePath, activeProject);
-    return diagnostics.filter((d) => d.file === rel);
-  }, [diagnostics, filePath, activeProject]);
-  const handlePreview = useCallback(
-    (req: PreviewReq) => {
-      // A rack's source is a filename beside the module file — resolve it project-relative so both ends find it.
-      const r: PreviewReq =
-        req.kind === "clip"
-          ? req
-          : {
-              ...req,
-              source: resolveGutterSource(req.source, filePath, activeProject),
-            };
-      void api.preview(r).catch((e) => {
-        setStatus(
-          m["status.editor.previewFailed"]({ message: (e as Error).message }),
-          "error",
-        );
-      });
-      void previewSound(r);
-    },
-    [previewSound, setStatus, filePath, activeProject],
-  );
-
-  /** The waveform strip's ▶ — send the request the strip already carries and nothing else: no second resolve, no preview sound. */
-  const playStrip = useCallback(
-    async (req: PreviewReq) => {
-      try {
-        const { start, length } = await api.preview(req);
-        return { start, length };
-      } catch (e) {
-        setStatus(
-          m["status.editor.previewFailed"]({ message: (e as Error).message }),
-          "error",
-        );
-        return null; // no sound, so no playhead: the strip draws nothing rather than a lie
-      }
-    },
-    [setStatus],
-  );
-
+  const {
+    preview,
+    strips,
+    minimapPath,
+    projectDoc,
+    filePath,
+    fileDiagnostics,
+    handlePreview,
+    playStrip,
+  } = useEditorPreview({
+    activeProject,
+    diagnostics,
+    file,
+    hints,
+    onOpenItem,
+    setStatus,
+    setTab,
+  });
   // The text's derived reads trail the keystroke: one deferred parse per field, never one per character in the render.
   const readFile = useDeferredValue(file);
   const plan = useMemo(
@@ -379,103 +296,16 @@ function EditorTabView({
   const contentRef = useRef("");
   contentRef.current = readFile && !readFile.binary ? readFile.content : "";
 
-  // Feed the shared Editor panel the SOURCE behind the open file, so the bottom pane shows what you're looking at.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the plan's key and the reload counter are the signals; the plan itself is read through a ref.
-  useEffect(() => {
-    if (!active) return;
-    const plan = planRef.current;
-    let cancelled = false;
-    const nothing = () => {
-      setAudioClip(null);
-      onEditTarget(null);
-    };
-    /** The compiled document, then what to dock off it; a document that cannot be read docks nothing. */
-    const withDoc = (
-      dock: (proj: WebProject) => void,
-      failed: () => void = nothing,
-    ) => {
-      void projectDoc()
-        .then((proj) => {
-          if (!cancelled) dock(proj);
-        })
-        .catch(() => {
-          if (!cancelled) failed();
-        });
-    };
-    const audio = (id: string, name = id): WebClip => ({
-      id,
-      type: "audio",
-      name,
-      start: 0,
-      length: 0,
-      notes: [],
-    });
-
-    if (plan.kind === "rackSeq") {
-      const { path, source, ranges } = plan;
-      withDoc(
-        (project) => {
-          // The rack's shared SOURCE, whole: a slice rack's windows belong to its symbols, and the file itself declares none.
-          setAudioClip({
-            project,
-            clip: audio(source),
-            sliceRanges: ranges,
-            play: { kind: "source", source },
-          });
-          onEditTarget(null);
-        },
-        () => {
-          setAudioClip(null);
-          onEditTarget({ kind: "seq", path });
-        },
-      );
-    } else if (plan.kind === "seq") {
-      // Notes are inline in the sequence file — name it, and a keystroke leaves the shell still.
-      setAudioClip(null);
-      onEditTarget({ kind: "seq", path: plan.path });
-    } else if (plan.kind === "clip") {
-      // The clip as the engine sees it. A placed clip keeps its real start/length; an unplaced one previews at bar 1.
-      withDoc((project) => {
-        const placed = project.tracks
-          .flatMap((t) => t.clips)
-          .find((c) => c.id === plan.stem);
-        // A video clip (or no source) has no waveform to show.
-        const clip = placed ?? (plan.audio ? audio(plan.stem) : null);
-        if (!clip) return nothing();
-        if (clip.type !== "audio") {
-          // A MIDI clip placed on a track → its piano roll in the bottom panel.
-          setAudioClip(null);
-          onEditTarget({ kind: "clip", project, clip });
-          return;
-        }
-        // Audio docks in THIS pane, not the shared panel, and `whole`: the file you have open IS the material.
-        setAudioClip({
-          project,
-          clip,
-          whole: true,
-          // The CLIP, not its source: the file's own `from`/`to` are what ▶ must honour, and the service resolves them from this id.
-          play: { kind: "clip", clip: clip.id },
-          // Editable: this buffer IS the clip file, so the band's edges are handles even when it trims nothing.
-          sliceRanges: clipWindowBand(
-            contentRef.current,
-            gridOf(project),
-            true,
-          ),
-        });
-        onEditTarget(null);
-      });
-    } else if (plan.kind === "rack") {
-      const { source, ranges } = plan;
-      withDoc((project) => {
-        setAudioClip({ project, clip: audio(source), sliceRanges: ranges });
-        onEditTarget(null);
-      });
-    } else nothing();
-    return () => {
-      cancelled = true;
-    };
-  }, [active, planKey, reloadKey, onEditTarget, projectDoc]);
-
+  useDockedSource({
+    active,
+    contentRef,
+    onEditTarget,
+    planKey,
+    planRef,
+    projectDoc,
+    reloadKey,
+    setAudioClip,
+  });
   /** The LIBRARIES — asked when they can have MOVED rather than when anything moved: on mount, and by the two acts that write there. */
   const refreshLibraries = useCallback(async () => {
     try {
@@ -569,241 +399,27 @@ function EditorTabView({
     [setStatus, onImportProject],
   );
 
-  // One tree action: run it, refresh the tree, let `after` re-point the editor, repaint, and say what happened.
-  const fileOp = useCallback(
-    async <T,>(
-      run: () => Promise<T>,
-      after: (result: T) => string,
-      failed: (p: { message: string }) => string,
-    ) => {
-      try {
-        const result = await run();
-        await refresh();
-        const said = after(result);
-        onChanged();
-        setStatus(said);
-      } catch (e) {
-        setStatus(failed({ message: (e as Error).message }), "error");
-      }
-    },
-    [refresh, onChanged, setStatus],
-  );
-
-  // The editor holds a PATH: when the open file, or a folder above it, moved, open it at its new place.
-  const followMove = useCallback(
-    (path: string, newPath: string) => {
-      const cur = file?.path;
-      if (cur === path) void open(newPath);
-      else if (cur?.startsWith(`${path}/`))
-        void open(newPath + cur.slice(path.length));
-    },
-    [file?.path, open],
-  );
-
-  const renameEntry = useCallback(
-    (path: string, newName: string) =>
-      fileOp(
-        () => api.renameFile(path, newName),
-        ({ path: newPath }) => {
-          followMove(path, newPath);
-          return m["status.editor.renamed"]({ path: newPath });
-        },
-        m["status.editor.renameFailed"],
-      ),
-    [fileOp, followMove],
-  );
-
-  // Drag a row onto a folder — the same follow-the-open-file dance as a rename.
-  const moveEntry = useCallback(
-    (path: string, toDir: string) =>
-      fileOp(
-        () => api.moveFile(path, toDir),
-        ({ path: newPath }) => {
-          followMove(path, newPath);
-          return m["status.editor.moved"]({ path: newPath });
-        },
-        m["status.editor.moveFailed"],
-      ),
-    [fileOp, followMove],
-  );
-
-  // Delete: recycle the entry (reversible), refresh, and close the open file if it lived under it.
-  const deleteEntry = useCallback(
-    async (path: string, isDir: boolean) => {
-      const agreed = await askConfirm({
-        title: m["ed.deleteTitle"]({
-          kind: isDir ? m["ed.folderWord"]() : m["ed.fileWord"](),
-          path,
-        }),
-        body: m["ed.trashBody"](),
-        confirmLabel: m["project.delete"](),
-        danger: true,
-      });
-      if (!agreed) return;
-      await fileOp(
-        () => api.deleteFile(path),
-        () => {
-          const cur = file?.path;
-          if (cur === path || cur?.startsWith(`${path}/`)) {
-            setFile(null);
-            onEditTarget(null);
-          }
-          return m["status.editor.deleted"]({ path });
-        },
-        m["status.editor.deleteFailed"],
-      );
-    },
-    [fileOp, file?.path, onEditTarget],
-  );
-
-  // A library change is live as soon as it is written: this only redraws the tab.
-  const afterLibraryChange = useCallback(async () => {
-    await refreshLibraries();
-  }, [refreshLibraries]);
-
-  const renameLibraryEntry = useCallback(
-    async (path: string, newName: string) => {
-      try {
-        const { path: newPath, repointed } = await api.renameFile(
-          path,
-          newName,
-        );
-        await afterLibraryChange();
-        // A module's ref is its path: the songs naming it were repointed too (apps/k7-daw-wasm/song/docs/moduleMove.md).
-        if (repointed?.length) {
-          await refresh();
-          onChanged();
-          setStatus(
-            m["status.editor.renamedRepointed"]({
-              path: newPath,
-              count: repointed.length,
-            }),
-          );
-        }
-      } catch (e) {
-        setStatus(
-          m["status.editor.renameFailed"]({ message: (e as Error).message }),
-          "error",
-        );
-      }
-    },
-    [afterLibraryChange, refresh, onChanged, setStatus],
-  );
-
-  const deleteLibraryEntry = useCallback(
-    async (path: string, isDir: boolean) => {
-      const library = libraryOfPath(path) ?? "";
-      const agreed = await askConfirm({
-        title: m["ed.deleteTitle"]({
-          kind: isDir ? m["ed.folderWord"]() : m["ed.fileWord"](),
-          path,
-        }),
-        body: m["ed.libraryDeleteBody"]({ library }),
-        confirmLabel: m["project.delete"](),
-        danger: true,
-      });
-      if (!agreed) return;
-      try {
-        await api.deleteFile(path);
-        await afterLibraryChange();
-      } catch (e) {
-        setStatus(
-          m["status.editor.deleteFailed"]({ message: (e as Error).message }),
-          "error",
-        );
-      }
-    },
-    [afterLibraryChange, setStatus],
-  );
-
-  // A module dragged to another folder of its library: moved, and its refs repointed here.
-  const moveLibraryModule = useCallback(
-    async (path: string, toDir: string) => {
-      try {
-        const { from, to, repointed } = await api.moveLibraryModule(
-          path,
-          toDir,
-        );
-        await afterLibraryChange();
-        await refresh();
-        onChanged();
-        setStatus(
-          repointed.length
-            ? m["status.editor.movedRepointed"]({
-                from,
-                to,
-                count: repointed.length,
-              })
-            : m["status.editor.movedUnnamed"]({ from, to }),
-        );
-      } catch (e) {
-        showToast({
-          message: m["status.editor.moveFailed"]({
-            message: (e as Error).message,
-          }),
-          variant: "error",
-        });
-      }
-    },
-    [afterLibraryChange, refresh, onChanged, setStatus],
-  );
-
-  // Right-click New file: create an empty project file inside the target folder.
-  const createProjectFile = useCallback(
-    (dir: string, name: string) => {
-      const rel = `${dir}/${name}`;
-      // EMPTY — a k7x file needs nothing, and pre-filling one would only be something to delete.
-      return fileOp(
-        () => api.write(rel, ""),
-        () => {
-          void open(rel);
-          return m["status.editor.created"]({ path: rel });
-        },
-        m["status.editor.createFailed"],
-      );
-    },
-    [fileOp, open],
-  );
-
-  // Right-click New folder: an empty folder inside the target, with nothing to open afterwards.
-  const createFolder = useCallback(
-    (dir: string, name: string) =>
-      fileOp(
-        () => api.createFolder(dir, name),
-        ({ path }) => m["status.editor.folderCreated"]({ path }),
-        m["status.editor.folderFailed"],
-      ),
-    [fileOp],
-  );
-
-  // Right-click Clone module: copy a module folder in the same category.
-  const cloneModuleEntry = useCallback(
-    (path: string, newName: string) =>
-      fileOp(
-        () => api.cloneModule(path, newName),
-        ({ path: newPath }) => {
-          void open(newPath);
-          return m["status.editor.cloned"]({ path: newPath });
-        },
-        m["status.editor.cloneFailed"],
-      ),
-    [fileOp, open],
-  );
-
-  // New node: add an <node>.k7x and open it — the point of a node is to state what it overrides.
-  const createNodeEntry = useCallback(
-    (path: string) =>
-      fileOp(
-        () => api.createNode(path),
-        ({ path: newPath }) => {
-          void open(newPath);
-          return m["status.editor.created"]({ path: newPath });
-        },
-        m["status.editor.nodeFailed"],
-      ),
-    [fileOp, open],
-  );
-
+  const {
+    renameEntry,
+    moveEntry,
+    deleteEntry,
+    renameLibraryEntry,
+    deleteLibraryEntry,
+    moveLibraryModule,
+    createProjectFile,
+    createFolder,
+    cloneModuleEntry,
+    createNodeEntry,
+  } = useTreeOps({
+    file,
+    onChanged,
+    onEditTarget,
+    open,
+    refresh,
+    refreshLibraries,
+    setFile,
+    setStatus,
+  });
   // Expose the opener and file list to the shell, scoped to the ACTIVE project rather than the whole workspace.
   useImperativeHandle(
     ref,
@@ -956,90 +572,12 @@ function EditorTabView({
       );
   }, [autosave.status, autosave.reason, setStatus]);
 
-  // Drop OS files onto the tree: upload each into the dropped folder, sequentially, skipping existing names.
-  const [uploadState, setUploadState] = useState<{
-    fileName: string;
-    loaded: number;
-    total: number;
-    done: number;
-    count: number;
-  } | null>(null);
-
-  // `files` carry the path they sat at, so a dropped FOLDER lands as a folder (see the shared tree's lib/droppedEntries.ts).
-  const uploadFiles = useCallback(
-    async (dir: string, files: DroppedFile[]) => {
-      if (!files.length) return;
-      // The files as they are, streamed from disk by the upload: their sizes give the total without reading them.
-      const entries = files.map(({ path, file }) => ({
-        name: path,
-        bytes: file as Blob,
-        size: file.size,
-      }));
-      const totalBytes = entries.reduce((s, e) => s + e.size, 0);
-      let loadedSoFar = 0;
-      let added = 0;
-      let skipped = 0;
-      setUploadState({
-        fileName: entries[0].name,
-        loaded: 0,
-        total: totalBytes,
-        done: 0,
-        count: entries.length,
-      });
-      for (let i = 0; i < entries.length; i++) {
-        const { name, bytes, size } = entries[i];
-        // Track this file's starting offset in the cumulative total.
-        const fileOffset = loadedSoFar;
-        try {
-          await api.uploadWithProgress(dir, name, bytes, (loaded) => {
-            setUploadState((prev) =>
-              prev
-                ? {
-                    ...prev,
-                    loaded: fileOffset + loaded,
-                    fileName: name,
-                    done: i,
-                  }
-                : prev,
-            );
-          });
-          loadedSoFar += size;
-          added++;
-        } catch (e) {
-          loadedSoFar += size; // count skipped files toward total so the bar completes
-          const err = e as Error & { status?: number };
-          if (err.status === 409) skipped++;
-          else {
-            setUploadState(null);
-            setStatus(
-              m["status.editor.uploadFailed"]({ name, message: err.message }),
-              "error",
-            );
-            showToast({
-              message: m["status.editor.uploadFailedShort"]({ name }),
-              variant: "error",
-            });
-            return;
-          }
-        }
-      }
-      setUploadState(null);
-      await refresh(); // the new files join the tree + completions
-      // A sound dropped into a LIBRARY lists under the Libraries tab, which reads its own route.
-      if (dir.startsWith(`${LIBRARIES_DIR}/`)) void refreshLibraries();
-      onChanged(); // a dropped clip/asset may change the project
-      const uploaded =
-        dir === "."
-          ? m["status.editor.uploadedRoot"]({ count: added })
-          : m["status.editor.uploaded"]({ count: added, dir });
-      const msg = skipped
-        ? m["status.editor.uploadedSkipped"]({ uploaded, skipped })
-        : uploaded;
-      setStatus(msg);
-    },
-    [refresh, refreshLibraries, onChanged, setStatus],
-  );
-
+  const { uploadState, uploadFiles } = useUpload({
+    onChanged,
+    refresh,
+    refreshLibraries,
+    setStatus,
+  });
   /** What the gutter draws: the project's load findings for this file, plus what autosave found in the BUFFER — two moments, two sources. */
   const lintItems = useMemo<LintItem[]>(
     () => [

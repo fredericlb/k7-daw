@@ -7,7 +7,8 @@ import { Pencil } from "@studio/ui/icons";
 import { Slider } from "@studio/ui/slider";
 import { m } from "../../paraglide/messages.js";
 import { BPM_RANGE, PITCH_RANGE } from "../deckVocabulary";
-import { CHANNEL_INPUT, notchAt, RAIL_V } from "./faderStyles";
+import { CHANNEL_FILL, CHANNEL_INPUT, notchAt, RAIL_V } from "./faderStyles";
+import { LIT, UNLIT } from "./neon";
 
 /** PL8 stores `C# minor`; the wheel wants `12A`. Parsed here rather than stored, so the mode's
  *  name survives — and an unparseable string comes back as itself rather than as nothing. */
@@ -36,7 +37,10 @@ export function BpmFader({
   songKey,
   onHalve,
   onDouble,
+  comfy = false,
 }: {
+  /** A finger's desk: the track and every button are 44 px targets. */
+  comfy?: boolean;
   /** The song's own tempo, 0 when the engine found none. */
   natural: number;
   /** What it is playing at. */
@@ -67,14 +71,16 @@ export function BpmFader({
     // Not `h-full`: the column that holds this owns the height, and puts the deck's PLAY under KEY.
     <div className="flex min-h-0 w-full flex-1 flex-col items-center gap-1">
       <span
-        className={`font-mono text-[11px] tabular-nums ${
-          driven ? "text-fg-2" : ""
+        className={`font-bold font-mono text-[11px] tabular-nums ${
+          driven
+            ? "text-fg-2"
+            : "text-neon [text-shadow:0_0_8px_var(--k7-neon)]"
         }`}
       >
         {has ? target.toFixed(1) : "—"}
       </span>
 
-      <div className="relative flex min-h-0 flex-1 items-center justify-center">
+      <div className="relative flex min-h-16 w-full flex-1 items-center justify-center">
         {/* The track and the notch at the song's own tempo: without it the fader never says how far. */}
         <span aria-hidden="true" className={RAIL_V} />
         {has ? (
@@ -91,7 +97,7 @@ export function BpmFader({
           step={0.1}
           value={has ? target : 0}
           disabled={!has}
-          className={`${CHANNEL_INPUT} ${driven ? "opacity-60" : ""}`}
+          className={`${CHANNEL_INPUT} ${CHANNEL_FILL} ${comfy ? "w-11" : ""} ${driven ? "opacity-60" : ""}`}
           onValueChange={onChange}
           // Wrapped, NOT passed through: an `onCommit` with an optional argument would get the value.
           onValueCommit={() => onCommit()}
@@ -117,7 +123,7 @@ export function BpmFader({
       <span
         className={`font-mono text-[10px] tabular-nums ${
           has && Math.abs(target - natural) > natural * PITCH_RANGE
-            ? "text-amber-500"
+            ? "text-warn"
             : "text-fg-2"
         }`}
         title={
@@ -133,7 +139,7 @@ export function BpmFader({
 
       {/* The octave error, which is the correction a detector actually gets wrong — ../../docs/grid.md.
           Greyed with no tempo to halve: there is nothing to be right or wrong about yet. */}
-      <div className="flex w-full shrink-0 gap-1">
+      <div className={`flex w-full shrink-0 gap-1 ${comfy ? "flex-col" : ""}`}>
         {(
           [
             ["÷2", onHalve, m["bpm.halve"]()],
@@ -145,9 +151,9 @@ export function BpmFader({
             type="button"
             disabled={!act}
             onClick={act}
-            className={`h-5 flex-1 rounded font-mono text-[9px] leading-none ${
-              act ? "bg-row text-fg-2 hover:bg-row" : "bg-row/40 text-fg-2/40"
-            }`}
+            className={`rounded-md font-mono leading-none ${UNLIT} ${
+              comfy ? "h-11 w-full text-[11px]" : "h-5 flex-1 text-[9px]"
+            } ${act ? "" : "opacity-40"}`}
             title={act ? why : m["bpm.noTempo"]()}
           >
             {label}
@@ -179,10 +185,8 @@ export function BpmFader({
         type="button"
         onClick={onKeylock}
         // As tall as the PLAY under it: two blocks a hand finds without looking down.
-        className={`h-12 w-full shrink-0 rounded px-1 font-mono text-[10px] leading-none ${
-          keylock
-            ? "bg-primary/80 text-on-accent"
-            : "bg-row text-fg-2 hover:bg-row"
+        className={`h-12 w-full shrink-0 rounded-lg border px-1 font-mono text-[10px] leading-none ${
+          keylock ? LIT : UNLIT
         }`}
         title={keylock ? m["bpm.keylockOn"]() : m["bpm.keylockOff"]()}
       >

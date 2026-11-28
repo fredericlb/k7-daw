@@ -48,6 +48,7 @@
   "cue.noSong": "cue {n} — cette platine a besoin d'un morceau",
   "cue.free": "cue {n} — maintenez appuyé pour le poser ici",
   "cue.set": "cue {n} à {at} — touchez pour y aller, maintenez pour le reposer",
+  "desk.mixer": "mixage",
   "deck.empty": "la platine {side} est vide — rien à lancer",
   "deck.stop": "arrêter la platine {side} — l'autre continue",
   "deck.start": "lancer la platine {side} seule",

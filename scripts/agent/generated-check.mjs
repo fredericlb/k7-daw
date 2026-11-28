@@ -38,34 +38,6 @@ await wasm("k7Wasm.generated.ts", "k7-wasm", true);
 {
   const mod = await import(
     pathToFileURL(
-      join(
-        root,
-        "apps",
-        "k7-daw-frontend",
-        "packages",
-        "audio-analysis",
-        "scripts",
-        "rustSources.mjs",
-      ),
-    )
-  );
-  const stamp = readFileSync(
-    join(
-      root,
-      "apps",
-      "k7-daw-frontend",
-      "packages",
-      "audio-analysis",
-      "waveform.wasm.sources",
-    ),
-    "utf8",
-  ).trim();
-  if (stamp !== mod.rustSourceHash())
-    stale.push("apps/k7-daw-frontend/packages/audio-analysis/waveform.wasm");
-}
-{
-  const mod = await import(
-    pathToFileURL(
       join(root, "apps", "k7-daw-backend", "scripts", "bindingsSources.mjs"),
     )
   );

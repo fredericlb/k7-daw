@@ -23,6 +23,8 @@ k7-capture = { path = "packages/k7-capture" }
 k7-libraries = { path = "packages/k7-libraries" }
 k7-git = { path = "packages/k7-git" }
 git-rules = { path = "../k7-daw-wasm/git-rules" }
+# The audio measure, decoders and encoders, linked natively (packages/waveform/docs/analysis.md).
+waveform = { path = "packages/waveform", features = ["encode"] }
 k7-roam = { path = "packages/k7-roam" }
 k7-lan = { path = "packages/k7-lan" }
 k7-import = { path = "packages/k7-import" }
@@ -74,8 +76,6 @@ quick-xml = "0.42"
 # The .als is gzip: a bounded inflate over the zlib-rs backend the zip crate already links.
 flate2 = { version = "1.1", default-features = false, features = ["zlib-rs"] }
 zip = { version = "4", default-features = false, features = ["deflate-flate2-zlib-rs"] }
-# The waveform module's Wasmtime, with Pulley bytecode where a host may not make memory executable (iOS).
-wasmtime = { version = "50", default-features = false, features = ["cranelift", "pulley", "runtime", "std", "gc", "gc-drc"] }
 webpki-roots = "1"
 # The OS trust store read with its trust settings: macOS keychain, Windows ROOT stores, the Linux bundles (docs/rust-supervisor-plan.md).
 rustls-native-certs = "0.8"
@@ -91,7 +91,7 @@ tokio = { version = "1", features = ["rt-multi-thread", "net", "macros", "signal
 [profile.dev]
 debug = "line-tables-only"
 
-# Dependencies optimized in debug builds too: Wasmtime crawls at opt-level 0 (docs/front.md).
+# Dependencies optimized in debug builds too: the audio decoder and the song compiler crawl at opt-level 0 (docs/front.md).
 [profile.dev.package."*"]
 opt-level = 2
 

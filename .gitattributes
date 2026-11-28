@@ -30,5 +30,3 @@ apps/k7-daw-engine/scripts/ci/*.cmd text eol=crlf
 apps/k7-daw-frontend/packages/k7-wasm/src/k7Wasm.generated.ts merge=rebuilt
 apps/k7-daw-frontend/packages/k7-wasm/src/k7Wasm.wasm merge=rebuilt
 apps/k7-daw-frontend/packages/k7-wasm/src/consts.generated.ts merge=rebuilt
-apps/k7-daw-frontend/packages/audio-analysis/waveform.wasm merge=rebuilt
-apps/k7-daw-frontend/packages/audio-analysis/waveform.wasm.sources merge=rebuilt

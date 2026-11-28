@@ -238,8 +238,6 @@ object BackendHost {
         folders.keys().forEach { out[it] = File(dirs.root, folders.getString(it)).absolutePath }
         // The registry, the relay and the tunnel hub in the front; the supervisor stays SupervisorHost's (docs/android.md).
         out["K7_ENGINE_CORE"] = "front"
-        // The compiled modules in the app's own files (docs/android.md).
-        out["K7_FRONT_CACHE"] = File(dirs.root, "front-cache").absolutePath
         // The file hub too: every account's file service is the front's own (docs/android.md).
         out["K7_FILES"] = "front"
         // The hub copies `k7` from the bundle the first time it has no folder for it.

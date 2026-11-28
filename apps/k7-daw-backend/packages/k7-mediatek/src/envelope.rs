@@ -1,9 +1,11 @@
-//! envelope.rs — the JavaScript half of a sidecar's arithmetic: the band followers' coefficients, the
-//! onsets (`detectTransients`), the tempo picked from the module's correlations (`detectBpm`).
+//! envelope.rs — a sidecar's arithmetic over the measure: the band followers' coefficients, the
+//! onsets (`detectTransients`), the tempo picked from the correlations (`detectBpm`).
 //! What a reader gets wrong: `Math.exp` and `Math.log2` are V8's own (`k7_js::math`), never the platform's libm.
 
 use k7_js::math::{exp, log2};
 use k7_js::number::math_round;
+
+use waveform::Measured;
 
 use crate::sidecar::Envelope;
 
@@ -17,23 +19,12 @@ const MAX_BPM: f64 = 200.0;
 const PRIOR_CENTRE_BPM: f64 = 120.0;
 const PRIOR_OCTAVES: f64 = 1.0;
 
-/// `followers(sampleRate)`: the two one-pole coefficients the module's measure is handed.
+/// `followers(sampleRate)`: the two one-pole coefficients the measure is handed.
 pub fn followers(sample_rate: f64) -> (f64, f64) {
     (
         1.0 - exp((-TWO_PI * BAND_LOW_HZ) / sample_rate),
         1.0 - exp((-TWO_PI * BAND_HIGH_HZ) / sample_rate),
     )
-}
-
-/// What the module's measure hands back, each array as the `Float32Array` it is in node.
-#[derive(Clone, Debug, Default)]
-pub struct Measured {
-    pub peak: Vec<f32>,
-    pub rms: Vec<f32>,
-    pub low: Vec<f32>,
-    pub mid: Vec<f32>,
-    pub high: Vec<f32>,
-    pub tempo: Vec<f32>,
 }
 
 /// `detectBpm`'s lag range for an onset envelope of `len` samples at `rate`, or None where it answers 0 at once.
@@ -126,7 +117,7 @@ pub struct Facts {
     pub frames: f64,
 }
 
-/// `envelopeFrom`: the sidecar's envelope from a measure, `bpm` already picked from the module's correlations.
+/// `envelopeFrom`: the sidecar's envelope from a measure, `bpm` already picked from the correlations.
 pub fn envelope_from(
     m: &Measured,
     facts: Facts,

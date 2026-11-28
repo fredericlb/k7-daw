@@ -316,18 +316,75 @@ test("a set's song goes on a deck, and the crossfader moves", async ({
   await expect(fader).toHaveValue("0.55");
 });
 
-test("at a phone's width no deck control lies under another", async ({
+// Run in the page (the suite compiles without the DOM lib): every pair of the shell's and the desk's controls whose visible boxes cross.
+const CROSSED = `(() => {
+  const desk = document.querySelector('[data-testid="turntables-desk"]');
+  const seen = (e) => {
+    let { left, top, right, bottom } = e.getBoundingClientRect();
+    for (let p = e.parentElement; p; p = p.parentElement) {
+      const s = getComputedStyle(p);
+      if (s.overflowX === "visible" && s.overflowY === "visible") continue;
+      const r = p.getBoundingClientRect();
+      left = Math.max(left, r.left); top = Math.max(top, r.top);
+      right = Math.min(right, r.right); bottom = Math.min(bottom, r.bottom);
+    }
+    return { left, top, right, bottom };
+  };
+  const name = (e) => e.getAttribute("aria-label") || e.getAttribute("title") || e.textContent;
+  const all = [...document.querySelectorAll('button, input[type="range"], [role="slider"]')]
+    .filter((e) => e.getBoundingClientRect().width > 0 && getComputedStyle(e).visibility !== "hidden");
+  const found = [];
+  all.forEach((a, i) => all.slice(i + 1).forEach((b) => {
+    if ((!desk.contains(a) && !desk.contains(b)) || a.contains(b) || b.contains(a)) return;
+    const x = seen(a), y = seen(b);
+    if (Math.min(x.right, y.right) - Math.max(x.left, y.left) > 1 && Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top) > 1)
+      found.push(name(a) + " / " + name(b));
+  }));
+  return found;
+})()`;
+
+test("no control of the desk lies under another, at any size", async ({
+  k7,
+}) => {
+  const page = await openProject(k7, WORKSPACE, SET);
+  for (const [width, height, tabbed] of [
+    [375, 812, 3],
+    [768, 1024, 3],
+    [1024, 768, 0],
+    [800, 600, 3],
+    [1440, 900, 0],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await expect(page.getByTestId("turntables-desk")).toBeVisible();
+    // A narrow desk shows one deck or the mixer at a time, each under its tab; waited for, a resize landing a frame later.
+    const tabs = page.getByTestId("turntables-desk").getByRole("tab");
+    await expect(tabs).toHaveCount(tabbed);
+    for (let i = 0; i < Math.max(1, tabbed); i++) {
+      if (tabbed) await tabs.nth(i).click();
+      await expect
+        .poll(() => page.evaluate(CROSSED), {
+          message: `${width}x${height}, tab ${i}`,
+        })
+        .toEqual([]);
+    }
+  }
+});
+
+test("at a phone's width each deck and the mixer answer a tap", async ({
   k7,
 }) => {
   const page = await openProject(k7, WORKSPACE, SET);
   await page.setViewportSize({ width: 390, height: 844 });
   // A trial click runs the actionability checks, including that nothing else covers the point, and presses nothing.
   for (const deck of ["A", "B"]) {
+    await page.getByRole("tab", { name: `deck ${deck}`, exact: true }).click();
     await button(page, `deck ${deck}`).click({ trial: true });
+  }
+  await page.getByRole("tab", { name: "mixer", exact: true }).click();
+  for (const deck of ["A", "B"])
     await page
       .getByRole("slider", { name: `deck ${deck}'s level` })
       .click({ trial: true });
-  }
 });
 
 test("a record on deck A plays", async ({ k7 }) => {

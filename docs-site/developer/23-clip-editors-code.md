@@ -9,7 +9,7 @@ state is the browser's, and the arithmetic sits in pure modules beside the compo
 
 `apps/k7-daw-frontend/src/components/AudioClipPanel.tsx` draws one event over its file.
 
-**The picture.** The file's envelope is decoded and cached once per source by `apps/k7-daw-frontend/packages/audio-analysis`, in a
+**The picture.** The file's envelope is decoded and cached once per source by `apps/k7-daw-backend/packages/k7-mediatek`, in a
 placement-independent `.cache` sidecar; `apps/k7-daw-backend/packages/k7-file-service/src/media/region.rs` slices it to the
 region a clip plays and derives the bar/beat grid from the song's tempo and the clip's warp map
 (`beat_at_source` / `source_at_beat` in `apps/k7-daw-wasm/song-schema/src/warp.rs`, asked through `@studio/k7-wasm/schema`). The file service

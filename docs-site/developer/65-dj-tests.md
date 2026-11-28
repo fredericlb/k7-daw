@@ -52,7 +52,7 @@ From the root, `npm run test` runs `scripts/workspaces.mjs test`, which runs the
 | `apps/k7-daw-wasm/song/tests/all/assemblies.rs` | The deck assembly; migrations giving old sets a new set's files. |
 | `apps/k7-daw-wasm/verbs/tests/playlists.rs`, `playlistStems.test.ts`, `systemOnnx.test.ts` | The verbs. |
 | `apps/k7-daw-wasm/verbs/tests/transcribe.rs` | `track transcribe`'s refusals and writes. |
-| The tests in `apps/k7-daw-frontend/packages/audio-analysis/src/` | Decode through a stand-in engine, envelope arithmetic on a synthetic click track, the sidecar. |
+| `apps/k7-daw-backend/packages/k7-mediatek/tests/` | Decode through a stand-in engine, the sidecar and its committed vectors. |
 
 ## Measuring against an engine: `put-on`
 

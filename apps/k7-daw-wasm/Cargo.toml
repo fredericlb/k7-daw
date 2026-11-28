@@ -1,0 +1,38 @@
+# The browser's crates and the waveform crate they link: one workspace, one lock, one target folder.
+# Cargo reads profiles from this file alone, so every crate's settings are here (docs/rust-builds.md).
+[workspace]
+resolver = "3"
+members = ["chains", "eyes", "gesture", "git-rules", "k7-wasm", "k7x", "put-on", "song", "song-edit", "song-schema", "turntables", "verbs", "../k7-daw-backend/packages/waveform"]
+
+# The song's hostile tests hold a five-second bound, which unoptimized code misses on a loaded machine.
+[profile.dev.package.song]
+opt-level = 1
+
+[profile.dev.package.song-schema]
+opt-level = 1
+
+# The corpus and replay vectors edit a thousand files and more: unoptimized, the k7x editor is slow.
+[profile.dev.package.k7x]
+opt-level = 2
+
+[profile.dev.package.sha2]
+opt-level = 3
+
+# Every dependency from outside the workspace, compiled once and cached by sccache.
+[profile.dev.package."*"]
+opt-level = 1
+
+# The page's module and the k7x bench.
+[profile.release]
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+# Cargo's own release settings, for the frozen vectors' replay and the manual harnesses.
+[profile.plain]
+inherits = "release"
+lto = false
+codegen-units = 16
+panic = "unwind"
+strip = false
