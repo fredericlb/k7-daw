@@ -139,7 +139,7 @@ on it:
 |---|---|---|
 | wide enough for two decks and the mixer (`TWO_DECKS_MIN`) | the two decks facing each other | the layout a set is mixed on |
 | narrower | the crossfader, then tabs: deck A, deck B, the mixer | two decks squeezed side by side lie over each other's knobs |
-| narrower than `STACK_UNDER` | the same tabs, a deck's tempo, stems and strip in a row under its record and keys | three columns do not fit a phone held upright |
+| narrower than `STACK_UNDER` | the same tabs, no record, a short waveform, and a deck's tempo, stems and strip in a row under its keys | three columns do not fit a phone held upright, and a column that scrolls keeps its controls near |
 
 A tab's panel stays mounted while hidden, and reads itself out of sight so its meters and record
 rest ([hosting.md](hosting.md)). The foot bar draws the shown deck's pill alone.

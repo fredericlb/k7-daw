@@ -23,12 +23,12 @@ import { m } from "../../paraglide/messages.js";
 import { type DeckId, LEVEL_DB, MIX_CENTRE } from "../deckVocabulary";
 import { type DeskLayout, underWave } from "../deskLayout";
 import { Crossfader } from "./Crossfader";
-import { CHANNEL_INPUT, notchAt, RAIL_V } from "./faderStyles";
+import { CHANNEL_FILL, CHANNEL_INPUT, notchAt, RAIL_V } from "./faderStyles";
 import { useInSight } from "./inSight";
 import { deckAttr, LIT, NEON_PANEL, UNLIT } from "./neon";
 
-/** `gap-3` between the column's stacked pieces — the same one the deck columns use. */
-const GAP = 12;
+/** The shortest channel faders worth throwing, when the record row beside them is shorter. */
+const FADER_MIN = 160;
 
 /** Stood in for a host that provides no store, so the hooks below stay unconditional.
  *
@@ -186,7 +186,7 @@ function ChannelFader({
             }
             onValueChange={onChange}
             onDoubleClick={() => live && onChange(0)}
-            className={`${CHANNEL_INPUT} ${comfy ? "w-11" : ""}`}
+            className={`${CHANNEL_INPUT} ${CHANNEL_FILL} ${comfy ? "w-11" : ""}`}
           />
         </div>
         <Meter db={db} />
@@ -282,7 +282,7 @@ export function MixerColumn({
       {/* The faders keep the height they had; `mt-auto` below is what hangs the group off the foot. */}
       <div
         className={`mt-auto flex w-full shrink-0 justify-center gap-6 rounded-2xl bg-row/40 px-2 pt-2 ${NEON_PANEL}`}
-        style={{ height: head + layout.waveform + GAP }}
+        style={{ height: Math.max(head, FADER_MIN) }}
       >
         {faders}
       </div>

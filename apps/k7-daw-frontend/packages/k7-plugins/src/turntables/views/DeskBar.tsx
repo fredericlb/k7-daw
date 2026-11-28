@@ -63,7 +63,7 @@ export function DeskBar({
   };
 
   return (
-    <footer className="flex shrink-0 flex-wrap items-center justify-center gap-2 px-3 py-2 desk:justify-between desk:px-4">
+    <footer className="flex shrink-0 flex-wrap items-center justify-center gap-1.5 px-3 py-1.5 desk:justify-between desk:gap-2 desk:px-4 desk:py-2">
       {deckPill("A")}
       <div className={PILL}>
         {/* The headphones, beside the metronome: both are about what YOU hear and not what the room does. */}

@@ -8,6 +8,7 @@ import {
   stemStripHeight,
   underWave,
   VINYL_MIN,
+  WAVE_STACKED,
 } from "./deskLayout";
 import {
   CUE_SHAPES,
@@ -80,6 +81,15 @@ describe("a deck's rows", () => {
         expect(l.vinyl + beside, `at ${w}`).toBeLessThanOrEqual(centre);
       }
     }
+  });
+
+  it("keeps a stacked deck short, so its tempo and strip stay near", () => {
+    const l = deskLayout(600, true, false, {
+      centre: 337,
+      comfy: true,
+      stacked: true,
+    });
+    expect([l.vinyl, l.waveform]).toEqual([0, WAVE_STACKED]);
   });
 
   it("counts the wrapped rows under the waveform", () => {

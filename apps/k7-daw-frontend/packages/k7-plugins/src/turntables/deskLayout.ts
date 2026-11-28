@@ -53,6 +53,8 @@ export interface StripLayout {
 export const WAVE_BASE = 80;
 /** How far the waveform may grow once the record is gone — capped, because it is read for its SHAPE. */
 export const WAVE_MAX = 180;
+/** The waveform of a stacked deck, whose column scrolls. */
+export const WAVE_STACKED = 64;
 /** Below this it is a line with a playhead on it, not something you can mix against. */
 export const WAVE_MIN = 44;
 
@@ -196,6 +198,9 @@ export function deskLayout(
   const base = { ...keys, strip, stemColumns };
   const cues = cuesHeight(keys);
   const loop = loopHeight(keys);
+  // Stacked, the column scrolls to its tempo and strip: a short band and no record keep them near.
+  if (stacked)
+    return { ...base, vinyl: 0, waveform: WAVE_STACKED, title: true };
 
   // With the record: everything under it at its usual size — waveform, cues, loop, title, four gaps.
   const under = WAVE_BASE + cues + loop + TITLE + GAP * 4;

@@ -25,6 +25,9 @@ export const CHANNEL_INPUT = [
   "[&::-moz-range-thumb]:h-2.5 [&::-moz-range-thumb]:w-4 [&::-moz-range-thumb]:rounded-[2px] [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-fg-1 [&::-moz-range-thumb]:shadow-[0_0_10px_1px] [&::-moz-range-thumb]:shadow-neon",
 ].join(" ");
 
+/** …filling its box without a height of its own: a range's own would size a column that scrolls. */
+export const CHANNEL_FILL = "absolute inset-y-0 left-1/2 -translate-x-1/2";
+
 /** The rail behind a horizontal input. */
 export const RAIL_H =
   "pointer-events-none absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-linear-to-r from-neon-a via-fg-1/15 to-neon-b shadow-[0_0_12px_-2px] shadow-neon/70";

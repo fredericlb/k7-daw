@@ -7,7 +7,7 @@ import { Pencil } from "@studio/ui/icons";
 import { Slider } from "@studio/ui/slider";
 import { m } from "../../paraglide/messages.js";
 import { BPM_RANGE, PITCH_RANGE } from "../deckVocabulary";
-import { CHANNEL_INPUT, notchAt, RAIL_V } from "./faderStyles";
+import { CHANNEL_FILL, CHANNEL_INPUT, notchAt, RAIL_V } from "./faderStyles";
 import { LIT, UNLIT } from "./neon";
 
 /** PL8 stores `C# minor`; the wheel wants `12A`. Parsed here rather than stored, so the mode's
@@ -80,7 +80,7 @@ export function BpmFader({
         {has ? target.toFixed(1) : "—"}
       </span>
 
-      <div className="relative flex min-h-16 flex-1 items-center justify-center">
+      <div className="relative flex min-h-16 w-full flex-1 items-center justify-center">
         {/* The track and the notch at the song's own tempo: without it the fader never says how far. */}
         <span aria-hidden="true" className={RAIL_V} />
         {has ? (
@@ -97,7 +97,7 @@ export function BpmFader({
           step={0.1}
           value={has ? target : 0}
           disabled={!has}
-          className={`${CHANNEL_INPUT} ${comfy ? "w-11" : ""} ${driven ? "opacity-60" : ""}`}
+          className={`${CHANNEL_INPUT} ${CHANNEL_FILL} ${comfy ? "w-11" : ""} ${driven ? "opacity-60" : ""}`}
           onValueChange={onChange}
           // Wrapped, NOT passed through: an `onCommit` with an optional argument would get the value.
           onValueCommit={() => onCommit()}
