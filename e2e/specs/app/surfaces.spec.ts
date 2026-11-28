@@ -347,19 +347,20 @@ test("no control of the desk lies under another, at any size", async ({
   k7,
 }) => {
   const page = await openProject(k7, WORKSPACE, SET);
-  for (const [width, height] of [
-    [375, 812],
-    [768, 1024],
-    [1024, 768],
-    [800, 600],
-    [1440, 900],
+  for (const [width, height, tabbed] of [
+    [375, 812, 3],
+    [768, 1024, 3],
+    [1024, 768, 0],
+    [800, 600, 3],
+    [1440, 900, 0],
   ]) {
     await page.setViewportSize({ width, height });
     await expect(page.getByTestId("turntables-desk")).toBeVisible();
-    // A narrow desk shows one deck or the mixer at a time, each under its tab.
+    // A narrow desk shows one deck or the mixer at a time, each under its tab; waited for, a resize landing a frame later.
     const tabs = page.getByTestId("turntables-desk").getByRole("tab");
-    for (let i = 0; i < Math.max(1, await tabs.count()); i++) {
-      if (await tabs.count()) await tabs.nth(i).click();
+    await expect(tabs).toHaveCount(tabbed);
+    for (let i = 0; i < Math.max(1, tabbed); i++) {
+      if (tabbed) await tabs.nth(i).click();
       await expect
         .poll(() => page.evaluate(CROSSED), {
           message: `${width}x${height}, tab ${i}`,
