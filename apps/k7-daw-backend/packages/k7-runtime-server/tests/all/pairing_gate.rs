@@ -20,6 +20,7 @@ fn gate() -> Gate {
         engine_token: TOKEN.into(),
         boot_id: "boot".into(),
         allowed_origins: vec!["https://studio.example.org".into()],
+        pair_loopback: false,
     };
     Gate::new(Pairing::open(temp_store("gate")), cfg)
 }
