@@ -39,8 +39,10 @@ async fn run(s: &Shared, c: Command) {
         "lan.open" => {
             // `1` or `0`; remembered first, then told to the engine, which drops the LAN devices it let in when it closes.
             let open = c.arg == "1";
-            s.cx.update_settings(move |x| x.lan_open = open);
+            let saved = s.cx.update_settings(move |x| x.lan_open = open);
             s.client.set_lan_open(open).await;
+            // The reply says the choice is remembered, so it follows the core's save.
+            let _ = saved.await;
             true
         }
         "plugins.rescan" => {
@@ -91,7 +93,8 @@ async fn audio_priority(s: &Shared, arg: &str) -> bool {
     }
     *s.last_attempt.lock().unwrap_or_else(|e| e.into_inner()) = None;
     let want = ranked.clone();
-    s.cx.update_settings(move |x| x.audio_priority = want);
+    // The reply follows the save, as for `lan.open`.
+    let _ = s.cx.update_settings(move |x| x.audio_priority = want).await;
     // The core saves and publishes it; what follows reads the ranking from the settings it now holds.
     let mut seen = s.cx.settings.clone();
     let _ = timeout(SETTINGS_SEEN, seen.wait_for(|x| x.audio_priority == ranked)).await;
