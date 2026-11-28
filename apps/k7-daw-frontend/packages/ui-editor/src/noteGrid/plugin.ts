@@ -8,6 +8,7 @@ import {
   windowSpan,
 } from "@studio/k7-wasm/rules";
 import { readSequenceNotes, writeSequenceNotes } from "@studio/k7-wasm/text";
+import type { RackHint } from "@studio/web-protocol";
 import type { Note, RackInfo } from "./notes";
 import { renderRollGrid } from "./RollGrid";
 
@@ -39,13 +40,6 @@ function docWindow(doc: string, notes: Note[]): WindowSpan | null {
   return windowSpan(win, extent);
 }
 
-// A rack module as the hints describe it: with `use_rack`, the grids show and enter notes by symbol.
-export interface RackHint {
-  rackType?: "samples" | "slice";
-  source?: string;
-  symbols: { symbol: string; note: number; from?: number; to?: number }[];
-}
-
 // The roll in a plain FILLING container, re-rendered from OUTSIDE so an edit and a reformat share one path.
 
 export interface SeqGridController {
@@ -54,6 +48,7 @@ export interface SeqGridController {
 }
 export interface SeqGridOptions {
   content: string;
+  /** The project's rack modules: with `use_rack`, the grids show and enter notes by symbol. */
   racks?: Record<string, RackHint>;
   onChange: (nextContent: string) => void; // the WHOLE next file content, notes rewritten
 }

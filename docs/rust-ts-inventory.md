@@ -72,7 +72,7 @@ milestone ends with `bash scripts/agent/gate.sh --milestone`; the hours are agen
 
 **M1a is done.** It removed: `barTint`, `PairThisDevice` and `requestPairing`, `RemoteSlotsSection`,
 `menuAccount`, the `EngineSyncProgress` component (`syncRunning` now sits in `EngineSyncFailedDialog.tsx`),
-`ModeStrip` and `stripButton`, `ui-module-builder`'s `aiOrganize` re-export (`api.ts` imports `@studio/panel-rules`),
+`ModeStrip` and `stripButton`, `ui-module-builder`'s `aiOrganize` re-export,
 `audio-probe`'s `waveform.ts` (the desk's `Envelope` type is written in `k7-plugins/src/turntables/waveform.ts`),
 the TS key detector and `scripts/key-truth.ts` (`key.ts` keeps `PITCH_CLASSES` and `camelot`), `pulledSentence`
 written once (`src/git/pulledSentence.ts`), the knip-flagged exports, and WebRTC end to end: the page's `rtc:`
@@ -130,8 +130,8 @@ They are reached through the `panel.*` ops and `@studio/k7-wasm/panel`, a panel 
 `panelText`, `gridCells`, `panelTabs`, `autoLayout`, `panelWrite`, the panel half of `moduleUi`, the union of `useParamRows`, `checkLayouts`' rules, the
 retype, bindable and ranged rules of `widgetKinds`, the cut, copy and paste of `widgetClipboard` (2,860 lines of TypeScript, 415 of them tests; 5,400
 of Rust, 1,100 of them tests, 155 of them the model's prompt). The AI loop is `POST /api/ai/organize` (`routes/ai/organize.rs`, decision 3):
-`aiLoop`, `aiRequest`, `aiAnswer`, `aiOrganize`, `aiPrompt`, the `/organize/turn` route and `zod` in `panel-rules` are gone, the package keeps the
-reader of the run's stream. What stays TypeScript: the palette and icons (`widgetKinds`), the held clip, the file's other fields in `moduleUi` (M4a's),
+`aiLoop`, `aiRequest`, `aiAnswer`, `aiOrganize`, `aiPrompt`, the `/organize/turn` route and the request's `zod` schema are gone;
+`@studio/ui-module-builder/organize-stream` reads the run's stream. What stays TypeScript: the palette and icons (`widgetKinds`), the held clip, the file's other fields in `moduleUi` (M4a's),
 the collator that orders the rows, and the browser's compile of `widgets.js`. Parity: the old TypeScript against the ops on the 250 library panels and
 1,500 generated ones, 764,000 comparisons in all (every rule of geometry, tabs, clipboard, retype and auto layout; 1,975 writes of a `ui.k7x` and 1,975 of a
 module's `ui(…)` block after one to three edits, byte for byte; 1,204 param-row unions; 1,500 AI proposals judged, 1,250 answers read, 400 prompts built), and the
@@ -688,7 +688,7 @@ are grouped by folder and extension, with the reasons they stay.
 | ui-chains/src/subgraph.ts | 90 | MOVE | new crate k7-daw-wasm/chains (k7-wasm op chains_build) | pure WebGraph read; song graph views may cover it |
 | ui-chains/src/widgetValue.ts | 74 | MOVE | new crate k7-daw-wasm/chains (k7-wasm op chains_build) | called per pointer move during a drag: scalar call, no JSON |
 | ui-module-builder/scripts/checkLayouts.ts | 158 | MOVE | Rust test/bin over k7-core with layoutTwins |  |
-| ui-module-builder/src/aiOrganize.ts | 5 | DELETE |  | re-export shim; one importer (src/api.ts) -> import @studio/panel-rules |
+| ui-module-builder/src/aiOrganize.ts | 5 | DELETE |  | re-export shim; one importer (src/api.ts) |
 | ui-module-builder/src/autoLayout.ts | 296 | MOVE | song crate modules/ui (panel rules) via k7-wasm op | panel proposed from params |
 | ui-module-builder/src/claudeCodePrompt.ts | 67 | MOVE | backend k7-front routes/ai (whole loop server-side) | prompt text |
 | ui-module-builder/src/gridCells.ts | 59 | MOVE | song crate modules/ui (panel rules) via k7-wasm op | cell arithmetic, per pointer move: scalar |

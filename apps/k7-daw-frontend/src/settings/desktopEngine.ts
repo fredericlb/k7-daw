@@ -2,7 +2,11 @@
 // the supervisor's latest picture, pushed over /api/local/engine/events, and the few commands a page may send.
 // A server or a phone's backend runs none, and the probe says so. See ../../docs/localApp.md.
 
-import type { HostState } from "@studio/engine-protocol/generated";
+import type {
+  HostDownload,
+  HostInstrument,
+  HostState,
+} from "@studio/engine-protocol/generated";
 import { showToast } from "@studio/project-shell/toast";
 import { useEffect, useState } from "react";
 import { useLocalApp } from "../localApp";
@@ -19,16 +23,11 @@ export type DesktopEngineSnapshot = Pick<HostState, Always> &
   Partial<Omit<HostState, Always>>;
 
 /** One instrument as the Downloads section draws it: the catalogue row and where its download stands. */
-export interface InstrumentRow {
-  name: string;
-  label: string;
-  bytes: number;
-  installed: boolean;
-  wanted: boolean;
-  phase: "queued" | "downloading" | "unpacking" | "failed" | null;
+export type InstrumentRow = HostInstrument & {
+  phase: HostDownload["phase"] | null;
   received: number;
   error: string | null;
-}
+};
 
 /** Every instrument the engine can play, each with its download's phase when one is queued or running. */
 export function instrumentRows(
