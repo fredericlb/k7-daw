@@ -114,7 +114,6 @@ import { TrackIcon, trackIcon } from "../trackIcons";
 import type { WebAutomationLane, WebProject, WebVideoTrack } from "../types";
 import { useIsMobile } from "../useIsMobile";
 import { DRAG_SLOP, type VideoEdit } from "../videoDrag";
-import { AutomationHeader } from "./AutomationHeader";
 import { ClipActivity } from "./ClipActivity";
 import { ClipContent } from "./ClipContent";
 import type { EditTarget } from "./ClipView";
@@ -125,7 +124,7 @@ import {
   rulerScale,
   rulerTicks,
 } from "./Ruler";
-import { AutomationPoints } from "./timeline/AutomationPoints";
+import { AutomationRow } from "./timeline/AutomationRow";
 import { GroupRow } from "./timeline/GroupRow";
 import { GROW } from "./timeline/grow";
 import { HoverLine } from "./timeline/HoverLine";
@@ -1949,90 +1948,24 @@ function TimelineTabView({
                   )
                   .sort((a, b) => a.b - b.b);
                 return (
-                  <div
+                  <AutomationRow
                     key={rowKey(row)}
-                    data-sel-row={rowKey(row)}
-                    className="flex border-(--k7-hairline-row) border-b opacity-80"
-                    style={{ height: ROW_H }}
-                    onContextMenu={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      // The MOMENT under the pointer, snapped to a tick the ruler actually drew — what makes the `curve point …` verbs act where you aimed.
-                      const box = (
-                        e.currentTarget as HTMLElement
-                      ).getBoundingClientRect();
-                      const raw = Math.max(
-                        0,
-                        beatLo + (e.clientX - box.left - GUTTER) / ppb,
-                      );
-                      onContextMenu?.(
-                        {
-                          kind: "curve-point",
-                          curve: row.lane.curve,
-                          param: row.lane.param,
-                          module: row.lane.module,
-                          tc: beatsToPosition(
-                            nearestTick(bars, raw) ?? raw,
-                            proj?.timeSigNumerator ?? 4,
-                            proj?.timeSigDenominator ?? 4,
-                          ),
-                        },
-                        e.clientX,
-                        e.clientY,
-                      );
+                    {...{
+                      GUTTER,
+                      bars,
+                      beatLo,
+                      gutterProps,
+                      lane,
+                      onContextMenu,
+                      ppb,
+                      proj,
+                      pts,
+                      readOnly,
+                      row,
+                      runCommand,
+                      x,
                     }}
-                  >
-                    <AutomationHeader
-                      module={lane.module}
-                      param={lane.param}
-                      curve={lane.curve}
-                      width={GUTTER}
-                      gutter={gutterProps(row)}
-                      className={cn(
-                        "flex shrink-0 cursor-pointer select-none items-center gap-1 truncate border-r border-hairline px-2 text-[11px] text-fg-2",
-                        GUTTER_STICKY,
-                        // Indented past its lane: the knob belongs to the lane above.
-                        "pl-5",
-                      )}
-                    />
-                    <div
-                      className={cn(
-                        "relative flex-1 overflow-hidden",
-                        UNDER_NAMES,
-                      )}
-                    >
-                      <AutomationPoints
-                        curve={lane.curve}
-                        param={lane.param}
-                        points={pts}
-                        rowH={ROW_H}
-                        x={x}
-                        beatAt={(localX) => beatLo + localX / ppb}
-                        tcAt={(beat) =>
-                          beatsToPosition(
-                            nearestTick(bars, beat) ?? beat,
-                            proj?.timeSigNumerator ?? 4,
-                            proj?.timeSigDenominator ?? 4,
-                          )
-                        }
-                        readOnly={readOnly}
-                        run={(line) => void runCommand(line)}
-                        onMenu={(tc, cx, cy) =>
-                          onContextMenu?.(
-                            {
-                              kind: "curve-point",
-                              curve: lane.curve,
-                              param: lane.param,
-                              module: lane.module,
-                              tc,
-                            },
-                            cx,
-                            cy,
-                          )
-                        }
-                      />
-                    </div>
-                  </div>
+                  />
                 );
               }
 
