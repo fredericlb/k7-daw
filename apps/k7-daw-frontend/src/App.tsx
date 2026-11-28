@@ -30,7 +30,6 @@ import type { CommandJournal } from "@studio/project-shell/project";
 import { onToast, showToast } from "@studio/project-shell/toast";
 import { type HistoryDeps, runRedo, runUndo } from "@studio/project-shell/undo";
 import { Choice } from "@studio/ui/choice";
-import { DockHint, DockStatus } from "@studio/ui/editor-dock";
 import {
   AudioLines,
   Columns3,
@@ -64,10 +63,8 @@ import { aiOrganize, api } from "./api";
 import { go } from "./appNav";
 import { DECK_ICONS, STUDIO_ICONS } from "./chainsIcons";
 import type { AudioClipHandle } from "./components/AudioClipPanel";
-import { AudioClipPanel } from "./components/AudioClipPanel";
 import { BenchSaveButton } from "./components/BenchSaveButton";
 import { ChainsTab } from "./components/ChainsTab";
-import { ClipView } from "./components/ClipView";
 import type {
   CommandBarHandle,
   CommandPending,
@@ -80,12 +77,9 @@ import {
   useSummonKey,
 } from "./components/FloatingCommandBar";
 import { FloatingWindow } from "./components/FloatingWindow";
-import { GraphPanel } from "./components/GraphPanel";
 import { HistoryPanel } from "./components/HistoryPanel";
 import { LiveLogsPanel } from "./components/LiveLogsPanel";
-import { MasteringTab } from "./components/MasteringTab";
 import { MasterMeter, type MasterMeterHandle } from "./components/MasterMeter";
-import { MidiTakeRoll } from "./components/MidiTakeRoll";
 import type { MinimapItem } from "./components/Minimap";
 import type { RollHandle } from "./components/PianoRoll";
 import { PlaylistsPanel } from "./components/PlaylistsPanel";
@@ -93,7 +87,6 @@ import { RackBuilder } from "./components/RackBuilder";
 import { ReferenceBar } from "./components/ReferenceBar";
 import { ReferencesPanel } from "./components/ReferencesPanel";
 import { ResourcesPanel } from "./components/ResourcesPanel";
-import { SeqGridPane } from "./components/SeqGridPane";
 import { SETTINGS_TABS, SettingsPanel } from "./components/SettingsPanel";
 import { SharePanel } from "./components/SharePanel";
 import { StartupBar } from "./components/StartupBar";
@@ -101,7 +94,6 @@ import { SurfaceTab } from "./components/SurfaceTab";
 import { TagsPanel } from "./components/TagsPanel";
 import { TasksPanel } from "./components/TasksPanel";
 import { type TimelineHandle, TimelineTab } from "./components/TimelineTab";
-import { TrackModulesPane } from "./components/TrackModulesPane";
 import { fixedMaster, TARGET_DB, trimFor } from "./gainTrim";
 import type { ClipGridHandle } from "./gridCaret";
 import { useCameras } from "./hooks/useCameras";
@@ -173,6 +165,7 @@ import {
 import type { RollMode } from "./rollMode";
 import type { Pane, Panel } from "./routes";
 import type { RowKey } from "./rows";
+import { DockBody } from "./shell/DockBody";
 import { useEngineLostToast, useProgressToast } from "./shell/engineToasts";
 import { FloatingBar } from "./shell/FloatingBar";
 import { GitShareRows, HeaderGit, unsavedCount } from "./shell/HeaderGit";
@@ -2105,160 +2098,57 @@ export default function App({
     />
   );
 
-  // The Events panel: the empty state, the clip, the live take and the take just filed (the editors inside are the clip view's).
-  const eventsBody = (
-    <div className="flex h-full min-h-0 min-w-0 flex-col">
-      {(!dockSlot || dockSlot.kind === "trackModules") && (
-        <>
-          <DockStatus>{m["panel.eventEmptyTitle"]()}</DockStatus>
-          <DockHint text={m["panel.eventEmpty"]()} />
-        </>
-      )}
-      {dockSlot?.kind === "grid" && (
-        <PaneBoundary
-          name="sequence grid"
-          resetKey={reloadKey}
-          onError={paneError}
-        >
-          <SeqGridPane
-            path={dockSlot.path}
-            onChanged={bumpReload}
-            setStatus={setStatus}
-            reloadKey={reloadKey}
-          />
-        </PaneBoundary>
-      )}
-      {dockSlot?.kind === "clip" && (
-        <PaneBoundary name="clip view" resetKey={reloadKey} onError={paneError}>
-          <ClipView
-            target={dockSlot.target}
-            onClose={closeDock}
-            // The takes mode's record button and files; a locked shell records nothing, so it offers no takes.
-            takesHost={locked ? undefined : takes.host}
-            // The caret's three verbs and the loop it sets, pointed at whichever grid this pane is drawing.
-            caretRef={clipGridRef}
-            onSelection={setClipSel}
-            // …and the ear. Straight down the engine's socket: a note heard is not an edit, so it is journalled nowhere.
-            onPreviewNote={previewNote}
-            waveRef={waveRef}
-            onWaveView={setWaveView}
-            rollRef={rollRef}
-            onRollMode={setRollMode}
-          />
-        </PaneBoundary>
-      )}
-      {dockSlot?.kind === "midiTake" && liveTake && (
-        <PaneBoundary name="midi take" resetKey={reloadKey} onError={paneError}>
-          <MidiTakeRoll
-            take={liveTake}
-            trackName={recInfo.names[liveTake.lane] ?? liveTake.lane}
-            beatsPerBar={recInfo.beatsPerBar}
-            countInBeats={
-              recordEnabled ? recInfo.countIn * recInfo.beatsPerBar : 0
-            }
-            onStop={() => void runCommand("transport stop")}
-          />
-        </PaneBoundary>
-      )}
-      {dockSlot?.kind === "recording" && (
-        <PaneBoundary
-          name="audio clip"
-          resetKey={reloadKey}
-          onError={paneError}
-        >
-          <AudioClipPanel
-            clip={rolling ? null : (reviewTake?.clip ?? null)}
-            track={reviewTake?.track ?? ""}
-            rolling={rolling}
-            tempo={recInfo.tempo}
-            beatsPerBar={recInfo.beatsPerBar}
-            countIn={recInfo.countIn}
-            startBeat={takeStart}
-            // Where the clip on screen actually SITS on its lane, asked of the document.
-            placedAt={reviewBeat ?? takeStart}
-            // …and as a timecode, without which trim and the window drag have no event to write.
-            eventAt={rolling ? null : reviewEventAt}
-            // …and its takes, so the takes mode is there the moment the recording ends.
-            takes={rolling ? undefined : reviewTakes}
-            trackOrder={trackOrder}
-            trackNames={recInfo.names}
-            onStop={() => void runCommand("transport stop")}
-            onClose={() => {
-              setReviewOn(null);
-              if (reviewTake) setReviewedTake(reviewTake.clip);
-              closeDock();
-            }}
-            // The event goes and the file stays: one Ctrl+Z brings the take back.
-            onDiscard={
-              !rolling && reviewTake && reviewEventAt
-                ? () => {
-                    void runCommand(
-                      `event remove ${reviewTake.track} ${reviewEventAt}`,
-                    );
-                    setReviewOn(null);
-                    setReviewedTake(reviewTake.clip);
-                    closeDock();
-                  }
-                : undefined
-            }
-          />
-        </PaneBoundary>
-      )}
-    </div>
+  const dockBody = (
+    <DockBody
+      {...{
+        bumpReload,
+        caret,
+        clipGridRef,
+        closeDock,
+        dock,
+        dockSlot,
+        graphHostProps,
+        graphSlot,
+        insertIntoChain,
+        liveCardProps,
+        liveTake,
+        locked,
+        masteringSurface,
+        mixerStrips,
+        onLaneToggle,
+        onTrackSet,
+        paneError,
+        pluginParamsStore,
+        previewNote,
+        projectDoc,
+        quietCommand,
+        recInfo,
+        recordEnabled,
+        reloadKey,
+        reviewBeat,
+        reviewEventAt,
+        reviewTake,
+        reviewTakes,
+        rollRef,
+        rolling,
+        runCommand,
+        setClipSel,
+        setMaster,
+        setPluginParam,
+        setReviewOn,
+        setReviewedTake,
+        setRollMode,
+        setStatus,
+        setWaveView,
+        takeStart,
+        takes,
+        trackCurves,
+        trackOrder,
+        watchPluginParams,
+        waveRef,
+      }}
+    />
   );
-
-  // The Mixer, in the dock: the strips side by side, the Master section after them.
-  const mixerBody = (
-    <PaneBoundary name="graph panel" resetKey={reloadKey} onError={paneError}>
-      <GraphPanel
-        {...graphHostProps}
-        trackId={null}
-        strips={mixerStrips}
-        masterVolume={projectDoc?.masterVolume}
-        onMaster={setMaster}
-        master={
-          masteringSurface ? (
-            <MasteringTab
-              surface={masteringSurface}
-              paramsStore={pluginParamsStore}
-              setPluginParam={setPluginParam}
-              watchPluginParams={watchPluginParams}
-              command={quietCommand}
-            />
-          ) : null
-        }
-      />
-    </PaneBoundary>
-  );
-
-  // The chain, in the dock: one lane's signal path, or the caret track's while no lane was opened (the chain editor replaces it).
-  const chainBody =
-    graphSlot?.kind === "trackModules" ? (
-      <PaneBoundary
-        name="lane modules"
-        resetKey={reloadKey}
-        onError={paneError}
-      >
-        <TrackModulesPane
-          {...liveCardProps}
-          trackId={graphSlot.trackId}
-          onTrackToggle={onLaneToggle}
-          onTrackSet={onTrackSet}
-          onEdgeInsert={locked ? undefined : insertIntoChain}
-          showCurves={trackCurves}
-          onToggleCurves={() => void runCommand("ui curves")}
-          onStatus={(message) => setStatus(message)}
-          onTrackInput={(kind) =>
-            void runCommand(`track input ${graphSlot.trackId} ${kind}`)
-          }
-        />
-      </PaneBoundary>
-    ) : (
-      <PaneBoundary name="graph panel" resetKey={reloadKey} onError={paneError}>
-        <GraphPanel {...graphHostProps} trackId={caret?.trackId ?? null} />
-      </PaneBoundary>
-    );
-
   // Resources and References, Tasks and History: one panel each, with a segment between the two bodies.
   const segment = (
     id: "resources" | "references" | "tasks" | "history" | "tags",
@@ -2484,11 +2374,7 @@ export default function App({
       onClose={closeDock}
       occupant={dock.occupant}
     >
-      {dock.occupant === "mixer"
-        ? mixerBody
-        : dock.occupant === "chain"
-          ? chainBody
-          : eventsBody}
+      {dockBody}
     </DockFrame>
   ) : null;
 
