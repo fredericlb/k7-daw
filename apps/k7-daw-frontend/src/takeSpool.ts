@@ -88,10 +88,17 @@ export async function recordToSpool(
     spool.discard();
     return null;
   }
-  const recorder = new MediaRecorder(stream, {
-    ...(mimeType ? { mimeType } : {}),
-    videoBitsPerSecond: VIDEO_BPS,
-  });
+  let recorder: MediaRecorder;
+  try {
+    recorder = new MediaRecorder(stream, {
+      ...(mimeType ? { mimeType } : {}),
+      videoBitsPerSecond: VIDEO_BPS,
+    });
+  } catch (e) {
+    // A recorder the browser refuses leaves no empty spool to "recover".
+    spool.discard();
+    throw e;
+  }
   recorder.ondataavailable = (e) => {
     if (e.data.size) spool.add(e.data);
   };
