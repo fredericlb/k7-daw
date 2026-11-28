@@ -268,7 +268,7 @@ export function MixerColumn({
   if (alone)
     return (
       <div
-        className={`flex h-full min-h-72 w-full flex-col items-center gap-3 rounded-2xl bg-row/40 p-3 ${NEON_PANEL}`}
+        className={`flex min-h-72 w-full flex-col items-center gap-3 rounded-2xl bg-row/40 p-3 ${NEON_PANEL}`}
       >
         <div className="flex min-h-0 w-full flex-1 justify-center gap-16">
           {faders}
