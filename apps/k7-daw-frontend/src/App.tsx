@@ -150,14 +150,12 @@ import { libraryModuleRef } from "./libraryTree";
 import { confirmMenuItem } from "./menuConfirm";
 import { menuTarget } from "./menuTitle";
 import { BuilderWords } from "./moduleBuilderLabels";
-import { MultiTap } from "./multiTap";
 import { noteSpans } from "./noteSpans";
 import { buildPaletteCommands, commandNameOf, makeListArg } from "./palette";
 import { PaneVisible } from "./paneVisible";
 import { m } from "./paraglide/messages.js";
 import type { PendingNode } from "./pendingNode";
 import { resourceRows } from "./placeResource";
-import { watchProcessEnds } from "./processes";
 import { ENGINE_SETTINGS_ROUTE } from "./projects/api";
 import { UndoFlash } from "./shell/UndoFlash";
 import { flashStep } from "./shell/undoFlashStore";
@@ -183,7 +181,6 @@ import { projectTransport } from "./git/transports";
 import { useGitState } from "./git/useGitState";
 import { useLatest } from "./hooks/useLatest";
 import { useShaderParam } from "./hooks/useShaderParam";
-import { isTyping } from "./hooks/useWindowKey";
 import { flipMetronome } from "./metronomeToggle";
 import { guardSwipeBack } from "./noSwipeBack";
 import { PaneBoundary } from "./PaneBoundary";
@@ -231,6 +228,7 @@ import { useProjectReads } from "./shell/useProjectReads";
 import { useProjectSession } from "./shell/useProjectSession";
 import { useProjectSurfaces } from "./shell/useProjectSurfaces";
 import { useShellPanes } from "./shell/useShellPanes";
+import { useUndoKeys } from "./shell/useUndoKeys";
 import { ViewCapsule } from "./shell/ViewCapsule";
 import { VIEWPORT_META } from "./shellMeta";
 import { ShellContexts } from "./state/ShellContexts";
@@ -262,8 +260,6 @@ const ModuleBuilder = lazy(() =>
 /** The shot a new video project is scaffolded with (apps/k7-daw-wasm/song-edit/src/scaffold.rs) — a picture holding only it is untouched. */
 const SCAFFOLD_SAMPLE = /(^|\/)clips\/sample\.mp4$/;
 
-/** How long a second Ctrl+Z has, once the text pane's own history is spent, to reach the project journal. */
-const JOURNAL_ARM_MS = 3000;
 const openEngineSettingsPage = () => void go(ENGINE_SETTINGS_ROUTE);
 
 export default function App({
@@ -683,8 +679,6 @@ export default function App({
       ),
     [setUndoConfirm],
   );
-  // When a Ctrl+Z last met the end of the text pane's history: the next one, soon after, goes to the journal.
-  const journalArmedAt = useRef(0);
   // What a toast says a step was — `describeStep` below, which needs the catalogue declared further down.
   const stepText = useRef((label: string) => label);
   const historyDeps = useMemo<HistoryDeps>(
@@ -1794,106 +1788,12 @@ export default function App({
     onDoubleShift: summonBar,
   });
 
-  // Ctrl+Z / Ctrl+Y — the project journal, captured so it runs before CodeMirror's keymap and spends the buffer's history first (project-shell/undo.ts).
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      // The PAGE owns the surface; a docked panel does not, and Ctrl+Z belongs to the project underneath it either way.
-      if (commandsPage || undoConfirm) return;
-      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
-      const key = e.key.toLowerCase();
-      const h = editorRef.current;
-      // Ctrl+S off the text pane: no "Save page as" — say instead that nothing needs saving (the pane flushes its own).
-      if (key === "s" && !e.shiftKey && !h?.editorFocused()) {
-        e.preventDefault();
-        showToast({ message: m["save.automatic"]() });
-        return;
-      }
-      if (key !== "z" && key !== "y") return;
-      const isRedo = key === "y" || (key === "z" && e.shiftKey);
-      if (h?.editorFocused()) {
-        // Spend the buffer's own keystroke history first; once it is empty, fall through to the project journal.
-        const depth = isRedo ? h.localRedoDepth() : h.localUndoDepth();
-        if (depth > 0) {
-          e.preventDefault();
-          e.stopPropagation();
-          if (isRedo) h.localRedo();
-          else h.localUndo();
-          return;
-        }
-        // …but not on the same press: typing Ctrl+Z through the text must not silently undo a timeline edit next.
-        const now = Date.now();
-        if (now - journalArmedAt.current > JOURNAL_ARM_MS) {
-          e.preventDefault();
-          e.stopPropagation();
-          journalArmedAt.current = now;
-          showToast({
-            message: isRedo ? m["undo.textEndRedo"]() : m["undo.textEnd"](),
-          });
-          return;
-        }
-        journalArmedAt.current = 0;
-      } else {
-        // A plain input (command bar, a rename field) keeps its own native text undo.
-        if (isTyping(e)) return;
-      }
-      e.preventDefault();
-      e.stopPropagation();
-      void (isRedo ? runRedo(historyDeps) : runUndo(historyDeps));
-    };
-    window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
-  }, [commandsPage, historyDeps, undoConfirm]);
-
-  // A process this page saw running says how it ended, once, as a toast: no list keeps ended work (docs/processes.md).
-  useEffect(
-    () =>
-      watchProcessEnds((p) =>
-        showToast(
-          p.state === "failed"
-            ? {
-                message: p.detail
-                  ? m["processes.toastFailedWhy"]({
-                      label: p.label,
-                      why: p.detail,
-                    })
-                  : m["processes.toastFailed"]({ label: p.label }),
-                variant: "error",
-              }
-            : {
-                message: m["processes.toastDone"]({ label: p.label }),
-                variant: "success",
-              },
-        ),
-      ),
-    [],
-  );
-
-  // Two fingers double-tapped: undo; three: redo — the touch shell's Ctrl+Z and Ctrl+Y, on the same journal (multiTap.ts).
-  useEffect(() => {
-    const g = new MultiTap((fingers) => {
-      if (commandsPage || undoConfirm) return;
-      void (fingers === 3 ? runRedo(historyDeps) : runUndo(historyDeps));
-    });
-    const pts = (l: TouchList) =>
-      Array.from(l, (t) => ({ id: t.identifier, x: t.clientX, y: t.clientY }));
-    const start = (e: TouchEvent) =>
-      g.down(pts(e.changedTouches), e.touches.length);
-    const move = (e: TouchEvent) => g.move(pts(e.changedTouches));
-    const end = (e: TouchEvent) => g.up(e.touches.length);
-    const cancel = () => g.cancel();
-    const opts = { passive: true, capture: true } as const;
-    window.addEventListener("touchstart", start, opts);
-    window.addEventListener("touchmove", move, opts);
-    window.addEventListener("touchend", end, opts);
-    window.addEventListener("touchcancel", cancel, opts);
-    return () => {
-      window.removeEventListener("touchstart", start, opts);
-      window.removeEventListener("touchmove", move, opts);
-      window.removeEventListener("touchend", end, opts);
-      window.removeEventListener("touchcancel", cancel, opts);
-    };
-  }, [commandsPage, historyDeps, undoConfirm]);
-
+  useUndoKeys({
+    commandsPage,
+    editorRef,
+    historyDeps,
+    undoConfirm,
+  });
   // Record pressed with NOTHING armed arms a track rather than leaving Play dead: the caret's, else the song's only one.
   const armForRecord = useCallback((): boolean => {
     if (armed.length || midiArmed || videoArmed) return true;
