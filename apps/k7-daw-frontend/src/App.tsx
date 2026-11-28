@@ -166,6 +166,7 @@ import { useMidiAndTakes } from "./shell/useMidiAndTakes";
 import { useProjectReads } from "./shell/useProjectReads";
 import { useProjectSession } from "./shell/useProjectSession";
 import { useProjectSurfaces } from "./shell/useProjectSurfaces";
+import { useRecordingSlot } from "./shell/useRecordingSlot";
 import { useRowFocus } from "./shell/useRowFocus";
 import { useShellMenus } from "./shell/useShellMenus";
 import { useShellPanes } from "./shell/useShellPanes";
@@ -545,35 +546,24 @@ export default function App({
     automation: {},
   });
 
-  // A take rolling (record enabled AND playing) shows it in the event panel, one-way: it STAYS when the take ends, only the × closes it.
-  const rolling = recordEnabled && playing;
-  // A MIDI take rolling, from either record: the browser captures the armed lane whether or not the engine records.
-  const midiRolling = playing && (midiRecord || recordEnabled) && !!midiArmed;
-  /** A take just stopped and the file service has not said so yet — the poll quickens until it does, or gives up after 15 s. */
-  const [awaitingTake, setAwaitingTake] = useState(false);
-  const wasRolling = useRef(false);
-  useEffect(() => {
-    const ended = wasRolling.current && !rolling;
-    wasRolling.current = rolling;
-    if (!ended) return;
-    setAwaitingTake(true);
-    const id = setTimeout(() => setAwaitingTake(false), 15000);
-    return () => clearTimeout(id);
-  }, [rolling]);
-  /** Record is on and nothing is armed — no audio lane, no MIDI lane, no picture lane — so rolling would capture nothing. */
-  const recordWithoutArm =
-    (recordEnabled || midiRecord) && !armed.length && !midiArmed && !videoArmed;
-  // …read by the command path through a ref, so the transport callbacks are not rebuilt on every arm.
-  const recordWithoutArmRef = useLatest(recordWithoutArm);
-  // A take of the takes view is drawn THERE, so the record panel must not take its slot; set by useTakeRecording below.
-  const takeActiveRef = useRef(false);
-  // An audio take shows its envelope; a take of a MIDI lane alone shows its notes instead.
-  const takeSlot = armed.length || !midiRolling ? "recording" : "midiTake";
-  useEffect(() => {
-    if ((!rolling && !midiRolling) || takeActiveRef.current) return;
-    setGraphSlot((s) => (s?.kind === takeSlot ? s : { kind: takeSlot }));
-    setPanel("event");
-  }, [rolling, midiRolling, takeSlot]);
+  const {
+    rolling,
+    midiRolling,
+    awaitingTake,
+    setAwaitingTake,
+    recordWithoutArm,
+    recordWithoutArmRef,
+    takeActiveRef,
+  } = useRecordingSlot({
+    armed,
+    midiArmed,
+    midiRecord,
+    playing,
+    recordEnabled,
+    setGraphSlot,
+    setPanel,
+    videoArmed,
+  });
   const timelineRef = useRef<TimelineHandle>(null);
   /** The clip pane's caret — the timeline handle's three verbs on whichever grid the pane draws (gridCaret.ts). */
   const clipGridRef = useRef<ClipGridHandle>(null);
