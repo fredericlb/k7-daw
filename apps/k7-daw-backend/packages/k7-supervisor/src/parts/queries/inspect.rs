@@ -116,27 +116,56 @@ fn judge(s: &Shared, up: EngineUp, who: &Value) {
     s.cx.set_safe_mode(mode);
 }
 
+/// A sleep that ends this much late means the whole process was suspended, not that the engine hung.
+const SUSPEND_GAP: Duration = Duration::from_secs(5);
+/// …and the rounds skipped after one, while the engine's message thread catches up (its own HangWatch skips too).
+const GRACE_ROUNDS: u32 = 2;
+
+/// Sleeps `d`; false when the process was suspended meanwhile, which a phone app behind another is.
+async fn slept(d: Duration) -> bool {
+    let before = Instant::now();
+    sleep(d).await;
+    before.elapsed() < d + SUSPEND_GAP
+}
+
+/// The engine's `messageThreadMs` when it says the thread is wedged, None when alive, unwatched or unanswered.
+async fn wedged_age(s: &Shared) -> Option<f64> {
+    if !(s.up() && s.cx.engine.borrow().owns) {
+        return None;
+    }
+    let who = s.client.whoami().await?;
+    // An engine older than the field reports none, and is never judged wedged.
+    let age = who.get("messageThreadMs").and_then(Value::as_f64)?;
+    let owned = s.up() && s.cx.engine.borrow().owns;
+    (owned && crash_loop::wedged(age)).then_some(age)
+}
+
 /// Kills an engine whose message thread is wedged (up, answering `whoami`, frozen for every session) and lets
-/// the crash watch relaunch it.
+/// the crash watch relaunch it; a suspension of the app is never taken for a hang.
 pub fn spawn_hang_watch(shared: &Arc<Shared>) {
     let s = shared.clone();
     tokio::spawn(async move {
+        let mut grace = 0;
         loop {
-            sleep(s.paces.hang).await;
-            let watched = || s.up() && s.cx.engine.borrow().owns;
-            if !watched() {
+            if !slept(s.paces.hang).await {
+                grace = GRACE_ROUNDS;
                 continue;
             }
-            let Some(who) = s.client.whoami().await else {
-                continue;
-            };
-            // An engine older than the field reports none, and is never judged wedged.
-            let Some(age) = who.get("messageThreadMs").and_then(Value::as_f64) else {
-                continue;
-            };
-            if !watched() || !crash_loop::wedged(age) {
+            if grace > 0 {
+                grace -= 1;
                 continue;
             }
+            if wedged_age(&s).await.is_none() {
+                continue;
+            }
+            // Asked once more a little later: a thread that was merely asleep has ticked by then.
+            if !slept(s.paces.hang / 5).await {
+                grace = GRACE_ROUNDS;
+                continue;
+            }
+            let Some(age) = wedged_age(&s).await else {
+                continue;
+            };
             log::host(&format!(
                 "the engine's message thread has been silent for {} s — killing it, to be relaunched",
                 (age / 1000.0) as i64

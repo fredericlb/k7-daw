@@ -63,6 +63,10 @@ A process that stays up is no crash, so nothing above sees an engine whose messa
 it answers `whoami` from its socket thread while nothing else moves. The engine leaves by itself
 after 60 s of silence (`apps/k7-daw-engine/k7-runtime/docs/hangWatch.md`), but not where it runs inside an app.
 So `hangWatch` asks `whoami` every 10 s and, past `kWedgedMs` (90 s) of `messageThreadMs`, stops an
-engine it owns — on a phone that is the stop request the app is sent. The death is then counted like
+engine it owns — on a phone that is the stop request the app is sent. Two readings decide, the second a fifth of the
+pace after the first, and a round whose sleep ended 5 s late or more is skipped with the two after it: the
+process itself was suspended, as a phone app behind another is, and an engine suspended with it reports
+the whole suspension as silence until its message thread ticks again. On iOS a stopped engine cannot start
+again in the same process, so a false verdict there leaves the app without an engine until it is killed. The death is then counted like
 any other: relaunched with the backoff above, and in safe mode at the third quick one. An adopted
 engine is never killed here, as nothing foreign is.
