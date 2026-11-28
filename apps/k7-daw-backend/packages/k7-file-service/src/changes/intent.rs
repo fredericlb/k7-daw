@@ -139,7 +139,8 @@ fn left_by_crash(name: &str, ours: bool) -> bool {
     if !is_manifest(name) {
         return false;
     }
-    let pid = name.rsplitn(3, '.').nth(1).unwrap_or("");
+    // `.k7-landing.<pid>.<hex>.tmp`, read from the right.
+    let pid = name.rsplit('.').nth(2).unwrap_or("");
     ours || pid != std::process::id().to_string()
 }
 

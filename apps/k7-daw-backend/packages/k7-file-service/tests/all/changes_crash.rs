@@ -9,7 +9,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use k7_file_service::atomic::{Fs, Real};
 use k7_file_service::changes::commit::commit;
-use k7_file_service::changes::intent::{is_manifest, recover_as_restarted};
+use k7_file_service::changes::intent::{is_manifest, recover, recover_as_restarted};
 use serde_json::json;
 use support::changes::{planned, seed, text, tree};
 use support::entries::Fx;
@@ -77,6 +77,9 @@ fn a_landing_cut_short_at_any_rename_is_undone_at_the_next_open() {
             mid.contains_key("song.k7/a.txt"),
             "a.txt missing after a crash at rename {n}"
         );
+        // This process's own manifest is a landing in flight to `recover`: left as it is.
+        recover(&format!("{}/song.k7", fx.root));
+        assert_eq!(tree(&fx.root), mid, "a live landing was replayed");
         recover_as_restarted(&format!("{}/song.k7", fx.root));
         let after = tree(&fx.root);
         assert_eq!(after, before, "after a crash at rename {n}");

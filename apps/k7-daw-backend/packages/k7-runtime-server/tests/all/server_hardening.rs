@@ -39,7 +39,7 @@ async fn unpaired_peers_of_the_lan_cannot_take_the_machines_own_sockets() {
         );
     }
     assert!(s.ctx.register("127.0.0.1".into()).is_none());
-    assert!(MAX_UNTRUSTED_REMOTE <= MAX_CONNECTIONS - LOOPBACK_RESERVED);
+    const { assert!(MAX_UNTRUSTED_REMOTE <= MAX_CONNECTIONS - LOOPBACK_RESERVED) };
 }
 
 #[tokio::test]
