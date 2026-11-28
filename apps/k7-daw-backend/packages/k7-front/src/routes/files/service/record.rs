@@ -6,7 +6,7 @@ use axum::extract::Request;
 use axum::response::Response;
 use serde_json::{Value, json};
 
-use super::native::media::direct::{check, envelope_json, module};
+use super::native::media::direct::{check, envelope_json};
 use super::{Who, body};
 use crate::routes::files::json_answer;
 
@@ -42,9 +42,7 @@ pub async fn envelope(who: &Who<'_>, query: &str, req: Request) -> Response {
             .get("sensitivity")
             .and_then(Value::as_f64)
             .unwrap_or(k7_mediatek::sidecar::DEFAULT_SENSITIVITY);
-        // The process's one compiled module, as the accounts' analyses use: compiling it per call costs seconds.
-        let wf = module(None)?;
-        k7_mediatek::analyse::analyse_file(&wf, &abs, wanted)
+        k7_mediatek::analyse::analyse_file(&abs, wanted)
             .map(|e| envelope_json(&e))
             .map_err(|e| e.message().to_string())
     })

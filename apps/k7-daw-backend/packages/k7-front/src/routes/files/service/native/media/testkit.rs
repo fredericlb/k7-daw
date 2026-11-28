@@ -19,12 +19,6 @@ pub fn scratch(name: &str) -> PathBuf {
     d
 }
 
-/// The waveform module compiled before a test's waits begin: a debug build takes longer than they allow, once per process.
-pub async fn warm_module() {
-    let made = tokio::task::spawn_blocking(|| super::direct::module(None).map(drop)).await;
-    made.unwrap().unwrap();
-}
-
 /// A mono 16-bit WAV of a tone, `seconds` long at 8 kHz.
 pub fn wav(path: &Path, seconds: f64, tone: f64) {
     let n = (seconds * 8000.0) as usize;
@@ -92,7 +86,6 @@ pub fn settings(engine: Option<PathBuf>, env: &[(&str, &str)]) -> Settings {
             .iter()
             .map(|(k, v)| (k.to_string(), v.to_string()))
             .collect(),
-        wasm_cache: None,
         local_user: false,
         memo_bytes: MEMO_BYTES,
         idle: super::KEEP_IDLE,

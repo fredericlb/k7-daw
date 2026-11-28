@@ -1,13 +1,12 @@
-//! A sidecar and an envelope written by the waveform module in Wasmtime and the ported glue, held to what node's
+//! A sidecar and an envelope written by the `waveform` crate and the ported glue, held to what node's
 //! `analyseFile` wrote for the same files (`fixtures/analysis-vectors.json`, kept as committed), and V8's
-//! `Math.exp`/`Math.log2` replayed over the same draws. The ignored test takes a real library's copies (`K7_ANALYSIS_VECTORS`).
+//! `Math.exp`/`Math.log2` replayed over the same draws.
 
 use std::path::{Path, PathBuf};
 
 use k7_js::math::{exp, log2};
 use k7_mediatek::analyse::analyse_file;
 use k7_mediatek::sidecar::{DEFAULT_SENSITIVITY, Envelope, cache_path};
-use k7_mediatek::waveform::Waveform;
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 
@@ -164,8 +163,8 @@ fn envelope_body(env: &Envelope) -> String {
 }
 
 /// One file analysed as node's `analysed` reports it.
-fn analysed(waveform: &Waveform, src: &Path) -> Value {
-    match analyse_file(waveform, src, DEFAULT_SENSITIVITY) {
+fn analysed(src: &Path) -> Value {
+    match analyse_file(src, DEFAULT_SENSITIVITY) {
         Ok(env) => {
             let side = std::fs::read(cache_path(src)).unwrap();
             json!({
@@ -206,11 +205,10 @@ fn no_ffprobe() {
 }
 
 #[test]
-fn writes_the_sidecar_node_writes() {
+fn writes_the_sidecar_the_vectors_hold() {
     no_ffprobe();
     let v = vectors();
     let dir = scratch("files");
-    let waveform = Waveform::new(Some(&std::env::temp_dir().join("k7-stream-cache"))).unwrap();
     let files = v["files"].as_array().unwrap();
     let shapes: [(&str, u32, u32, u32, f64); 8] = [
         ("mono-8k-120", 8000, 1, 32000, 120.0),
@@ -238,10 +236,10 @@ fn writes_the_sidecar_node_writes() {
         );
         let src = dir.join(format!("{name}.wav"));
         std::fs::write(&src, wav).unwrap();
-        same(name, &analysed(&waveform, &src), w);
+        same(name, &analysed(&src), w);
     }
     let text = dir.join("song.yaml");
     std::fs::write(&text, "title: not audio\n").unwrap();
-    same("song.yaml", &analysed(&waveform, &text), want("song.yaml"));
+    same("song.yaml", &analysed(&text), want("song.yaml"));
     let _ = std::fs::remove_dir_all(&dir);
 }

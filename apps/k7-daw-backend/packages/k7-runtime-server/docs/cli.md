@@ -6,7 +6,7 @@ What each mode does is the engine's (`apps/k7-daw-engine/k7-runtime/docs/cliMode
 
 ## argv is read as it always was
 
-Every caller of a mode — the supervisor's scan and render, `@studio/audio-analysis`'s `--decode`, the
+Every caller of a mode — the supervisor's scan and render, `k7-mediatek`'s `--decode`, the
 generators' `--dump-*`, the harnesses — spells the arguments it has always spelt, so the reading keeps
 their shape:
 

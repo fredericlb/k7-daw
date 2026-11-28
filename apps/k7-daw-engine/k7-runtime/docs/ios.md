@@ -11,7 +11,6 @@ protocol on port 8765, and the screen is k7, full screen, in a view of its own. 
 | the Rust front, `libk7_embed.so`, in front of node | the Rust front alone, `libk7_embed.a` linked into the app, no node (`apps/k7-daw-backend/docs/embed.md`) | no iOS app may run a program of its own, and a JIT-less node has no WebAssembly |
 | the file hub starts each account's file service on node | every account's files and the libraries are answered by the front itself (`K7_FILES` on `front`) | no iOS app may start a process |
 | the engine, `libk7runtime.so`, on a thread whose Looper is JUCE's | `k7runtime.framework`, on a thread whose run loop is JUCE's | the engine is a library on both phones |
-| the waveform measures as WebAssembly, run by Wasmtime's JIT | the same module, run by Wasmtime's Pulley interpreter (`k7-mediatek`'s `waveform.rs`) | Apple allows no executable memory to an app |
 | Android's CAs, read from the system's folders | a CA bundle the app ships (`cacert.pem`, Mozilla's set as curl publishes it) | iOS lets no app list its trusted roots |
 | foreground services while busy | background audio, released while idle | iOS keeps a running audio app alive, and suspends one that stops |
 
@@ -248,11 +247,11 @@ and never runs a program the host happens to have. `e2e/specs/app/noPrograms.spe
 |---|---|---|
 | picture render (`picture render`) | the verb fails: "a picture is not rendered here: it needs a browser started as a program, and an iOS app cannot start a program" | Chromium is a program |
 | video probe | 200 with the facts the file's own headers give (mp4, mov, mkv); 415 `unsupported` for what they do not say | ffprobe is a program, the headers are read in Rust |
-| video extract | the sound decoded by the waveform module when it opens the container; else the job fails with the decoder's reason | no ffmpeg to fall back on |
+| video extract | the sound decoded by the front's decoder when it opens the container; else the job fails with the decoder's reason | no ffmpeg to fall back on |
 | video prepare (optimized copy, proxy) | the background job fails with "needs ffmpeg, and an iOS app cannot start a program"; the clip's field never lands | ffmpeg is a program |
 | transcribe | the job fails: "no whisper on this device: an iOS app cannot start a program" | whisper is a program |
 | the MP3 share and export | `GET /export?format=mp3` answers 400 "mp3 needs ffmpeg, and an iOS app cannot start a program: use Export WAV"; a share's release carries FLAC | the encoder is ffmpeg |
-| the engine's `--decode` | never started: the waveform module decodes, and a call that names the engine fails with the same sentence | the engine is a library here, with no binary to run |
+| the engine's `--decode` | never started: the front's decoder decodes, and a call that names the engine fails with the same sentence | the engine is a library here, with no binary to run |
 | stem cut | runs in the supervisor (`apps/k7-daw-backend/packages/k7-supervisor/docs/supervisor.md`) | ONNX Runtime is linked in |
 
 ## Git on a phone
@@ -306,7 +305,7 @@ On the iOS 26.5 simulator (iPhone 17) on an Apple Silicon Mac, with the real fro
 
 | | measured |
 |---|---|
-| the front | up on the studio's port, its file routes answered by the front's native pieces with no node, the library seeded, the waveform module compiled to Pulley |
+| the front | up on the studio's port, its file routes answered by the front's native pieces with no node, the library seeded |
 | the engine | its audio device open at 44.1 kHz, 256 frames, 0 in, 2 out in 0.73 s; its tunnel up, its heartbeat at the phone's own registry as "iPhone 17" |
 | playback | `measure-broadcast.mjs` through the host's loopback: 20 s of a 4OSC note at a realtime ratio of 1.0002, signal in 3428 of 3428 frames, none dropped, jitter spread 4.3 ms |
 | behind another app, idle | the device closed at once and reopened on the return, the stream measuring the same after it |

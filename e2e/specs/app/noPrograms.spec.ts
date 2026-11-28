@@ -79,7 +79,7 @@ test("a film is probed from its own headers, and a file with none is typed unsup
   expect(none.body.error).toMatch(WHY);
 });
 
-test("a film's sound is extracted by the waveform module, with no program", async ({
+test("a film's sound is extracted by the front's decoder, with no program", async ({
   k7,
 }) => {
   const files = await k7.files();

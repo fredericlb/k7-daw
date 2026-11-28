@@ -69,7 +69,7 @@ The root `build` and `test` scripts stay outside this list — Tilt only owns th
 | `cargo run --release` | the conformance suite and the pages run against it all day; the first build takes a minute, an edit a few seconds |
 | rustc through sccache when the machine has it, in that script and in the desktop app task's cargo builds | a new worktree's first build reuses the dependencies another one compiled; the settings, and how to turn it off, are in [rust-builds.md](rust-builds.md) |
 | `K7_ENGINE_CORE=front` in that script | the engine registry, the relay and the tunnel hub (`apps/k7-daw-backend/docs/engine.md`) exist in Rust alone |
-| the front's own settings in that script | the front reads env.yaml's `STUDIO_MEDIATEK` (the instance's data folder) and keeps its compiled modules in `~/.k7/front-cache` |
+| the front's own settings in that script | the front reads env.yaml's `STUDIO_MEDIATEK` (the instance's data folder) |
 | `K7_FILES=front` in that script | the file hub, `/api/ready` and AI organize exist in Rust alone (`apps/k7-daw-backend/docs/files.md`); the file services and the module libraries' service are the front's own, no node child |
 | the page from `apps/k7-daw-frontend/dist` (`apps/k7-daw-backend/docs/last.md`) | Vite on 5223 still serves the page in a browser, so no `K7_DEV_FRONTEND` |
 | restarting `k7-front` alone is enough for a Rust edit | the file service is the front's own |

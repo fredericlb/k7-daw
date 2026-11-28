@@ -86,7 +86,7 @@ start() {
   local name=$1 dir=$2
   shift 2
   (cd "$dir" && exec env HOME="$home" USERPROFILE="$home" STUDIO_PORTS="k7=$front" RUSTC_WRAPPER="$wrapper" CARGO_HOME="$cargo_home" RUSTUP_HOME="$rustup_home" \
-    STUDIO_MEDIATEK="$mediatek" STUDIO_FILES_ROOT="$files" K7_FRONT_CACHE="$bed/front-cache" "$@") > "$logs/$name.log" 2>&1 &
+    STUDIO_MEDIATEK="$mediatek" STUDIO_FILES_ROOT="$files" "$@") > "$logs/$name.log" 2>&1 &
   echo $! > "$bed/$name.pid"
 }
 # The engines this run starts play to no speaker (apps/k7-daw-engine/k7-runtime/docs/audioDevice.md).
@@ -99,7 +99,7 @@ if [ "$suite" = web ]; then
   # A second front with a home of its own and no engine, serving the same page; it lists the first one's door (e2e/specs/app/lanSurfaces.spec.ts).
   mkdir -p "$bed/home-b/.k7/dev-files" "$bed/home-b/.studio/mediatek" "$bed/home-b/.studio/k7" "$bed/home-b/AppData/Local"
   start frontb apps/k7-daw-backend env HOME="$bed/home-b" USERPROFILE="$bed/home-b" STUDIO_PORTS="k7=$backend" STUDIO_MEDIATEK="$bed/home-b/.studio/mediatek" \
-    STUDIO_FILES_ROOT="$bed/home-b/.k7/dev-files" K7_FRONT_CACHE="$bed/front-cache-b" K7_GIT_ALLOW_FILE=1 K7_FRONT_LISTEN="127.0.0.1:$backend" \
+    STUDIO_FILES_ROOT="$bed/home-b/.k7/dev-files" K7_GIT_ALLOW_FILE=1 K7_FRONT_LISTEN="127.0.0.1:$backend" \
     K7_LAN_PEERS="127.0.0.1:$((front + 2)):$engine" K7_DEV_FRONTEND="http://127.0.0.1:$web" node scripts/dev-front.mjs
 fi
 # STUDIO_HOME and K7_SETTINGS_DIR: the engine's state folder is named, not derived from the OS's own folders.

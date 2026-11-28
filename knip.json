@@ -75,9 +75,6 @@
     "apps/k7-daw-frontend/packages/ui-module-builder": {
       "entry": ["scripts/*.ts"]
     },
-    "apps/k7-daw-frontend/packages/audio-analysis": {
-      "entry": ["scripts/*.mjs"]
-    },
     "apps/k7-daw-frontend/packages/k7-wasm": {
       "entry": ["scripts/*.{mjs,mts}"]
     },

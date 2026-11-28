@@ -112,7 +112,7 @@ async fn attempt(
     }
 }
 
-/// The 16 kHz mono wav whisper reads: decoded in WebAssembly, and by ffmpeg only for a container that cannot open.
+/// The 16 kHz mono wav whisper reads: decoded by the media core, and by ffmpeg only for a container that cannot open.
 async fn extract_audio(
     video: &str,
     shown: &str,
@@ -126,15 +126,12 @@ async fn extract_audio(
     });
     let flag = cancel.clone();
     let done = tokio::task::spawn_blocking(move || {
-        crate::routes::files::service::native::media::direct::run_direct(
-            "media.transcode",
-            &args,
-            &|| flag.load(Ordering::Relaxed),
-        )
+        crate::routes::files::service::native::media::direct::run("media.transcode", &args, &|| {
+            flag.load(Ordering::Relaxed)
+        })
     })
     .await
-    .map_err(|_| plain("the audio extract failed"))?
-    .map_err(plain)?;
+    .map_err(|_| plain("the audio extract failed"))?;
     let Some(fail) = done.get("fail") else {
         return Ok(());
     };

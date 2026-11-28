@@ -1,5 +1,5 @@
 // rustSources.mjs — the hashes that tell a stale src/k7Wasm.wasm: every Rust source, and the generated types and constants.
-// A reader would get wrong what SOURCES covers: each crate's manifest and src, what they include, and the two locks, line endings folded.
+// A reader would get wrong what SOURCES covers: each crate's manifest and src, what they include, the workspace's manifest and lock, line endings folded.
 
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -8,7 +8,7 @@ import { join, relative, resolve } from "node:path";
 const ROOT = join(import.meta.dirname, "..", "..", "..", "..", "..");
 const PKG = join(import.meta.dirname, "..");
 
-/** The crates the module is built from, from the repo root; the facade first, the one whose lock counts. */
+/** The crates the module is built from, from the repo root; the facade first. */
 export const CRATES = [
   "apps/k7-daw-wasm/k7-wasm",
   "apps/k7-daw-wasm/song-schema",
@@ -44,23 +44,23 @@ function hashOf(paths, base) {
   return hash.digest("hex").slice(0, 16);
 }
 
-/** The locks that pin what the hashed crates build against: the facade's, and the compiler's, which holds `song` and `k7x`. */
-const LOCKS = [
-  "apps/k7-daw-wasm/k7-wasm/Cargo.lock",
-  "apps/k7-daw-wasm/song/Cargo.lock",
+/** The workspace's manifest, which holds the profiles, and its lock, which pins what the hashed crates build against. */
+export const WORKSPACE = [
+  "apps/k7-daw-wasm/Cargo.toml",
+  "apps/k7-daw-wasm/Cargo.lock",
 ];
 
 /** The files outside a crate's src/ that a crate compiles in with `include_str!`, from the repo root. */
 export const INCLUDED = ["apps/k7-daw-wasm/verbs/commands.json"];
 
-/** One hash over every crate's Cargo.toml and src/, what they compile in, and the two locks; `root` may be a copy of the repo's crates. */
+/** One hash over every crate's Cargo.toml and src/, what they compile in, and the workspace's files; `root` may be a copy of the repo's crates. */
 export function rustSourceHash(root = ROOT) {
   const all = CRATES.flatMap((crate) => [
     join(root, crate, "Cargo.toml"),
     ...files(join(root, crate, "src")),
   ]);
   all.push(...INCLUDED.map((f) => join(root, f)));
-  all.push(...LOCKS.map((l) => join(root, l)));
+  all.push(...WORKSPACE.map((f) => join(root, f)));
   return hashOf(all, root);
 }
 

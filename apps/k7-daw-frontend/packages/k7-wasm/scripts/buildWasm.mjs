@@ -15,10 +15,7 @@ const CONSTS = join(PKG, "src", "consts.generated.ts");
 const OPS = join(PKG, "src", "ops");
 const MODULE = join(PKG, "src", "k7Wasm.wasm");
 // A target folder is named with --target-dir, never CARGO_TARGET_DIR, which sccache hashes.
-// A folder of its own under the shared one: waveform is a cdylib, whose unhashed rlib the two modules would overwrite.
-const OUT = process.env.K7_WASM_TARGET_DIR
-  ? join(process.env.K7_WASM_TARGET_DIR, "k7-wasm")
-  : undefined;
+const OUT = process.env.K7_WASM_TARGET_DIR;
 const dirArgs = OUT ? ["--target-dir", OUT] : [];
 
 // The hash first, and set in the build, so the module answers the version it was built from (decision 756).
@@ -42,7 +39,13 @@ execFileSync(
   },
 );
 copyFileSync(
-  join(OUT ?? join(RUST, "target"), TARGET, "release", "k7_wasm.wasm"),
+  join(
+    // The workspace's target folder is its root's, above the facade.
+    OUT ?? join(RUST, "..", "target"),
+    TARGET,
+    "release",
+    "k7_wasm.wasm",
+  ),
   MODULE,
 );
 execFileSync(

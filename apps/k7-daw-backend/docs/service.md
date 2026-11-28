@@ -33,13 +33,13 @@ answers is refused with a sentence (`declines.md`), and nothing falls back to an
 
 ## The media
 
-The media the file service reaches is `src/media/`: the waveform module runs in Wasmtime (`k7-mediatek`), and programs are started by the front.
+The media the file service reaches is `src/media/`: decodes and encodes are `k7-mediatek`'s, and programs are started by the front.
 
 | choice | why |
 |---|---|
 | the queues are bounded: two analyses, two transcodes and 64 waiting, a phone's decodes one at a time | the bounds are node's; the front's threads are tokio's blocking pool |
 | a decode is stopped between blocks when its signal aborts; a transcode past its deadline fails with a deadline error | there is no worker to terminate; a block is a few milliseconds |
-| an analysis decodes through the engine's `--decode` when an engine is named, else the module, then ffmpeg for what it cannot open (`k7-mediatek/src/decode.rs`) | the engine's mp3 is longer by its encoder delay (`apps/k7-daw-frontend/packages/audio-analysis/docs/analysis.md`) |
+| an analysis decodes through the engine's `--decode` when an engine is named, else the `waveform` crate's decoder, then ffmpeg for what it cannot open (`k7-mediatek/src/decode.rs`) | the engine's mp3 is longer by its encoder delay (`apps/k7-daw-backend/packages/waveform/docs/analysis.md`) |
 | the front spawns ffmpeg, ffprobe, `whisper` and `whisper-cli` only, as the account's `PATH` finds them (a path is taken only when it is that very file; the engine also from the checkout's `apps/k7-daw-engine/k7-runtime/build`), or what `FFMPEG_BIN`/`FFPROBE_BIN` name, with the account's environment and nothing else, the front's own cleared | any other program is refused as a spawn error |
 | an envelope missing its sidecar is decoded through the front's gate at the default threshold, another threshold ungated | the front's sweeps and this route then share one decode per file |
 | a route's `sendFile` answers the file's path; the front streams it with Range and runs the route's callback once the body ended or the client hung up (`service/sent.rs`) | minutes of audio never sit in memory; the temp folder is removed after the bytes went |
