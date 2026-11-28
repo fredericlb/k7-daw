@@ -44,14 +44,15 @@ async fn whoami_is_answered_byte_for_byte_with_the_message_loop_not_yet_running(
     });
     let mut w = s.connect().await;
     let reply = w.ask(WHOAMI).await;
-    let boot = serde_json::from_str::<serde_json::Value>(&reply).unwrap()["boot"]
-        .as_str()
-        .unwrap()
-        .to_string();
+    let parsed = serde_json::from_str::<serde_json::Value>(&reply).unwrap();
+    let boot = parsed["boot"].as_str().unwrap().to_string();
+    // The door's key is drawn per run; a loopback peer is always given it.
+    let door = parsed["lanKey"].as_str().unwrap().to_string();
+    assert_eq!(door.len(), 64);
     assert_eq!(
         reply,
         format!(
-            "{{\"audioToBrowser\":false,\"boot\":\"{boot}\",\"bufferSize\":512,\"build\":\"{}\",\"id\":\"e1\",\"messageThreadMs\":0.0,\"protocol\":1,\"sampleRate\":48000.0,\"token\":\"t0k\",\"type\":\"whoami\"}}",
+            "{{\"audioToBrowser\":false,\"boot\":\"{boot}\",\"bufferSize\":512,\"build\":\"{}\",\"id\":\"e1\",\"lanKey\":\"{door}\",\"messageThreadMs\":0.0,\"protocol\":1,\"sampleRate\":48000.0,\"token\":\"t0k\",\"type\":\"whoami\"}}",
             k7_runtime_server::wire::version::build()
         )
     );
