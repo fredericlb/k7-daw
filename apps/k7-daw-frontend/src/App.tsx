@@ -254,6 +254,7 @@ import {
 } from "./shell/panels";
 import { RailChevron } from "./shell/RailChevron";
 import { ShellOverlays } from "./shell/ShellOverlays";
+import { useCardProps } from "./shell/useCardProps";
 import { type PendingWire, useGraphActions } from "./shell/useGraphActions";
 import { ViewCapsule } from "./shell/ViewCapsule";
 import { PANE_META, VIEWPORT_META } from "./shellMeta";
@@ -2197,95 +2198,40 @@ export default function App({
     setLogsFilter("problems");
     setPanel("logs");
   }, [setLogsFilter, setPanel]);
-  // What every module card is drawn with, whichever host holds it — the chains page, the bottom panel, a lane's or a tap's cards.
-  const cardProps = useMemo(
-    () => ({
-      onPreviewNote: previewNote,
-      cameras,
-      inputDevices,
-      midiDevices,
-      trackOrder,
-      project: projectDoc,
-      onBypassModule: (mod: string) => void bypassModule(mod),
-      onProjectField,
-      onAlternative: runAlternative,
-      onAssetBrowse: browseAssets,
-      onTapEdit: editTap,
-      onWatchWaveform: watchWaveform,
-      engineWarnings: nodeWarnings,
-      onProblems: openProblems,
-      pluginParamsStore,
-      setPluginParam,
-      moduleParams: offlineParams,
-      // A locked shell writes nothing, so its shader knobs draw read-only.
-      onShaderParam: locked ? undefined : onShaderParam,
-      trackControls,
-    }),
-    [
-      previewNote,
-      cameras,
-      inputDevices,
-      midiDevices,
-      trackOrder,
-      projectDoc,
-      bypassModule,
-      onProjectField,
-      runAlternative,
-      browseAssets,
-      editTap,
-      watchWaveform,
-      nodeWarnings,
-      openProblems,
-      pluginParamsStore,
-      setPluginParam,
-      offlineParams,
-      locked,
-      onShaderParam,
-      trackControls,
-    ],
-  );
-  // …plus what a WHOLE graph draws: its lanes' spans and notes, the picture's viewport, the lane buttons.
-  const graphHostProps = useMemo(
-    () => ({
-      ...cardProps,
-      organizeKey,
-      videoSpans: videoLaneSpans,
-      noteLanes,
-      viewport: videoDoc?.viewport,
-      onTrackToggle: onLaneToggle,
-      onTrackSet,
-    }),
-    [
-      cardProps,
-      organizeKey,
-      videoLaneSpans,
-      noteLanes,
-      videoDoc?.viewport,
-      onLaneToggle,
-      onTrackSet,
-    ],
-  );
-  // …or what a card needs of the LIVE engine: its plugin's params, its engine and its presets.
-  const liveCardProps = useMemo(
-    () => ({
-      ...cardProps,
-      requestPluginParams,
-      watchPluginParams,
-      onEngine: runEngine,
-      onPresets: openPresets,
-      onPresetStep: stepPreset,
-      presetNames,
-    }),
-    [
-      cardProps,
-      requestPluginParams,
-      watchPluginParams,
-      runEngine,
-      openPresets,
-      stepPreset,
-      presetNames,
-    ],
-  );
+  const { graphHostProps, liveCardProps } = useCardProps({
+    browseAssets,
+    bypassModule,
+    cameras,
+    editTap,
+    inputDevices,
+    locked,
+    midiDevices,
+    nodeWarnings,
+    noteLanes,
+    offlineParams,
+    onLaneToggle,
+    onProjectField,
+    onShaderParam,
+    onTrackSet,
+    openPresets,
+    openProblems,
+    organizeKey,
+    pluginParamsStore,
+    presetNames,
+    previewNote,
+    projectDoc,
+    requestPluginParams,
+    runAlternative,
+    runEngine,
+    setPluginParam,
+    stepPreset,
+    trackControls,
+    trackOrder,
+    videoDoc,
+    videoLaneSpans,
+    watchPluginParams,
+    watchWaveform,
+  });
   // What the caret is currently over, for the conditional bindings (keys.ts).
   const conditions = useMemo<ConditionCtx>(() => {
     const cond: ConditionCtx = {};
