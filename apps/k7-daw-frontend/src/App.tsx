@@ -93,7 +93,7 @@ import {
 import { FloatingWindow } from "./components/FloatingWindow";
 import { GraphPanel } from "./components/GraphPanel";
 import { HistoryPanel } from "./components/HistoryPanel";
-import { LogsPanel } from "./components/LogsPanel";
+import { LiveLogsPanel } from "./components/LiveLogsPanel";
 import { MasteringTab } from "./components/MasteringTab";
 import { MasterMeter, type MasterMeterHandle } from "./components/MasterMeter";
 import { MidiTakeRoll } from "./components/MidiTakeRoll";
@@ -214,7 +214,6 @@ import { useLatest } from "./hooks/useLatest";
 import { useShaderParam } from "./hooks/useShaderParam";
 import { isTyping } from "./hooks/useWindowKey";
 import { latestAnswer } from "./latestAnswer";
-import { isProblemLine } from "./logProblems";
 import { flipMetronome } from "./metronomeToggle";
 import { guardSwipeBack } from "./noSwipeBack";
 import { PaneBoundary } from "./PaneBoundary";
@@ -524,8 +523,7 @@ export default function App({
   }, [recPlaying, recRecordEnabled]);
   // The project's change token, read here so the whole tree shares the ONE refcounted poll (docs/plugins.md).
   const rev = useRevision();
-  const { logs, pushLog, clearLogs } = useLogs(panel);
-  const logProblems = useMemo(() => logs.filter(isProblemLine).length, [logs]);
+  const { logs, logProblems, pushLog, clearLogs } = useLogs(panel);
   // A pane that threw draws its own card (PaneBoundary); the log keeps what it said.
   const paneError = useCallback(
     (name: string, e: Error) => pushLog("error", `${name}: ${e.message}`),
@@ -3356,8 +3354,8 @@ export default function App({
       case "logs":
         return (
           <PaneBoundary name="logs" resetKey={reloadKey} onError={paneError}>
-            <LogsPanel
-              lines={logs}
+            <LiveLogsPanel
+              store={logs}
               warnings={placedSentences}
               onClear={() => void runCommand("ui logs clear")}
             />

@@ -5,6 +5,7 @@ The shell holds four kinds of state, and each has one home.
 | kind | home | read by |
 |---|---|---|
 | the engine's live state (transport, meters, plugin params) | `EngineStore`, `PluginParamsStore` (`@studio/engine-browser`) | the leaf that draws it |
+| the Logs panel's lines | an external store, `src/logStore.ts` | the panel reads the lines, the shell the problem count alone |
 | the shell's own state that panes need | the **shell store**, `src/state/shellStore.ts` (zustand) | each pane, through a selector |
 | a document read from the file service (the graph, the compiled project) | the **query cache**, `src/queries/` (TanStack Query) | each pane, at a key |
 | everything one component owns | `useState` in that component | that component |
@@ -109,3 +110,9 @@ Moving those would move App's logic into the store, not remove a prop.
 
 **One-component state stays in the component.** A pane's own caret, zoom, selection and open
 assemblies are its business; a store is for what crosses components.
+
+## The editor reads its text a step behind
+
+What the open file's text drives (the dock, the module beside it, the readers) comes off the deferred
+text, and the dock acts only when `src/dockPlan.ts`'s plan changes: a parse and a rebuilt object per
+character would redraw the editor under the typing.

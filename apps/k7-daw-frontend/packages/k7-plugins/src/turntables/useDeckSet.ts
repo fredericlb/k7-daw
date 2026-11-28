@@ -55,6 +55,7 @@ import {
   TEMPO_SOURCE_PARAM,
 } from "./deckVocabulary";
 import type { Deck } from "./engine";
+import { latestWins } from "./latestWins";
 import {
   type BindingProblem,
   controlDriving,
@@ -366,6 +367,17 @@ export function useDeckSet(
   const lastWarp = useRef(0);
   const warpTimer = useRef<number | null>(null);
   const settle = useRef<number | null>(null);
+
+  // The cue sheet, written one at a time and the newest of each project winning (latestWins.ts).
+  const [writeCues] = useState(() =>
+    latestWins(
+      (w: { project: string; text: string }) => writeMixText(w.project, w.text),
+      // Said out loud: the button has already gone coloured, so a silent failure would lose the cue.
+      (e) =>
+        setDeskError(m["desk.cueFailed"]({ file: MIX_FILE, error: e.message })),
+      (w) => w.project,
+    ),
+  );
 
   /** One scratch, straight at the platters. The THROTTLE is above it — docs/scratch.md. */
   const sendScratch = (deckId: DeckId, rate: number | null) => {
@@ -739,11 +751,10 @@ export function useDeckSet(
       const text = editMix(mixRef.current, [
         { op: "withMarkers", ref, markers: next },
       ]).text;
+      // Ahead of the render, so a second cue before it edits this text and not the one it replaces.
+      mixRef.current = text;
       setMixText(text);
-      void writeMixText(project, text).catch((e: Error) =>
-        // Said out loud: the button has already gone coloured, so a silent failure would lose the cue.
-        setDeskError(m["desk.cueFailed"]({ file: MIX_FILE, error: e.message })),
-      );
+      writeCues({ project, text });
     },
 
     place: (deckId, source) => placeRef.current(deckId, source),
