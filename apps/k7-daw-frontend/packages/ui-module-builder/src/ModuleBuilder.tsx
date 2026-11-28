@@ -22,6 +22,7 @@ import {
 } from "react";
 import { BuilderHeader, englishSaveLabel } from "./BuilderHeader";
 import { InputChannelBar } from "./InputChannelBar";
+import { useBuilderLabels } from "./labels";
 import {
   channelOf,
   ioOf,
@@ -133,6 +134,7 @@ export function ModuleScreen({
   /** The state beside Save, in the host's language; "clean" and "pending" are never asked — docs/builder.md. */
   saveLabel?: (status: AutosaveStatus, reason: string | null) => string;
 }) {
+  const t = useBuilderLabels();
   const {
     content,
     setContent,
@@ -193,9 +195,9 @@ export function ModuleScreen({
   const applyPreset = useCallback(
     (p: PresetInfo) => {
       onSetPreset(moduleName, { index: p.index, path: p.path });
-      setStatus(`preset: ${p.name}`);
+      setStatus(t.presetApplied(p.name));
     },
-    [moduleName, onSetPreset, setStatus],
+    [moduleName, onSetPreset, setStatus, t],
   );
 
   /** Which of the panel's two shapes the grid edits — the panel itself, or its `vertical` twin (docs/layouts.md). */
@@ -317,12 +319,12 @@ export function ModuleScreen({
       />
 
       {error ? (
-        <div className="p-4 text-sm text-red-400">
-          couldn't open {path} — {error}
+        <div className="p-4 text-sm text-error">
+          {t.openFailed(path)} — {error}
         </div>
       ) : content == null || !hints || !ui ? (
         <div className="flex flex-1 items-center justify-center text-sm text-fg-2">
-          <Loading label="loading…" />
+          <Loading label={t.loading} />
         </div>
       ) : (
         <div className="flex min-h-0 flex-1">
@@ -338,6 +340,7 @@ export function ModuleScreen({
                 scriptFile,
                 dspSourceName,
                 ui,
+                labels: t,
                 dirty: {
                   module: dirty,
                   panel: uiDirty,
@@ -351,7 +354,7 @@ export function ModuleScreen({
                   disabled={!ready}
                   onClick={() => setPane(id)}
                   // What the name does not say lives here, so the tab reads as the file it opens.
-                  title={note ? `${label} — ${note}` : label}
+                  title={note ? t.tabNote(label ?? "", note) : label}
                   className={cn(
                     "rounded px-2 py-0.5 text-xs",
                     pane === id
@@ -367,7 +370,7 @@ export function ModuleScreen({
               {sidecar && pane !== "module" && (
                 <span className="ml-auto truncate text-[11px] text-fg-2">
                   {sidecar.path}
-                  {sidecar.exists ? "" : " (new)"}
+                  {sidecar.exists ? "" : ` ${t.newFile}`}
                 </span>
               )}
             </div>

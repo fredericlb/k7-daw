@@ -1,7 +1,7 @@
 //! peers.rs — the devices this one can see: discovery's list, each asked who it is over its engine socket.
-//! That `whoami` is also how this device learns the peer's engine token, which only a trusted peer is given, and
-//! which the relay then shows at the peer's door; the page never holds it. What a reader gets wrong: a peer that
-//! does not answer is listed, as unreached, since the page says why a device is not usable.
+//! That `whoami` is also how this device learns the peer's door key, which only a peer its engine trusts is given
+//! while its LAN is open, and which the relay then shows at the peer's door; the page never holds it.
+//! What a reader gets wrong: a peer that does not answer is listed, as unreached, since the page says why.
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -38,10 +38,10 @@ pub struct PeerView {
     pub proto: u32,
     /// The engine answered `whoami` within the wait.
     pub reached: bool,
-    /// It gave this device its token, so the door answers it.
+    /// It gave this device its door key, so the door answers it.
     pub trusted: bool,
     #[serde(skip)]
-    pub token: String,
+    pub key: String,
 }
 
 #[derive(Default)]
@@ -50,9 +50,10 @@ pub struct Resolved {
     views: Vec<PeerView>,
 }
 
-struct Who {
+pub(crate) struct Who {
     id: String,
-    token: String,
+    /// The door's key, empty when the engine gave none: not trusted, or its LAN closed.
+    pub(crate) key: String,
 }
 
 /// `host:port`, a v6 host bracketed.
@@ -64,25 +65,29 @@ pub fn authority(host: &str, port: u16) -> String {
     }
 }
 
-/// The engine's `whoami`: its id and, when it trusts this device, its token.
-async fn whoami(host: &str, port: u16) -> Option<Who> {
+/// The engine's `whoami`, `token` shown first when given: its id and, when it trusts this device with its LAN open, its door key.
+pub(crate) async fn whoami(host: &str, port: u16, token: Option<&str>) -> Option<Who> {
     let url = format!("ws://{}/", authority(host, port));
     let ask = async {
         // No Origin is sent: a native client, which the engine lets in (`pairing.md`).
         let (mut ws, _) = tokio_tungstenite::connect_async(url).await.ok()?;
+        if let Some(key) = token.filter(|t| !t.is_empty()) {
+            let pair = serde_json::json!({"type": "pair", "key": key}).to_string();
+            ws.send(Message::text(pair)).await.ok()?;
+        }
         ws.send(Message::text(r#"{"type":"whoami"}"#)).await.ok()?;
         while let Some(Ok(m)) = ws.next().await {
             let Message::Text(t) = m else { continue };
             let v: Value = serde_json::from_str(t.as_str()).ok()?;
             if v["type"] == "whoami" {
-                let token = if v["needsPairing"] == true {
+                let key = if v["needsPairing"] == true {
                     String::new()
                 } else {
-                    v["token"].as_str().unwrap_or("").to_string()
+                    v["lanKey"].as_str().unwrap_or("").to_string()
                 };
                 return Some(Who {
                     id: v["id"].as_str()?.to_string(),
-                    token,
+                    key,
                 });
             }
         }
@@ -105,7 +110,7 @@ impl Lan {
             .map(|e| e.id);
         let heard = self.discovery().peers();
         let asked = futures_util::future::join_all(heard.into_iter().map(|p| async move {
-            let who = whoami(&p.host, p.engine).await;
+            let who = whoami(&p.host, p.engine, None).await;
             (p, who)
         }))
         .await;
@@ -119,7 +124,7 @@ impl Lan {
             if own.as_deref() == Some(id.as_str()) || views.iter().any(|v| v.engine_id == id) {
                 continue;
             }
-            let (reached, token) = who.map_or((false, String::new()), |w| (true, w.token));
+            let (reached, key) = who.map_or((false, String::new()), |w| (true, w.key));
             views.push(PeerView {
                 engine_id: id,
                 name: p.name,
@@ -129,8 +134,8 @@ impl Lan {
                 api: p.api,
                 proto: p.proto,
                 reached,
-                trusted: !token.is_empty(),
-                token,
+                trusted: !key.is_empty(),
+                key,
             });
         }
         views.sort_by(|a, b| (&a.name, &a.engine_id).cmp(&(&b.name, &b.engine_id)));

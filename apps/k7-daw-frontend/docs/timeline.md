@@ -67,6 +67,11 @@ at the top of its own drag.
 **A cut lands on the grid, as a drag does**, and Shift frees it (`apps/k7-daw-wasm/gesture/src/snap.rs`). A cut at the raw
 pointer would fall between the lines you can see, and on a picture between two frames.
 
+**A Pencil held over the lanes draws a faint line at the tick it would land on** (`HoverLine`), the drawn
+grid every gesture snaps to, so a touch can be aimed before the tip touches. Only a pen draws it: a mouse
+already has its cursor, and a finger has no hover. It moves itself from the scroller's events and never
+re-renders the pane, as the playhead does. Hover in general is `apps/k7-daw-frontend/packages/ui/docs/hover.md`.
+
 **There is no pencil**, and the reason is worth writing down: `event add` places a clip that
 already exists, so drawing one would be `sequence new` and then `event add` — two journal entries
 for one gesture, and an undo that goes half way back. There is no fade tool either: every clip
@@ -372,6 +377,10 @@ The gutter — the name column, on all three kinds of row — is the row's handl
   rectangle: the rectangle is a span of time over adjacent rows, and grouping is about lanes
   whether or not they are adjacent. Right-click one of the picked lanes and its menu opens on
   **Group the N tracks** (`track group`, `src/contextMenu.ts`).
+- **Select several tracks**, in the tool menu at the timeline's corner, is the same pick without a
+  Shift key: while it is on, a tap on a track's name picks the lane or drops it (with no anchor, since
+  only the lanes tapped are meant), a held press on a picked one opens the menu with **Group the N
+  tracks**, and Escape or the same row leaves the mode.
 - **double-click** points the *other* panes at the row: the editor opens its file and the
   chains canvas frames the chains it feeds. Nothing is written, and the timeline keeps the
   keyboard — your hands are still on the arrangement.
@@ -1195,7 +1204,7 @@ so it keeps its own colour and sits last.
 
 **They sit on a line of their own under the name**, so a long name keeps the gutter's whole width.
 With a fine pointer they are drawn small (24 × 14) so the two lines fit the 28 px row. A coarse pointer
-(`(pointer: coarse)`, an iPad at any width included, not the phone layout alone) draws them 32 × 16 inside an
+(`(pointer: coarse)`, an iPad at any width included, not the phone layout alone) draws them 36 × 16 (the most three take in a tablet's gutter) inside an
 invisible box reaching 44 px tall, since a taller row would cost every lane its height.
 
 **On a phone with Expand on they share that line's width**, sharing the column's

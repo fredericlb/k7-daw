@@ -2,6 +2,8 @@
 // The base is K7_AREAS_BASE (the gate sets it), else local main (docs/rust-builds.md).
 // What a reader gets wrong: when the base cannot be fetched or read, it prints both; skipping on a doubt is never the answer.
 import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { BROWSER, members } from "../../../../scripts/agent/crates.mjs";
 
 const git = (...args) =>
   execFileSync("git", args, {
@@ -10,18 +12,25 @@ const git = (...args) =>
   }).trim();
 const BOTH = "backend browser";
 // What makes every area run: the checks' own scripts and the build's configuration.
-const ALL = ["apps/k7-daw-engine/scripts/sccache.mjs", "rust-toolchain"];
-const BROWSER = [
-  "apps/k7-daw-wasm/song/",
-  "apps/k7-daw-wasm/song-schema/",
-  "apps/k7-daw-wasm/chains/",
-  "apps/k7-daw-wasm/gesture/",
-  "apps/k7-daw-wasm/k7-wasm/",
-  "apps/k7-daw-wasm/k7x/",
-  "apps/k7-daw-wasm/song-edit/",
+const ALL = [
+  "apps/k7-daw-engine/scripts/sccache.mjs",
+  "apps/k7-daw-engine/scripts/ci/areas.mjs",
+  "scripts/agent/crates.mjs",
+  "scripts/agent/mac-checks.sh",
+  "rust-toolchain",
 ];
-// The backend links the song crate, so a browser change also runs the backend.
-const BACKEND = ["apps/k7-daw-backend/", "package-lock.json", ...BROWSER];
+
+export function areasFor(files) {
+  const browser = [BROWSER, ...members(BROWSER)].map((dir) => `${dir}/`);
+  // The backend links the song crate, so a browser change also runs the backend.
+  const backend = ["apps/k7-daw-backend/", "package-lock.json", ...browser];
+  const hit = (prefixes) =>
+    files.some((f) => prefixes.some((p) => f === p || f.startsWith(p)));
+  if (hit(ALL)) return BOTH;
+  return [hit(backend) && "backend", hit(browser) && "browser"]
+    .filter(Boolean)
+    .join(" ");
+}
 
 function changed() {
   try {
@@ -33,17 +42,7 @@ function changed() {
   }
 }
 
-const files = changed();
-if (files === null) {
-  console.log(BOTH);
-} else {
-  const hit = (prefixes) =>
-    files.some((f) => prefixes.some((p) => f === p || f.startsWith(p)));
-  if (hit(ALL)) console.log(BOTH);
-  else
-    console.log(
-      [hit(BACKEND) && "backend", hit(BROWSER) && "browser"]
-        .filter(Boolean)
-        .join(" "),
-    );
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const files = changed();
+  console.log(files === null ? BOTH : areasFor(files));
 }

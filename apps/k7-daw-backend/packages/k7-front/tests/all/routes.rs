@@ -139,6 +139,53 @@ async fn preferences_round_trip_into_the_backends_file() {
 }
 
 #[tokio::test]
+async fn a_damaged_preferences_file_is_kept_aside_and_only_a_missing_one_reads_empty() {
+    let f = front("prefs-damaged", &[]).await;
+    let c = format!("Cookie: {}", cookie());
+    let json = "Content-Type: application/json".to_string();
+    let get = || request("GET", "/api/preferences", std::slice::from_ref(&c), "");
+    let put = || {
+        let headers = [c.clone(), json.clone()];
+        request("PUT", "/api/preferences", &headers, r#"{"engineId":"new"}"#)
+    };
+    let file = f.prefs.join("dev-user-2aed2fcc28e7.json");
+    let asides = || {
+        std::fs::read_dir(&f.prefs)
+            .unwrap()
+            .map(|e| e.unwrap().path())
+            .filter(|p| p.to_string_lossy().contains(".json.corrupt-"))
+            .map(|p| std::fs::read_to_string(p).unwrap())
+            .collect::<Vec<_>>()
+    };
+    std::fs::create_dir_all(&f.prefs).unwrap();
+    std::fs::write(&file, "{\"engineId\": ").unwrap();
+    let read = send(f.addr, get()).await;
+    assert!(
+        read.starts_with("HTTP/1.1 500") && read.contains("damaged"),
+        "{read}"
+    );
+    assert_eq!(asides(), ["{\"engineId\": "]);
+    let again = send(f.addr, get()).await;
+    assert!(again.ends_with("{}"), "{again}");
+
+    // A write with no read before it keeps the damaged bytes too.
+    std::fs::write(&file, "[1]").unwrap();
+    std::thread::sleep(std::time::Duration::from_millis(5));
+    let refused = send(f.addr, put()).await;
+    assert!(refused.starts_with("HTTP/1.1 500"), "{refused}");
+    assert!(asides().contains(&"[1]".to_string()), "{:?}", asides());
+    assert!(send(f.addr, put()).await.ends_with(r#"{"ok":true}"#));
+
+    // A path that is there and cannot be read is neither empty nor replaced.
+    std::fs::remove_file(&file).unwrap();
+    std::fs::create_dir(&file).unwrap();
+    let unreadable = send(f.addr, get()).await;
+    assert!(unreadable.starts_with("HTTP/1.1 500"), "{unreadable}");
+    assert!(send(f.addr, put()).await.starts_with("HTTP/1.1 500"));
+    assert!(file.is_dir());
+}
+
+#[tokio::test]
 async fn a_cross_site_write_is_refused_and_a_preflight_answered() {
     let f = front("cors", &[]).await;
     let c = format!("Cookie: {}", cookie());
@@ -161,7 +208,7 @@ async fn a_cross_site_write_is_refused_and_a_preflight_answered() {
         request(
             "OPTIONS",
             "/api/preferences",
-            &["Origin: http://127.0.0.1:5173".into()],
+            &["Origin: http://localhost".into()],
             "",
         ),
     )
@@ -169,8 +216,25 @@ async fn a_cross_site_write_is_refused_and_a_preflight_answered() {
     assert!(pre.starts_with("HTTP/1.1 204"), "{pre}");
     assert!(
         pre.to_ascii_lowercase()
-            .contains("access-control-allow-origin: http://127.0.0.1:5173"),
+            .contains("access-control-allow-origin: http://localhost"),
         "{pre}"
+    );
+    // Another server of this machine is another site: no credentials are lent to it.
+    let other = send(
+        f.addr,
+        request(
+            "OPTIONS",
+            "/api/preferences",
+            &["Origin: http://127.0.0.1:5173".into()],
+            "",
+        ),
+    )
+    .await;
+    assert!(
+        !other
+            .to_ascii_lowercase()
+            .contains("access-control-allow-origin"),
+        "{other}"
     );
 }
 

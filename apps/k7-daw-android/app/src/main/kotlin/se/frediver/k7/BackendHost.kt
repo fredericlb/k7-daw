@@ -21,7 +21,7 @@ object BackendHost {
     const val ORIGIN = "http://127.0.0.1:$PORT"
     /** What every process that derives a loopback address is told — the backend, the supervisor, the pages. */
     const val PORTS_SPEC = "k7=$PORT"
-    /** k7's first page: the page asks `/auth/me` for its token itself (apps/k7-daw-backend/docs/sessions.md). */
+    /** k7's first page; a view opens it through `LaunchLink.home()` (apps/k7-daw-backend/docs/sessions.md). */
     const val HOME = "$ORIGIN/"
 
     private var app: Context? = null
@@ -238,8 +238,6 @@ object BackendHost {
         folders.keys().forEach { out[it] = File(dirs.root, folders.getString(it)).absolutePath }
         // The registry, the relay and the tunnel hub in the front; the supervisor stays SupervisorHost's (docs/android.md).
         out["K7_ENGINE_CORE"] = "front"
-        // The compiled modules in the app's own files (docs/android.md).
-        out["K7_FRONT_CACHE"] = File(dirs.root, "front-cache").absolutePath
         // The file hub too: every account's file service is the front's own (docs/android.md).
         out["K7_FILES"] = "front"
         // The hub copies `k7` from the bundle the first time it has no folder for it.
@@ -252,6 +250,8 @@ object BackendHost {
         out["K7_FRONTEND_DIST"] = File(dirs.bundle, "apps/k7-daw-frontend/dist").absolutePath
         // The user's own CAs for the front's outbound calls (a paired server, the hunt) (docs/android.md).
         TrustedCas.file(context).takeIf { it.isFile }?.let { out["K7_EXTRA_CA_CERTS"] = it.absolutePath }
+        // The cookie through this app's launch link alone (LaunchLink.kt).
+        LaunchLink.secret.takeIf { it.isNotEmpty() }?.let { out["K7_LAUNCH_SECRET"] = it }
         return out
     }
 

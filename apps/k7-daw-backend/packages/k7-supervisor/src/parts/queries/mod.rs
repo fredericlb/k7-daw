@@ -163,7 +163,7 @@ fn start(cx: Ctx, mut events: mpsc::UnboundedReceiver<Event>) {
     let paces = PACES.get().copied().unwrap_or_default();
     let port = cx.engine.borrow().port;
     let shared = Arc::new(Shared {
-        client: EngineClient::new(port),
+        client: EngineClient::new(port, &cx.identity.token),
         cx,
         paces,
         view: Mutex::default(),

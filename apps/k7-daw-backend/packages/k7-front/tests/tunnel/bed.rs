@@ -460,7 +460,12 @@ impl Drop for Client {
 /// The fake engine's sockets: each with the way to say something to it, and whether it ended.
 pub type Peers = Arc<Mutex<Vec<(mpsc::UnboundedSender<Message>, Arc<AtomicBool>)>>>;
 
-/// An engine: a WebSocket server that records the text it gets and can say text to its newest peer.
+/// Whether a frame is the engine's token shown first, which the real engine answers and never runs.
+fn is_pair(text: &str) -> bool {
+    text.contains(r#""type":"pair""#)
+}
+
+/// An engine: a WebSocket server that records the text it gets (a token shown is answered `paired`) and can say text to its newest peer.
 pub struct FakeEngine {
     pub port: u16,
     pub got: Arc<Mutex<Vec<String>>>,
@@ -496,6 +501,9 @@ impl FakeEngine {
                                 None => break,
                             },
                             m = stream.next() => match m {
+                                Some(Ok(Message::Text(t))) if is_pair(t.as_str()) => {
+                                    if sink.send(Message::text(r#"{"type":"paired"}"#)).await.is_err() { break }
+                                }
                                 Some(Ok(Message::Text(t))) => g.lock().unwrap().push(t.as_str().to_string()),
                                 Some(Ok(_)) => {}
                                 _ => break,
@@ -639,7 +647,7 @@ impl StuckEngine {
                                 .map(|(i, b)| if masked { b ^ mask[i % 4] } else { *b })
                                 .collect();
                             buf.drain(..at + len);
-                            if op == 1 {
+                            if op == 1 && !is_pair(&String::from_utf8_lossy(&payload)) {
                                 t.lock()
                                     .unwrap()
                                     .push(String::from_utf8_lossy(&payload).into_owned());

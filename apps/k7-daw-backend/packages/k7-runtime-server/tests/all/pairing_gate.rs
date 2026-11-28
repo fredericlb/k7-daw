@@ -20,6 +20,7 @@ fn gate() -> Gate {
         engine_token: TOKEN.into(),
         boot_id: "boot".into(),
         allowed_origins: vec!["https://studio.example.org".into()],
+        pair_loopback: false,
     };
     Gate::new(Pairing::open(temp_store("gate")), cfg)
 }
@@ -189,18 +190,77 @@ fn a_paired_phone_drives_on_a_new_socket_with_its_key_but_manages_nothing() {
 }
 
 #[test]
-fn the_engines_token_pairs_a_socket_without_a_device() {
+fn the_engines_token_pairs_from_the_machine_only() {
     let g = gate();
+    for ip in [PUBLIC, LAN] {
+        assert_eq!(
+            code(&reply(say(
+                &g,
+                PHONE,
+                ip,
+                json!({"type": "pair", "key": TOKEN})
+            ))),
+            "unpaired",
+            "{ip}"
+        );
+        assert!(!g.is_trusted(PHONE));
+    }
     assert_eq!(
         reply(say(
             &g,
-            PHONE,
-            PUBLIC,
+            MACHINE,
+            LOCAL,
             json!({"type": "pair", "key": TOKEN})
         )),
         json!({"type": "paired"})
     );
-    assert!(say(&g, PHONE, PUBLIC, json!({"type": "project"})).is_none());
+}
+
+#[test]
+fn the_doors_key_is_given_while_open_and_drawn_anew_at_a_close_or_an_unpair() {
+    let g = gate();
+    let (_, id) = pair_phone(&g, PHONE);
+    let open = |on: bool| say(&g, MACHINE, LOCAL, json!({"type": "lan-open", "open": on}));
+    assert_eq!(
+        g.lan_key(false),
+        None,
+        "no key to a peer while the LAN is closed"
+    );
+    let closed = g
+        .lan_key(true)
+        .expect("the machine holds the key whatever the switch");
+    open(true);
+    let first = g.lan_key(false).expect("a key while open");
+    assert_eq!(
+        first, closed,
+        "the key the machine read is the one peers get"
+    );
+    assert_eq!(first.len(), 64);
+    open(true);
+    assert_eq!(
+        g.lan_key(false).as_ref(),
+        Some(&first),
+        "said again, the key stays"
+    );
+    open(false);
+    assert_eq!(g.lan_key(false), None);
+    open(true);
+    let second = g.lan_key(false).unwrap();
+    assert_ne!(
+        second, first,
+        "a peer that held it before the close holds nothing"
+    );
+    say(
+        &g,
+        MACHINE,
+        LOCAL,
+        json!({"type": "unpair-device", "deviceId": id}),
+    );
+    assert_ne!(
+        g.lan_key(false).unwrap(),
+        second,
+        "an unpaired device's key is gone"
+    );
 }
 
 #[test]
@@ -325,8 +385,11 @@ fn a_paired_phone_survives_the_lan_closing() {
 fn a_page_from_another_site_is_refused_and_silenced() {
     let g = gate();
     assert!(!g.refuse_origin(1, None));
-    assert!(!g.refuse_origin(2, Some("http://127.0.0.1:5173")));
     assert!(!g.refuse_origin(3, Some("https://studio.example.org")));
+    assert!(
+        g.refuse_origin(2, Some("http://127.0.0.1:5173")),
+        "another server of this machine"
+    );
     assert!(g.refuse_origin(4, Some("https://evil.example")));
     assert!(g.is_refused(4) && !g.is_refused(1));
     assert!(g.forget_socket(4).is_empty());

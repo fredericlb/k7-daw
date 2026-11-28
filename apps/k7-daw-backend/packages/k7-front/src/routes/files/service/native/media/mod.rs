@@ -88,7 +88,6 @@ pub struct Config {
     pub env: BTreeMap<String, String>,
     pub studio_home: String,
     pub engine: Option<PathBuf>,
-    pub wasm_cache: Option<PathBuf>,
     pub clock: Clock,
     /// How long a changed count waits for its line, and the trailing flush after the last move.
     pub report_every: Duration,
@@ -104,7 +103,6 @@ impl Config {
                 env.get("STUDIO_ENGINE").map(String::as_str),
                 code_root,
             ),
-            wasm_cache: None,
             clock: Arc::new(Instant::now),
             report_every: REPORT_EVERY,
         }

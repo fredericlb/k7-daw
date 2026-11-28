@@ -52,6 +52,8 @@ android {
         val dirs = standalone["dirs"] as Map<*, *>
         buildConfigField("String", "ENGINE_ROOT_DIRS", "\"${dirs["STUDIO_FILES_ROOT"]};${dirs["STUDIO_MEDIATEK"]}\"")
         manifestPlaceholders["appLabel"] = "K7 DAW"
+        // The view signs in through a launch link only (apps/k7-daw-backend/docs/sessions.md).
+        buildConfigField("boolean", "LAUNCH_LINK", "true")
     }
 
     buildFeatures { buildConfig = true }
@@ -82,6 +84,8 @@ android {
             applicationIdSuffix = ".e2e"
             versionNameSuffix = "-e2e"
             buildConfigField("int", "STANDALONE_PORT", E2E_PORT.toString())
+            // Its suite takes the cookie from `/auth/me`, as the beds do.
+            buildConfigField("boolean", "LAUNCH_LINK", "false")
             manifestPlaceholders["appLabel"] = "K7 DAW e2e"
             matchingFallbacks += "debug"
         }

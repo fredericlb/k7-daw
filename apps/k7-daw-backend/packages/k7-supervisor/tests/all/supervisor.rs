@@ -28,6 +28,10 @@ pub fn free_port() -> u16 {
 }
 
 fn start(dir: &Scratch, args: &[&str]) -> Run {
+    start_with(dir, args, &[])
+}
+
+fn start_with(dir: &Scratch, args: &[&str], env: &[(&str, &str)]) -> Run {
     let home = dir.path().join("state");
     std::fs::create_dir_all(&home).unwrap();
     std::fs::write(
@@ -39,6 +43,8 @@ fn start(dir: &Scratch, args: &[&str]) -> Run {
         .args(args)
         .env("STUDIO_HOME", &home)
         .env("STUDIO_ENGINE", env!("CARGO_BIN_EXE_k7-fake-engine"))
+        .env("K7_TEST_OWNER_PID", std::process::id().to_string())
+        .envs(env.iter().copied())
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
@@ -86,6 +92,31 @@ impl Run {
 
     fn engine_pid(&self) -> u32 {
         pidfile::read(&self.home.join("engine.pid")).pid
+    }
+
+    /// The pid the fake engine said it runs as in the merged log, waiting for it up to `secs`.
+    fn said_pid(&self, secs: u64) -> u32 {
+        let end = Instant::now() + Duration::from_secs(secs);
+        let log = self.home.join(".studio.log");
+        loop {
+            let text = std::fs::read_to_string(&log).unwrap_or_default();
+            if let Some(pid) = text
+                .lines()
+                .filter_map(|l| {
+                    l.split_once("[engine] fake engine on :")?
+                        .1
+                        .rsplit_once(", pid ")?
+                        .1
+                        .parse()
+                        .ok()
+                })
+                .next_back()
+            {
+                return pid;
+            }
+            assert!(Instant::now() < end, "the engine never said its pid");
+            std::thread::sleep(Duration::from_millis(20));
+        }
     }
 
     fn exits_within(&mut self, secs: u64) -> bool {
@@ -174,4 +205,64 @@ fn from_a_config_file_it_writes_no_frame_and_leaves_on_sigterm() {
     assert!(run.exits_within(5));
     assert!(run.frames.try_recv().is_err(), "no frame on stdout");
     assert!(!pidfile::alive(engine));
+}
+
+/// Whether `pid` is gone within `secs`.
+fn dies_within(pid: u32, secs: u64) -> bool {
+    let end = Instant::now() + Duration::from_secs(secs);
+    while Instant::now() < end {
+        if !pidfile::alive(pid) {
+            return true;
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    false
+}
+
+#[cfg(unix)]
+#[test]
+fn a_stop_asked_while_the_engine_starts_stops_the_engine_that_start_brought() {
+    let dir = Scratch::new("stop-in-start");
+    let mut run = start_with(&dir, &[], &[("K7_TEST_START_PAUSE_MS", "1500")]);
+    // Spawned, its start not yet answered: the stop lands inside the start.
+    let engine = run.said_pid(10);
+    run.send(1, "engine.stop");
+    assert_eq!(run.until(10, result(1))["ok"], true);
+    assert!(
+        dies_within(engine, 3),
+        "the stop left the starting engine running"
+    );
+    assert!(!run.home.join("engine.pid").exists());
+    drop(run.stdin.take());
+    assert!(run.exits_within(10));
+}
+
+#[cfg(unix)]
+#[test]
+fn a_quit_while_the_engine_starts_stops_the_engine_that_start_brought() {
+    let dir = Scratch::new("quit-in-start");
+    let mut run = start_with(&dir, &[], &[("K7_TEST_START_PAUSE_MS", "1500")]);
+    let engine = run.said_pid(10);
+    drop(run.stdin.take());
+    assert!(run.exits_within(10), "the end of stdin ends the supervisor");
+    assert!(
+        dies_within(engine, 3),
+        "the quit left the starting engine behind"
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn the_crash_watch_judging_the_engine_never_holds_a_command_up() {
+    let dir = Scratch::new("watch-off-task");
+    let mut run = start_with(&dir, &[], &[("K7_TEST_RUNNING_PAUSE_MS", "3000")]);
+    run.until(20, |f| status(f) == "running");
+    // Two watch ticks fall in these 5 s, each holding its check 3 s.
+    for id in 1..=20 {
+        run.send(id, "nobody.answers");
+        run.until(1, result(id));
+        std::thread::sleep(Duration::from_millis(250));
+    }
+    drop(run.stdin.take());
+    assert!(run.exits_within(10));
 }

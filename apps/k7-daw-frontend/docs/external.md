@@ -36,7 +36,7 @@ or the one reason the row does not open. Devices sort by name, surfaces by their
 once its hello answered, so the list does not grow line by line; a device that never answers reads "Not answering".
 
 The filters run in a fixed order and a failed one disables the row instead of hiding it
-(`apps/k7-daw-wasm/chains/src/surface_rows.rs`, reached by `src/surfaces/surfaceRows.ts`): reached, trusted (the engine gave this device its token), compatible (the door's `api` and
+(`apps/k7-daw-wasm/chains/src/surface_rows.rs`, reached by `src/surfaces/surfaceRows.ts`): reached, trusted (the engine gave this device its door key), compatible (the door's `api` and
 the engine's protocol agree, else "Update k7 on <the older device>"), drawable (`deviceSurfaceDrawer` has the type, else
 "Drawn in k7's window only"). This device's own engine is never listed, and neither is the project this device has open: the
 editor is where its own screens open.

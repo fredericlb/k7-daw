@@ -1,5 +1,5 @@
-// measure.rs — the mono sum, the bucketed peak/RMS/bands and the tempo onset envelope, operation for operation ../src/envelope.ts.
-// A reader would get wrong the f32 stores: JS keeps these arrays as Float32Array, so a value is rounded to f32 when stored, and here too.
+// measure.rs — the mono sum, the bucketed peak/RMS/bands, the tempo onset envelope and its autocorrelation.
+// A reader would get wrong the f32 stores: a sidecar's bytes depend on each value rounded to f32 when stored, f64 arithmetic between.
 
 /** One bucket per 256 frames, capped so a long file coarsens while a one-shot keeps near-full detail. */
 pub const FRAMES_PER_BUCKET: usize = 256;
@@ -22,7 +22,7 @@ pub fn push_mono(mono: &mut Vec<f32>, samples: &[f32], channels: usize) {
     }
 }
 
-/// What a measure gives back: the bucket arrays and the tempo onset envelope, all as JS's Float32Arrays hold them.
+/// What a measure gives back: the bucket arrays and the tempo onset envelope.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Measured {
     pub peak: Vec<f32>,
@@ -33,7 +33,7 @@ pub struct Measured {
     pub tempo: Vec<f32>,
 }
 
-/// The envelope's pass over every sample, given the two followers' coefficients JS computed with Math.exp.
+/// The envelope's pass over every sample, given the two followers' coefficients the caller computed.
 pub struct Measure;
 
 impl Measure {
@@ -115,7 +115,7 @@ impl Measure {
     }
 }
 
-/// detectBpm's correlation at every lag in [min_lag, max_lag], on the mean-removed onset envelope, as its corr() sums it.
+/// The tempo's correlation at every lag in [min_lag, max_lag], on the mean-removed onset envelope.
 #[must_use]
 pub fn autocorr(onset: &[f32], min_lag: usize, max_lag: usize) -> Vec<f64> {
     let mut mean = 0.0f64;

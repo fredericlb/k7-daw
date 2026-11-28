@@ -96,7 +96,7 @@ function ChainPicker({
         <button
           type="button"
           onClick={() => onDownload(chosen.ref)}
-          className="self-start text-sky-400 text-xs underline hover:text-sky-300"
+          className="self-start text-primary-text text-xs underline hover:text-primary-text"
         >
           {m["settings.chains.download"]({
             file: chosen.downloads.map((d) => d.file).join(", "),

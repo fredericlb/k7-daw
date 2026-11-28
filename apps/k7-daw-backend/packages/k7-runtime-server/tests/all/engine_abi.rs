@@ -1,5 +1,5 @@
 //! engine_abi.rs — `engine::ffi`'s tables held to k7-runtime's headers: every table's fields, by name and in
-//! order, and the top table's size. A signature is not compared: CApi_test.cpp and the fake's tests call them.
+//! order, and the top table's size; the signatures and the layouts are `engine_abi_layout.rs`'s.
 
 use k7_runtime_server::engine::ffi::{K7CoreApi, K7EngineApi};
 use k7_runtime_server::engine::plugins::K7PluginsApi;

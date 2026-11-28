@@ -61,7 +61,7 @@ export function frameOriginX(
 }
 
 // How far a row may be walked past its last card: the end of the lane, and a little air after it.
-export const ROW_TAIL = 30;
+const ROW_TAIL = 30;
 
 /** A row's camera x: its first card no further right than the left edge, its last no further left than `tail` from the right — docs/camera.md. */
 export function clampRowX(

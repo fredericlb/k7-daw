@@ -1,7 +1,10 @@
 //! prefs.rs — `/api/preferences`: one JSON file per subject, written whole, refused when it would be stored
-//! short (a key the schema drops would lose the person's data).
+//! short (a key the schema drops would lose the person's data). Only a MISSING file reads as `{}`.
 
+use std::io::ErrorKind;
+use std::path::Path;
 use std::sync::Arc;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use axum::extract::{Request, State};
 use axum::response::{IntoResponse, Response};
@@ -29,17 +32,43 @@ pub fn file_for(sub: &str) -> String {
     format!("{slug}-{hex}.json")
 }
 
+/// The stored document (`None`: never saved); `Err` is the sentence for an unusable file, naming it as `what`.
+pub(crate) fn stored(dir: &Path, name: &str, what: &str) -> Result<Option<Value>, String> {
+    let path = dir.join(name);
+    let bytes = match std::fs::read(&path) {
+        Ok(b) => b,
+        Err(e) if e.kind() == ErrorKind::NotFound => return Ok(None),
+        Err(e) => return Err(format!("the {what} could not be read: {e}")),
+    };
+    match serde_json::from_slice::<Value>(&bytes) {
+        Ok(v @ Value::Object(_)) => Ok(Some(v)),
+        // A damaged file is moved aside rather than overwritten, so the next read starts fresh and nothing is lost.
+        _ => {
+            let millis = SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .map_or(0, |d| d.as_millis());
+            let aside = format!("{name}.corrupt-{millis}");
+            Err(match std::fs::rename(&path, dir.join(&aside)) {
+                Ok(()) => format!("the {what} file was damaged; it is kept as {aside}"),
+                Err(e) => format!("the {what} file is damaged and could not be moved: {e}"),
+            })
+        }
+    }
+}
+
 /// GET: the stored document, `{}` for a subject who never saved.
 pub async fn get(State(state): State<Arc<AppState>>, req: Request) -> Response {
     if !holds(req.headers(), &state.settings) {
         return error(StatusCode::UNAUTHORIZED, "unauthenticated");
     }
-    let path = state.settings.prefs_dir.join(file_for(LOCAL_SUB));
-    let stored = std::fs::read(&path)
-        .ok()
-        .and_then(|b| serde_json::from_slice::<Value>(&b).ok())
-        .unwrap_or_else(|| Value::Object(Map::new()));
-    axum::Json(stored).into_response()
+    match stored(
+        &state.settings.prefs_dir,
+        &file_for(LOCAL_SUB),
+        "preferences",
+    ) {
+        Ok(doc) => axum::Json(doc.unwrap_or_else(|| Value::Object(Map::new()))).into_response(),
+        Err(message) => error(StatusCode::INTERNAL_SERVER_ERROR, &message),
+    }
 }
 
 /// PUT: the whole document, validated against the backend's schema, then written beside and renamed.
@@ -72,6 +101,14 @@ pub async fn put(State(state): State<Arc<AppState>>, req: Request) -> Response {
             dropped.join(", ")
         );
         return error(StatusCode::BAD_REQUEST, &message);
+    }
+    // A write never lands on a file that could not be read: a damaged one has just been moved aside.
+    if let Err(message) = stored(
+        &state.settings.prefs_dir,
+        &file_for(LOCAL_SUB),
+        "preferences",
+    ) {
+        return error(StatusCode::INTERNAL_SERVER_ERROR, &message);
     }
     if write_atomic(
         &state.settings.prefs_dir,

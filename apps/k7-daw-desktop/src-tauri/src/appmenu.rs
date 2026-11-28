@@ -124,10 +124,10 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
 fn on_menu(app: &AppHandle, id: &str) {
     match id {
         ENGINE => window::show(app, Some("/settings/engine")),
-        BROWSER => open::open_path(&backend::url(app, "/")),
+        BROWSER => open::open_path(&backend::signed_url(app, "/")),
         RESTART => backend::restart(app),
         LOGS => open::open_text_file(&paths::merged_log_path()),
-        DOCS => open::open_path(&backend::url(app, "/docs")),
+        DOCS => open::open_path(&backend::signed_url(app, "/docs")),
         RELOAD => {
             if let Some(win) = app.get_webview_window(window::LABEL) {
                 let _ = win.reload();

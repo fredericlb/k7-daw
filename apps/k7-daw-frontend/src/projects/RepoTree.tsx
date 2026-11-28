@@ -4,7 +4,6 @@
 
 import { norm } from "@studio/k7-wasm/paths";
 import { Button } from "@studio/ui/button";
-import { ErrorCard } from "@studio/ui/error-card";
 import {
   ArrowLeft,
   ArrowRight,
@@ -19,6 +18,7 @@ import type { AccountWorkspace, FileNode } from "@studio/web-protocol";
 import type { ProjectApp } from "@studio/web-protocol/projects";
 import { sortNodes } from "@studio/web-protocol/tree";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { ErrorNote } from "../components/ErrorNote";
 import { WorkspaceGitBar } from "../git/GitBar";
 import { useGitTransport } from "../git/GitContext";
 import { m } from "../paraglide/messages.js";
@@ -112,7 +112,7 @@ export function RepoTree({
   files: AccountFiles | null;
   /** null until the file service has answered — that is not an empty workspace. */
   nodes: FileNode[] | null;
-  /** The read failed: its sentence, drawn in place of the tree. */
+  /** The read failed: the service's text, folded under the headline drawn in place of the tree. */
   error?: string | null;
   onRetry: () => void;
   onBack: () => void;
@@ -131,9 +131,12 @@ export function RepoTree({
       </div>
       {error ? (
         <div className="flex flex-col gap-3 p-6">
-          <ErrorCard title={m["repos.treeFailed"]({ name: workspace.name })}>
-            {error}
-          </ErrorCard>
+          <ErrorNote
+            failure={{
+              title: m["repos.treeFailed"]({ name: workspace.name }),
+              detail: error,
+            }}
+          />
           <div className="flex gap-2">
             <Button onClick={onRetry}>{m["common.retry"]()}</Button>
             <Button variant="glass" onClick={onBack}>

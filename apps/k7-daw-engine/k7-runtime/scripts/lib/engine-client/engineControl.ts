@@ -21,24 +21,15 @@ import {
 import { ENGINE_OUTBOX_MAX, ENGINE_OUTBOX_TTL_MS } from "@studio/web-protocol";
 import WebSocket from "ws";
 
-// The wire shapes shared with the browser client live in @studio/engine-protocol, so the two can't drift.
-export type { EngineState, TransportAction } from "@studio/engine-protocol";
-export type {
-  IoLevels,
-  PluginInfo,
-  PluginParamInfo,
-  PluginScanStatus,
-} from "@studio/engine-protocol/decode";
-
 // A finished take, ready to become a clip. Position in SECONDS: the engine has no tempo map, so the brain converts.
-export interface RecordedTake {
+interface RecordedTake {
   track: string;
   file: string; // absolute path of the .wav
   start: number; // seconds
   length: number; // seconds
 }
 
-export interface AudioDeviceInfo {
+interface AudioDeviceInfo {
   name: string;
   type: string; // the driver backend offering it ("ASIO", "Windows Audio", …)
   inputs: number; // input channel count
@@ -49,7 +40,7 @@ export interface AudioDeviceInfo {
 }
 
 /** One session the engine is holding — a project, not a connection; ENGINE-GLOBAL, so it is asked on the default session and never filtered. */
-export interface SessionInfo {
+interface SessionInfo {
   id: string;
   /** The loaded project's name; "" when the session holds nothing yet. */
   project: string;
@@ -61,7 +52,7 @@ export interface SessionInfo {
 }
 
 // One plugin INSTANCE in a loaded edit; the id is the PluginDoc id showNativePluginUI takes.
-export interface EditPluginInfo {
+interface EditPluginInfo {
   // Which project holds it: the reply covers every session, so the pair (session, id) is what addresses one instance.
   session?: string;
   id: string;

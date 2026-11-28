@@ -23,7 +23,7 @@ test("the iCloud keys join the app's own, named for the profile's prefix and tea
     prefix: "S5TM69LZLJ",
     team: "S5TM69LZLJ",
   });
-  assert.ok(out.includes("<key>com.apple.security.cs.allow-jit</key>"));
+  assert.ok(out.includes("<key>com.apple.security.device.audio-input</key>"));
   assert.ok(out.includes("<string>S5TM69LZLJ.rocks.k7.daw</string>"));
   assert.ok(out.includes("<key>keychain-access-groups</key>"));
   assert.ok(

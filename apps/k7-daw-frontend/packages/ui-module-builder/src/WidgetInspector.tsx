@@ -14,6 +14,7 @@ import {
   SelectValue,
 } from "@studio/ui/select";
 import { useState } from "react";
+import { useBuilderLabels } from "./labels";
 import type { Widget, WidgetType } from "./moduleUi";
 import { ParamDropField } from "./ParamDropField";
 import type { ParamDrag } from "./paramDrag";
@@ -38,6 +39,7 @@ export function WidgetInspector({
   onBind: (p: ParamDrag) => void;
   onDelete: () => void;
 }) {
+  const t = useBuilderLabels();
   const isLabel = w.type === "label";
   const isWaveform = w.type === "waveform";
   const isLcd = w.type === "lcdscreen";
@@ -64,25 +66,28 @@ export function WidgetInspector({
           variant="ghost"
           disabled={disabled}
           onClick={onDelete}
-          title="Delete widget"
+          title={t.deleteWidget}
         >
           <Trash2 className="mr-1 h-3.5 w-3.5" />
-          Delete
+          {t.delete}
         </Button>
       </div>
 
       <div className="grid grid-cols-2 gap-2">
-        <Field label="Type">
+        <Field label={t.fieldType}>
           <PickField
             value={w.type}
             disabled={!!disabled}
-            options={TYPES.map((t) => ({ value: t.type, label: t.label }))}
+            options={TYPES.map((k) => ({
+              value: k.type,
+              label: t.kinds[k.type],
+            }))}
             onChange={(v) => onPatch(retype(w, v as WidgetType))}
           />
         </Field>
 
         {isLabel ? (
-          <Field label="Text">
+          <Field label={t.fieldText}>
             <Input
               className={FIELD_CLS}
               value={w.text ?? ""}
@@ -92,14 +97,14 @@ export function WidgetInspector({
           </Field>
         ) : isLcd ? (
           // Nothing to bind: the screen is whatever widgets.js draws under this id.
-          <Field label="Drawn by">
+          <Field label={t.fieldDrawnBy}>
             <span className="block truncate rounded border border-hairline bg-row/40 px-2 py-1 font-mono text-xs">
               widgets.js → {id}
             </span>
           </Field>
         ) : isGroup ? (
           <>
-            <Field label="Color">
+            <Field label={t.fieldColor}>
               <ColorField
                 value={w.color ?? GROUP_COLOR}
                 disabled={!!disabled}
@@ -107,18 +112,18 @@ export function WidgetInspector({
               />
             </Field>
             {/* An on/off param switches the whole section: the card draws its switch and greys the group out. */}
-            <Field label="On/off param">
+            <Field label={t.fieldSwitch}>
               <ParamDropField
                 value={w.bind}
                 disabled={!!disabled}
-                clearTitle="Unbind"
+                clearTitle={t.unbind}
                 onDrop={onBind}
                 onClear={() => onPatch({ bind: undefined, invert: undefined })}
               />
             </Field>
             {/* A Mute or Bypass param is on when the section is OFF: the switch reads it backwards. */}
             {w.bind && (
-              <Field label="Param is a mute / bypass">
+              <Field label={t.fieldInvert}>
                 <label className="flex items-center gap-2 py-1">
                   <input
                     type="checkbox"
@@ -128,20 +133,18 @@ export function WidgetInspector({
                       onPatch({ invert: e.target.checked || undefined })
                     }
                   />
-                  <span className="text-xs text-fg-2">
-                    on while the param is off
-                  </span>
+                  <span className="text-xs text-fg-2">{t.invertHint}</span>
                 </label>
               </Field>
             )}
           </>
         ) : isWaveform || isLibrary ? null : (
           // Not a text field: a binding is DRAGGED, and both halves are the same drop target.
-          <Field label="Bound param">
+          <Field label={t.fieldBound}>
             <ParamDropField
               value={w.bind}
               disabled={!!disabled}
-              clearTitle="Unbind"
+              clearTitle={t.unbind}
               onDrop={onBind}
               onClear={() => onPatch({ bind: undefined })}
             />
@@ -150,35 +153,35 @@ export function WidgetInspector({
 
         {w.type === "knob" && (
           // The DRY param of a crossfade knob, its bind being the wet one — ui-chains-react's docs/widgets.md.
-          <Field label="Crossfade dry">
+          <Field label={t.fieldCrossfade}>
             <ParamDropField
               value={w.pair}
               disabled={!!disabled || !w.bind}
-              clearTitle="Stop crossfading"
+              clearTitle={t.stopCrossfade}
               onDrop={(p) => p.name !== w.bind && onPatch({ pair: p.name })}
               onClear={() => onPatch({ pair: undefined })}
             />
           </Field>
         )}
 
-        <Field label="Label">
+        <Field label={t.fieldLabel}>
           <Input
             className={FIELD_CLS}
             value={w.label ?? ""}
             disabled={!!disabled}
-            placeholder="(optional)"
+            placeholder={t.optional}
             onChange={(e) => onPatch({ label: e.target.value || undefined })}
           />
         </Field>
 
         {w.type === "filepicker" && (
           // WHICH file-valued param this picker sets — the whole configuration, so nothing can disagree.
-          <Field label="File">
+          <Field label={t.fieldFile}>
             <PickField
               value={w.bind ?? ""}
               disabled={!!disabled || !assetParams?.length}
               options={[
-                { value: "", label: "(pick a parameter)" },
+                { value: "", label: t.pickParameter },
                 ...(assetParams ?? []).map((p) => ({ value: p, label: p })),
               ]}
               onChange={(v) =>
@@ -190,12 +193,12 @@ export function WidgetInspector({
 
         {w.type === "dropdown" && !!w.library && (
           // The older spelling of a file picker, kept editable — apps/k7-daw-wasm/song/docs/filePicker.md.
-          <Field label="Files (legacy)">
+          <Field label={t.fieldFilesLegacy}>
             <PickField
               value={w.library ?? ""}
               disabled={!!disabled || !assetParams?.length}
               options={[
-                { value: "", label: "(the parameter's settings)" },
+                { value: "", label: t.parameterSettings },
                 ...(assetParams ?? []).map((p) => ({ value: p, label: p })),
               ]}
               onChange={(param) =>
@@ -210,13 +213,13 @@ export function WidgetInspector({
         )}
 
         {isWaveform && (
-          <Field label="Source">
+          <Field label={t.fieldSource}>
             <PickField
               value={w.source ?? "output"}
               disabled={!!disabled}
               options={[
-                { value: "output", label: "Output" },
-                { value: "input", label: "Input" },
+                { value: "output", label: t.output },
+                { value: "input", label: t.input },
               ]}
               onChange={(v) => onPatch({ source: v as "input" | "output" })}
             />
@@ -225,7 +228,7 @@ export function WidgetInspector({
 
         {numeric && (
           <>
-            <Field label="Min">
+            <Field label={t.fieldMin}>
               <Input
                 className={FIELD_CLS}
                 inputMode="decimal"
@@ -234,7 +237,7 @@ export function WidgetInspector({
                 onChange={(e) => onPatch({ min: num(e.target.value) })}
               />
             </Field>
-            <Field label="Max">
+            <Field label={t.fieldMax}>
               <Input
                 className={FIELD_CLS}
                 inputMode="decimal"
@@ -243,17 +246,17 @@ export function WidgetInspector({
                 onChange={(e) => onPatch({ max: num(e.target.value) })}
               />
             </Field>
-            <Field label="Step">
+            <Field label={t.fieldStep}>
               <Input
                 className={FIELD_CLS}
                 inputMode="decimal"
                 value={w.step ?? ""}
                 disabled={!!disabled}
-                placeholder="(optional)"
+                placeholder={t.optional}
                 onChange={(e) => onPatch({ step: num(e.target.value) })}
               />
             </Field>
-            <Field label="Curve">
+            <Field label={t.fieldCurve}>
               <PickField
                 value={w.curve ?? "lin"}
                 disabled={!!disabled}
@@ -276,7 +279,7 @@ export function WidgetInspector({
 // The design system's fields at the inspector's density: a row of the grid, not a form.
 const FIELD_CLS = "h-7 rounded px-2 py-1";
 
-// Radix reserves "" for "no value", so an empty option travels under this name instead.
+// Radix reserves "" for "no value", so an empty option travels under this value instead.
 const NONE = "(none)";
 
 // A design-system Select over plain options, "" allowed as one of them.
@@ -360,7 +363,7 @@ function ColorField({
         className={cn(
           FIELD_CLS,
           "font-mono",
-          !HEX.test(draft) && "border-amber-500",
+          !HEX.test(draft) && "border-warn",
         )}
         value={draft}
         disabled={disabled}

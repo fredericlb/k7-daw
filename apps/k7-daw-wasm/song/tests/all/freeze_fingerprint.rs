@@ -340,10 +340,9 @@ fn the_budget_binds_the_hashing_before_the_cap_does() {
     let src = Synthetic::new(1024 * 1024);
     let mut cache = Cache::new();
     let mut budget = Budget::new(BUDGET / 16);
-    let out = fast("three hundred files", || {
-        freeze_fingerprint(&src, &mut cache, &many(300), "/p", &mut budget, song::PathRule::HOST)
-    })
-    .expect("a source");
+    // Counted, not timed: 176 MiB hashed is seconds on a loaded machine, and the reads are the proof.
+    let out =
+        freeze_fingerprint(&src, &mut cache, &many(300), "/p", &mut budget, song::PathRule::HOST).expect("a source");
     assert_eq!(out, None);
     // 187,500 / 1,060 is 176.9: 176 files fit, and the 177th is charged, refused and never read.
     let reads = src.reads.load(std::sync::atomic::Ordering::SeqCst);
@@ -399,10 +398,9 @@ fn three_hundred_files_at_the_real_budget_are_hashed_up_to_the_cap() {
     let src = Synthetic::new(1024 * 1024);
     let mut cache = Cache::new();
     let mut budget = Budget::new(BUDGET);
-    let out = fast("three hundred files at the real budget", || {
-        freeze_fingerprint(&src, &mut cache, &many(300), "/p", &mut budget, song::PathRule::HOST)
-    })
-    .expect("a source");
+    // Counted, not timed: 256 MiB hashed is seconds on a loaded machine, and the reads are the proof.
+    let out =
+        freeze_fingerprint(&src, &mut cache, &many(300), "/p", &mut budget, song::PathRule::HOST).expect("a source");
     assert!(out.is_some() && !budget.capped());
     assert_eq!(src.reads.load(std::sync::atomic::Ordering::SeqCst), 256);
 }

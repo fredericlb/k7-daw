@@ -4,7 +4,7 @@
 use super::flights;
 #[cfg(unix)]
 use {
-    super::testkit::{engine, envelopes, scratch, settings, starts, warm_module, wav},
+    super::testkit::{engine, envelopes, scratch, settings, starts, wav},
     std::{path::Path, time::Duration},
 };
 
@@ -19,7 +19,6 @@ fn held(d: &Path) -> super::envelopes::Envelopes {
 #[cfg(unix)]
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn the_prewarm_and_a_request_without_a_threshold_decode_once() {
-    warm_module().await;
     let d = scratch("flight_one");
     let a = d.join("a.wav");
     wav(&a, 1.0, 3.0);
@@ -42,7 +41,6 @@ async fn the_prewarm_and_a_request_without_a_threshold_decode_once() {
 #[cfg(unix)]
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_request_after_a_prewarms_cancel_is_answered_not_aborted() {
-    warm_module().await;
     let d = scratch("flight_cancel");
     let a = d.join("a.wav");
     wav(&a, 1.0, 3.0);

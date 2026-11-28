@@ -5,6 +5,7 @@
 import { Trash2 } from "@studio/ui/icons";
 import { cn } from "@studio/ui/lib/utils";
 import { useState } from "react";
+import { useBuilderLabels } from "./labels";
 import { isParamDrag, type ParamDrag, readParamDrag } from "./paramDrag";
 
 export function ParamDropField({
@@ -22,6 +23,7 @@ export function ParamDropField({
 }) {
   // Whether a parameter is over the field — the ring that says the drop will land.
   const [over, setOver] = useState(false);
+  const t = useBuilderLabels();
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: a drop zone, reached by dragging a row of the Parameters pane.
     <div
@@ -61,13 +63,14 @@ export function ParamDropField({
             // …except this one, which is a control and has to stay clickable.
             className="pointer-events-auto shrink-0 rounded p-1 text-fg-2 hover:bg-row hover:text-fg-1"
             title={clearTitle}
+            aria-label={clearTitle}
           >
             <Trash2 className="h-3.5 w-3.5" />
           </button>
         </div>
       ) : (
         <div className="rounded border border-dashed border-hairline px-2 py-1 text-xs text-fg-2">
-          drag a parameter here
+          {t.dragParameter}
         </div>
       )}
     </div>

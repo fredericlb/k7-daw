@@ -42,7 +42,7 @@ export function DeskTabs({
               key={t}
               value={t}
               data-deck={t === "mixer" ? undefined : t.toLowerCase()}
-              className="h-11 text-neon capitalize data-[state=active]:text-neon data-[state=active]:[text-shadow:0_0_8px_var(--k7-neon)]"
+              className="h-11 flex-1 text-neon capitalize data-[state=active]:text-neon data-[state=active]:[text-shadow:0_0_8px_var(--k7-neon)]"
             >
               {label[t]}
             </TabsTrigger>

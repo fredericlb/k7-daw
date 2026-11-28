@@ -143,14 +143,12 @@ pub async fn peak(req: &Checked) -> Response {
     let flag = stop.clone();
     let args = json!({ "source": real, "engineBin": engine.map(|e| e.display().to_string()) });
     let work = tokio::task::spawn_blocking(move || {
-        crate::routes::files::service::native::media::direct::run_direct(
-            "media.peak",
-            &args,
-            &|| flag.load(Ordering::Relaxed),
-        )
+        crate::routes::files::service::native::media::direct::run("media.peak", &args, &|| {
+            flag.load(Ordering::Relaxed)
+        })
     });
     let done = match tokio::time::timeout(PEAK_LIMIT, work).await {
-        Ok(Ok(r)) => r,
+        Ok(Ok(r)) => Ok(r),
         _ => {
             stop.store(true, Ordering::Relaxed);
             Err("the measure took longer than a minute".to_string())

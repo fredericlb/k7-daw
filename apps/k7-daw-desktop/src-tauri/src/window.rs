@@ -123,7 +123,7 @@ pub fn on_status(app: &AppHandle, ready: bool, line: &str) {
         Step::Navigate => {
             LOADED.store(true, Ordering::SeqCst);
             let path = PENDING.lock().unwrap().take().unwrap_or_else(|| "/".into());
-            if let Ok(url) = backend::url(app, &path).parse() {
+            if let Ok(url) = backend::signed_url(app, &path).parse() {
                 let _ = win.navigate(url);
             }
         }

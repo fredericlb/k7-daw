@@ -19,7 +19,6 @@
     "@codemirror/state": "^6.4.0",
     "@codemirror/view": "^6.34.0",
     "@replit/codemirror-vim": "^6.3.0",
-    "@studio/audio-probe": "*",
     "@studio/engine-browser": "*",
     "@studio/engine-protocol": "*",
     "@studio/graph-model": "*",
@@ -42,7 +41,6 @@
     "@studio/ui-waveform": "*",
     "@studio/web-protocol": "*",
     "@tanstack/react-query": "5.103.3",
-    "@tanstack/react-virtual": "3.14.20",
     "@uiw/react-codemirror": "^4.23.0",
     "marked": "^18.0.7",
     "react": "^19.2.7",
@@ -64,7 +62,6 @@
     "typescript": "^7.0.2",
     "vite": "^8.1.4",
     "vitest": "^4.1.10",
-    "yaml": "^2.5.0",
-    "zod": "^4.4.3"
+    "yaml": "^2.5.0"
   }
 }

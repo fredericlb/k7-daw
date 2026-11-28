@@ -161,7 +161,7 @@ export function EditorToolbar({
       <span
         className={cn(
           "flex min-w-0 shrink items-center gap-1 text-xs",
-          needsAttention(autosave.status) ? "text-amber-500" : "text-fg-2",
+          needsAttention(autosave.status) ? "text-warn" : "text-fg-2",
         )}
         title={autosave.reason ?? undefined}
       >
@@ -185,8 +185,8 @@ export function DiskConflictBar({
   onTake: () => void;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-2 border-b border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-xs">
-      <TriangleAlert className="h-4 w-4 shrink-0 text-amber-500" />
+    <div className="flex flex-wrap items-center gap-2 border-b border-warn/40 bg-warn/10 px-3 py-1.5 text-xs">
+      <TriangleAlert className="h-4 w-4 shrink-0 text-warn" />
       <span className="min-w-0 flex-1">{m["disk.changed"]()}</span>
       {/* Each button says what it THROWS AWAY: both versions are someone's work. */}
       <Button size="sm" variant="secondary" onClick={onKeep}>

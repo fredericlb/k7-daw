@@ -123,19 +123,21 @@ async function fetched(api: WasmApi): Promise<Compiled> {
 function load(): void {
   if (!wasm || started) return;
   started = true;
-  if (given || nodeFs) {
+  if (nodeFs && !given) {
     try {
-      compiled = new wasm.Module(
-        given ??
-          (nodeFs as NonNullable<typeof nodeFs>).readFileSync(urlOfModule()),
-      );
+      compiled = new wasm.Module(nodeFs.readFileSync(urlOfModule()));
       abi = start(compiled);
     } catch {
       failed = true;
     }
     return;
   }
-  pending = fetched(wasm)
+  // Bytes handed over compile asynchronously: Chromium refuses a synchronous compile past 8 MB on the main thread.
+  const bytes = given;
+  const compiling = bytes
+    ? wasm.instantiate(bytes.slice().buffer as ArrayBuffer)
+    : fetched(wasm);
+  pending = compiling
     .then(({ module, instance }) => {
       compiled = module;
       abi = instance.exports as unknown as Abi;

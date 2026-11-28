@@ -58,6 +58,8 @@ struct Inner {
 
 pub struct Pairing {
     file: PathBuf,
+    /// The file is there but could not be read: never written over this session.
+    unreadable: bool,
     clock: fn() -> i64,
     inner: Mutex<Inner>,
 }
@@ -91,7 +93,7 @@ fn clip_name(name: &str) -> String {
 }
 
 impl Pairing {
-    /// The store at `file`, read now; a missing or unreadable file is no device paired.
+    /// The store at `file`, read now; a missing file is no device paired, a broken one is moved aside, an unreadable one kept.
     pub fn open(file: impl Into<PathBuf>) -> Self {
         Self::with_clock(file, now_ms)
     }
@@ -99,12 +101,23 @@ impl Pairing {
     /// The same with a clock of the caller's, for tests that move time.
     pub fn with_clock(file: impl Into<PathBuf>, clock: fn() -> i64) -> Self {
         let file = file.into();
-        let devices = std::fs::read_to_string(&file)
-            .ok()
-            .and_then(|t| parse_store(&t))
-            .unwrap_or_default();
+        let (devices, unreadable) = match std::fs::read_to_string(&file) {
+            Ok(t) => match parse_store(&t) {
+                Some(d) => (d, false),
+                None => (Vec::new(), !set_aside(&file)),
+            },
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => (Vec::new(), false),
+            Err(e) => {
+                say!(
+                    "[pairing] cannot read {}: {e} — no device paired this session, the file kept",
+                    file.display()
+                );
+                (Vec::new(), true)
+            }
+        };
         Pairing {
             file,
+            unreadable,
             clock,
             inner: Mutex::new(Inner {
                 devices,
@@ -239,14 +252,29 @@ impl Pairing {
 
     /// The devices to disk, aside and renamed so a crash mid-write cannot unpair every device.
     fn save(&self, g: &Inner) {
-        let text = store_text(&g.devices);
-        let mut tmp = self.file.clone().into_os_string();
-        tmp.push(".tmp");
-        let tmp = PathBuf::from(tmp);
-        if write_private(&tmp, text.as_bytes()).is_err() {
+        if self.unreadable {
+            say!(
+                "[pairing] not saving over {}, which could not be read",
+                self.file.display()
+            );
             return;
         }
-        if let Err(e) = std::fs::rename(&tmp, &self.file) {
+        let text = store_text(&g.devices);
+        let mut nonce = [0u8; 4];
+        let _ = getrandom::fill(&mut nonce);
+        let mut tmp = self.file.clone().into_os_string();
+        tmp.push(format!(
+            ".{}.{:08x}.tmp",
+            std::process::id(),
+            u32::from_le_bytes(nonce)
+        ));
+        let tmp = PathBuf::from(tmp);
+        let saved = write_private(&tmp, text.as_bytes())
+            .and_then(|()| std::fs::rename(&tmp, &self.file))
+            .inspect_err(|_| {
+                let _ = std::fs::remove_file(&tmp);
+            });
+        if let Err(e) = saved {
             say!("[pairing] cannot save {}: {e}", self.file.display());
         }
     }
@@ -261,13 +289,39 @@ fn prune(g: &mut Inner, now: i64) {
 fn write_private(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     use std::io::Write;
     let mut opts = std::fs::OpenOptions::new();
-    opts.write(true).create(true).truncate(true);
+    opts.write(true).create_new(true);
     #[cfg(unix)]
     std::os::unix::fs::OpenOptionsExt::mode(&mut opts, 0o600);
     let mut f = opts.open(path)?;
     #[cfg(unix)]
     std::fs::set_permissions(path, std::os::unix::fs::PermissionsExt::from_mode(0o600))?;
-    f.write_all(bytes)
+    f.write_all(bytes)?;
+    f.sync_all()
+}
+
+/// A store that is not the store's format, kept as `<file>.corrupt-<seconds>`; false when it could not be moved.
+fn set_aside(file: &Path) -> bool {
+    let stamp = now_ms() / 1000;
+    let mut aside = file.as_os_str().to_owned();
+    aside.push(format!(".corrupt-{stamp}"));
+    let aside = PathBuf::from(aside);
+    match std::fs::rename(file, &aside) {
+        Ok(()) => {
+            say!(
+                "[pairing] {} is not a pairing store: no device paired, the file kept as {}",
+                file.display(),
+                aside.display()
+            );
+            true
+        }
+        Err(e) => {
+            say!(
+                "[pairing] {} is not a pairing store and cannot be moved aside ({e}): kept",
+                file.display()
+            );
+            false
+        }
+    }
 }
 
 /// The store's devices from its text; None when it is not the store's format.

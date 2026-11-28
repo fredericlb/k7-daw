@@ -151,15 +151,14 @@ pub async fn extract(req: &Checked) -> Response {
         let args = json!({ "source": real, "dest": dest, "engineBin": engine.map(|e| e.display().to_string()) });
         let flag = cancel.clone();
         let work = tokio::task::spawn_blocking(move || {
-            crate::routes::files::service::native::media::direct::run_direct(
+            crate::routes::files::service::native::media::direct::run(
                 "media.extract",
                 &args,
                 &|| flag.load(Ordering::Relaxed),
             )
         });
         match work.await {
-            Ok(Ok(v)) => extracted(&run.id, &dir, &v),
-            Ok(Err(e)) => fail(&run.id, &e, None),
+            Ok(v) => extracted(&run.id, &dir, &v),
             Err(_) => fail(&run.id, "the extract failed", None),
         }
         drop(run);

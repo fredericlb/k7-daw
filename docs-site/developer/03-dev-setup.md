@@ -84,7 +84,7 @@ its top-level folder (`apps` or `engine`). The resource is named after the packa
 | Server | Port | Notes |
 |---|---|---|
 | k7 backend | `8789` (`PORT`) | Also the production port. |
-| k7 frontend | `5223`, or `$STUDIO_WEB_PORT` | `strictPort`: a clash is a hard failure. Proxies `/api` and `/auth` to the backend, and upgrades WebSockets on `/api/engine` and `/api/sync`. The backend URL can be moved with `$STUDIO_BACKEND_URL`. |
+| k7 frontend | `5223`, or `$STUDIO_WEB_PORT` | `strictPort`: a clash is a hard failure. Proxies `/api` and `/auth` to the backend, and upgrades WebSockets on `/api/engine`, `/api/cameras` and `/api/lan`. The backend URL can be moved with `$STUDIO_BACKEND_URL`. |
 
 The frontend dev server answers the loopback page (`http://127.0.0.1:5223`) and points HMR at its own port. `$STUDIO_WEB_PORT` moves that port.
 `STUDIO_POLL=1` switches the file watcher to polling for trees where native file events do not arrive.

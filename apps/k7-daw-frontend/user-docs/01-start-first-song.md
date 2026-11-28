@@ -9,19 +9,19 @@ The projects page lists your **workspaces** — folders that each hold several p
 **Examples** workspace holds demo songs, marked **demo — resets**. Click one to open it.
 
 A demo is put back as it shipped each time k7 restarts. To keep what you change, use **Copy to my
-workspace** in the yellow line under the header: it copies the demo into one of your own workspaces
-and opens the copy.
+workspace** in the yellow line at the top of the project: it copies the demo into one of your own
+workspaces and opens the copy.
 
 ## 2. Press play
 
-The **Play** button sits in the middle of the header, with **Stop**, the clock, **Loop** and
-**Record** beside it. **Space** does the same as Play.
+The **Play** button is in the bar floating at the foot of the project, with **Stop**, **Loop**,
+**Record**, the clock and the song's overview beside it. **Space** does the same as Play.
 
 The sound comes from the **audio engine** that runs on this device, through its speakers or audio
-interface; k7 starts it for you. The header shows no engine light: when the engine is not ready, a
-toast says what the project is waiting for, and a lost link comes with **Retry**. To see the engine,
-its instruments and its audio interface, open **Settings** (the last tab of the bar floating at the
-foot of every home page), then **Devices**, then **Engine**.
+interface; k7 starts it for you. There is no engine light: when the engine is not ready, a toast says
+what the project is waiting for, and a lost link comes with **Retry**. To see the engine, its
+instruments and its audio interface, open **Settings** on the projects page, then **Devices**, then
+**Engine**.
 
 The project opens and stays editable either way; the bar along the bottom says what it is still
 waiting for.
@@ -55,7 +55,8 @@ on. A vertical phone video turns a new video project vertical to match.
   tracks, **Shift + scroll** sideways.
 - **Undo** with **Ctrl/Cmd + Z**; the message says what was undone.
 
-The tempo and time signature are at the bottom right — click either to change it.
+The metronome in the bar shows the tempo: click it to change the tempo or the time signature, or to
+turn the click on.
 
 ## 5. Record
 
@@ -64,8 +65,9 @@ so it can take what comes in; a track needs an input to record. Press **Play** a
 
 ## 6. Keep it, share it
 
-k7 **saves by itself** — the word *saved* next to a file means it is on disk. To take the result
-somewhere else, open **Export**: pick what to export, then **Choose a folder…** and the system's folder
+k7 **saves by itself** — the word *saved* next to a file means it is on disk. The other panels are in
+the toolbar on the right edge: the chevron at the bottom right opens it. To take the result somewhere
+else, open **Export** there: pick what to export, then **Choose a folder…** and the system's folder
 picker opens; the file is saved where you say, and the panel then names the folder, with **Show in folder**
 on a computer and **Share…** on a phone. What you can pick is an MP3 or WAV of the song, or, in a video
 project, an MP4 (or WebM where the browser cannot make MP4) at 720p or 1080p. **Export tracks (zip)** gives each

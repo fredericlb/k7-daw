@@ -73,11 +73,6 @@ fn host_env(app: &AppHandle, table: &Table) -> Result<Env, String> {
     let mut set = |k: &str, v: String| env.insert(k.to_string(), v);
     set("K7_ENGINE_CORE", "front".into());
     set("K7_LOCAL_ENGINE", "front".into());
-    // The compiled modules in the app's own data folder (docs/app.md).
-    set(
-        "K7_FRONT_CACHE",
-        root.join("front-cache").display().to_string(),
-    );
     // The file hub too: every account's file service is the front's own (docs/app.md).
     set("K7_FILES", "front".into());
     set("STUDIO_PORTS", format!("k7={}", table.port));
@@ -107,7 +102,15 @@ fn host_env(app: &AppHandle, table: &Table) -> Result<Env, String> {
             set("K7_DEV_FRONTEND", vite);
         }
     }
+    // The session comes from a link this process signs, never from a bare `/auth/me` (docs/app.md).
+    set("K7_LAUNCH_SECRET", launch_secret().to_string());
     Ok(env)
+}
+
+/// This launch's secret, the same across the front's restarts so a link signed before one still opens.
+fn launch_secret() -> &'static str {
+    static SECRET: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    SECRET.get_or_init(k7_front::launch::fresh_secret)
 }
 
 type Env = std::collections::BTreeMap<String, String>;
@@ -286,8 +289,8 @@ pub fn stop(app: &AppHandle) {
     k7_front::embedded::stop();
 }
 
-/// The address the menu opens: the front's root, or one of its pages.
-pub fn url(app: &AppHandle, path: &str) -> String {
+/// The address the window and the menu open: `path` behind a launch link of one use, which signs the window or the browser in on the way.
+pub fn signed_url(app: &AppHandle, path: &str) -> String {
     let port = app.state::<SharedState>().lock().unwrap().port;
-    format!("http://127.0.0.1:{port}{path}")
+    k7_front::launch::link(launch_secret(), &format!("http://127.0.0.1:{port}"), path)
 }

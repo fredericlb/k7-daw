@@ -1,7 +1,8 @@
 //! whoami.rs — `whoami` and `hello`: the identity probe, answered to the asking socket on its own task and never
 //! through the message thread, since the reads are atomics a wedged message thread cannot hold up.
 //! What a reader gets wrong: a `hello` with `role: "driver"` also starts counting the socket as a driver, once
-//! per socket, because the keepalive re-sends whoami.
+//! per socket, because the keepalive re-sends whoami. The engine's token goes to the machine's own sockets only;
+//! a LAN peer is given the door's key instead, while the LAN is open (`docs/pairing.md`).
 
 use super::ctx::Request;
 use super::handlers::HandlerTable;
@@ -34,6 +35,16 @@ fn safe_mode(r: &Request) -> Value {
     out
 }
 
+/// The token for the machine's own sockets alone, and the door's key for any trusted peer while the LAN is open.
+fn secrets(reply: &mut Value, local: bool, token: &str, lan_key: Option<String>) {
+    if local {
+        reply["token"] = token.into();
+    }
+    if let Some(key) = lan_key {
+        reply["lanKey"] = key.into();
+    }
+}
+
 fn answer(r: &Request) -> Result<(), Malformed> {
     let (frames, rate) = r
         .ctx
@@ -43,7 +54,6 @@ fn answer(r: &Request) -> Result<(), Malformed> {
     let mut reply = json!({
         "type": "whoami",
         "id": r.ctx.identity.id,
-        "token": r.ctx.identity.token,
         "boot": r.ctx.identity.boot_id,
         "protocol": ENGINE_PROTOCOL,
         "build": build(),
@@ -53,6 +63,13 @@ fn answer(r: &Request) -> Result<(), Malformed> {
         // How long the message thread has been silent: the supervisor restarts an engine wedged there.
         "messageThreadMs": r.ctx.engine.message_thread_age_ms().unwrap_or(0.0),
     });
+    let local = r.ctx.gate.is_local(r.client.id);
+    secrets(
+        &mut reply,
+        local,
+        &r.ctx.identity.token,
+        r.ctx.gate.lan_key(local),
+    );
     if r.ctx.safe_mode_crashes > 0 {
         reply["safeMode"] = safe_mode(r);
     }
@@ -81,4 +98,22 @@ fn answer(r: &Request) -> Result<(), Malformed> {
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_engines_token_goes_to_the_machines_own_sockets_alone() {
+        for local in [true, false] {
+            let mut reply = json!({});
+            secrets(&mut reply, local, "t0k", Some("door".into()));
+            assert_eq!(reply.get("token").is_some(), local);
+            assert_eq!(reply["lanKey"], "door");
+        }
+        let mut closed = json!({});
+        secrets(&mut closed, false, "t0k", None);
+        assert_eq!(closed, json!({}));
+    }
 }

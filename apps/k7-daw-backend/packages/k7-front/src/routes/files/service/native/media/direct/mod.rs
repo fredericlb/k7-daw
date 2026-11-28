@@ -1,45 +1,15 @@
 //! direct.rs — the media work of the host verbs, run on the caller's own thread: decodes, sidecar checks,
-//! transcodes, a sound extracted from a video and a true peak, on the waveform module in Wasmtime (`k7-mediatek`).
+//! transcodes, a sound extracted from a video and a true peak, on the media core (`k7-mediatek`).
 //! What a reader gets wrong: the limits and the queues are the caller's; this runs one — docs/mediatek.md.
 
 use std::io::{Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 
 use k7_mediatek::analyse::{AnalyseError, analyse_file_with, decode_frames};
 use k7_mediatek::sidecar::{self, Envelope};
 use k7_mediatek::transcode::{Loudness, Piece, Target, transcode_to};
-use k7_mediatek::waveform::{Shared, Waveform};
 use serde_json::{Map, Value, json};
-
-/// The folder the compiled waveform module is kept in, `K7_FRONT_CACHE` (set once at start).
-static CACHE: OnceLock<std::path::PathBuf> = OnceLock::new();
-
-/// Name the folder the process keeps its compiled waveform module in; the first call wins.
-pub fn keep_module_in(dir: std::path::PathBuf) {
-    let _ = CACHE.set(dir);
-}
-
-/// The waveform module of this process, compiled once into the front's cache folder where one is named.
-pub fn module(cache: Option<&Path>) -> Result<Arc<Waveform>, String> {
-    static SHARED: OnceLock<Arc<Shared>> = OnceLock::new();
-    SHARED
-        .get_or_init(|| {
-            Shared::new(
-                cache
-                    .or(CACHE.get().map(|p| p.as_path()))
-                    .map(Path::to_path_buf)
-                    .or_else(test_cache),
-            )
-        })
-        .get()
-}
-
-/// The compiled module the tests of every process share, keyed by the module's hash; production names its own folder.
-fn test_cache() -> Option<PathBuf> {
-    cfg!(test).then(|| std::env::temp_dir().join("k7-stream-cache"))
-}
 
 /// A failure the TypeScript rethrows as its own class (`WasmOpenError`, the deadlines), by `name`.
 pub(crate) fn fail(name: &str, message: impl Into<String>) -> Value {
@@ -118,7 +88,6 @@ fn float_wav_header(channels: u32, rate: u32, data: u32) -> [u8; 44] {
 
 /// `extractWith`: one decoder's attempt into `{dest}.part`, renamed over `dest` once finished; its facts.
 fn extract_with(
-    wf: &Waveform,
     source: &Path,
     dest: &Path,
     engine: Option<&Path>,
@@ -147,7 +116,7 @@ fn extract_with(
                 Instant::now() + k7_mediatek::analyse::ANALYSE_DEADLINE,
                 &mut on,
             )?,
-            None => decode_frames(wf, source, stop, &mut on)?,
+            None => decode_frames(source, stop, &mut on)?,
         };
         let data = (facts.frames * facts.channels * 4.0) as u32;
         file.seek(SeekFrom::Start(0)).map_err(failed)?;
@@ -176,14 +145,8 @@ fn extract_with(
 }
 
 /// `extractSound`: the module then ffmpeg, the engine only for a file neither opened; null for a silent film.
-fn extract(
-    wf: &Waveform,
-    source: &Path,
-    dest: &Path,
-    engine: Option<&Path>,
-    stop: &dyn Fn() -> bool,
-) -> Value {
-    let first = match extract_with(wf, source, dest, None, stop) {
+fn extract(source: &Path, dest: &Path, engine: Option<&Path>, stop: &dyn Fn() -> bool) -> Value {
+    let first = match extract_with(source, dest, None, stop) {
         Ok(v) => return json!({ "facts": v }),
         Err(e) => e,
     };
@@ -191,8 +154,7 @@ fn extract(
         return json!({ "facts": null });
     }
     match (&first, engine) {
-        (AnalyseError::Open(_), Some(bin)) => match extract_with(wf, source, dest, Some(bin), stop)
-        {
+        (AnalyseError::Open(_), Some(bin)) => match extract_with(source, dest, Some(bin), stop) {
             Ok(v) => json!({ "facts": v }),
             Err(e) => fail("Error", e.message()),
         },
@@ -202,7 +164,7 @@ fn extract(
 }
 
 /// `measureFilePeak`: the largest magnitude on any channel, one block in memory, through the engine where one is named.
-fn peak(wf: &Waveform, source: &Path, engine: Option<&Path>, stop: &dyn Fn() -> bool) -> Value {
+fn peak(source: &Path, engine: Option<&Path>, stop: &dyn Fn() -> bool) -> Value {
     let mut peak = 0f32;
     let mut on = |samples: &[f32], _channels: i32| -> Result<(), AnalyseError> {
         if stop() {
@@ -221,7 +183,7 @@ fn peak(wf: &Waveform, source: &Path, engine: Option<&Path>, stop: &dyn Fn() -> 
             Instant::now() + k7_mediatek::analyse::ANALYSE_DEADLINE,
             &mut on,
         ),
-        None => decode_frames(wf, source, stop, &mut on),
+        None => decode_frames(source, stop, &mut on),
     };
     match facts {
         Ok(f) => {
@@ -252,7 +214,7 @@ fn target_of(t: &Value) -> Option<Target> {
 }
 
 /// `transcodeOffThread`'s work: the answer, a `TranscodeDeadlineError` past the caller's deadline, or the module's refusal.
-fn transcode(wf: &Waveform, args: &Value, stop: &dyn Fn() -> bool) -> Value {
+fn transcode(args: &Value, stop: &dyn Fn() -> bool) -> Value {
     let pieces: Vec<Piece> = args
         .get("pieces")
         .and_then(Value::as_array)
@@ -292,7 +254,6 @@ fn transcode(wf: &Waveform, args: &Value, stop: &dyn Fn() -> bool) -> Value {
         stop().then(|| "the transcode was aborted".to_string())
     };
     match transcode_to(
-        wf,
         &pieces,
         &dest,
         &target,
@@ -312,27 +273,21 @@ fn k7_js_round(x: f64) -> i64 {
     (x + 0.5).floor() as i64
 }
 
-/// One `media.*` ask's work, on a blocking thread.
-pub(crate) fn run(
-    kind: &str,
-    args: &Value,
-    cache: Option<&Path>,
-    stop: &dyn Fn() -> bool,
-) -> Result<Value, String> {
+/// One `media.*` ask's work, run on the caller's own blocking thread.
+pub(crate) fn run(kind: &str, args: &Value, stop: &dyn Fn() -> bool) -> Value {
     let source = PathBuf::from(text(args, "source"));
     if kind == "media.check" {
-        return Ok(check(&source, num(args, "sensitivity")));
+        return check(&source, num(args, "sensitivity"));
     }
-    let wf = module(cache)?;
     let engine = args
         .get("engineBin")
         .and_then(Value::as_str)
         .filter(|b| !b.is_empty())
         .map(PathBuf::from);
-    Ok(match kind {
+    match kind {
         "media.analyse" => {
             let sensitivity = num(args, "sensitivity").unwrap_or(sidecar::DEFAULT_SENSITIVITY);
-            match analyse_file_with(&wf, &source, sensitivity, engine.as_deref(), stop) {
+            match analyse_file_with(&source, sensitivity, engine.as_deref(), stop) {
                 Ok(env) => envelope_json(&env),
                 Err(AnalyseError::Open(m)) => fail("WasmOpenError", m),
                 Err(AnalyseError::Failed(m)) if m.contains("took longer than") => {
@@ -342,20 +297,14 @@ pub(crate) fn run(
             }
         }
         "media.extract" => extract(
-            &wf,
             &source,
             Path::new(&text(args, "dest")),
             engine.as_deref(),
             stop,
         ),
-        "media.peak" => peak(&wf, &source, engine.as_deref(), stop),
-        _ => transcode(&wf, args, stop),
-    })
-}
-
-/// A `media.*` ask run on the caller's own thread: the host routes' peak and extract (3f).
-pub fn run_direct(kind: &str, args: &Value, stop: &dyn Fn() -> bool) -> Result<Value, String> {
-    run(kind, args, None, stop)
+        "media.peak" => peak(&source, engine.as_deref(), stop),
+        _ => transcode(args, stop),
+    }
 }
 
 #[cfg(test)]

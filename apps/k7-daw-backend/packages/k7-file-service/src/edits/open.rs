@@ -32,6 +32,8 @@ pub fn repair_open(
     rel: &str,
     new_id: NewId,
 ) -> Repaired {
+    // A landing a crash cut short is undone before anything reads the project.
+    crate::changes::intent::recover_under(project);
     // A library project the account cannot write, or a published version, is left as it is.
     if let Err(e) = assert_library_writable(&Space::open(home, root), project, "repair") {
         return Repaired {

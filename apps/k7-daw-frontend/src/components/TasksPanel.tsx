@@ -116,7 +116,7 @@ export function TasksPanel({
           </Button>
         </div>
         <label
-          className={`flex items-center gap-1.5 text-xs ${project ? "" : "opacity-50"}`}
+          className={`flex items-center gap-1.5 text-xs pointer-coarse:min-h-11 ${project ? "" : "opacity-50"}`}
           title={project ? m["tasks.attachHint"]() : m["tasks.attachNone"]()}
         >
           <Checkbox
@@ -143,7 +143,7 @@ export function TasksPanel({
               key={`${t.line}:${t.text}`}
               className="group flex items-start gap-2 rounded px-2 py-1.5 hover:bg-row/50"
             >
-              {/* A 44px hit area round the 20px box. */}
+              {/* A 44px cell round the 20px box, which takes a finger on all of it (the kit's checkbox). */}
               <span className="-m-2 flex size-11 shrink-0 items-center justify-center">
                 <Checkbox
                   checked={t.done}

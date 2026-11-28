@@ -33,13 +33,13 @@ answers is refused with a sentence (`declines.md`), and nothing falls back to an
 
 ## The media
 
-The media the file service reaches is `src/media/`: the waveform module runs in Wasmtime (`k7-mediatek`), and programs are started by the front.
+The media the file service reaches is `src/media/`: decodes and encodes are `k7-mediatek`'s, and programs are started by the front.
 
 | choice | why |
 |---|---|
 | the queues are bounded: two analyses, two transcodes and 64 waiting, a phone's decodes one at a time | the bounds are node's; the front's threads are tokio's blocking pool |
 | a decode is stopped between blocks when its signal aborts; a transcode past its deadline fails with a deadline error | there is no worker to terminate; a block is a few milliseconds |
-| an analysis decodes through the engine's `--decode` when an engine is named, else the module, then ffmpeg for what it cannot open (`k7-mediatek/src/decode.rs`) | the engine's mp3 is longer by its encoder delay (`apps/k7-daw-frontend/packages/audio-analysis/docs/analysis.md`) |
+| an analysis decodes through the engine's `--decode` when an engine is named, else the `waveform` crate's decoder, then ffmpeg for what it cannot open (`k7-mediatek/src/decode.rs`) | the engine's mp3 is longer by its encoder delay (`apps/k7-daw-backend/packages/waveform/docs/analysis.md`) |
 | the front spawns ffmpeg, ffprobe, `whisper` and `whisper-cli` only, as the account's `PATH` finds them (a path is taken only when it is that very file; the engine also from the checkout's `apps/k7-daw-engine/k7-runtime/build`), or what `FFMPEG_BIN`/`FFPROBE_BIN` name, with the account's environment and nothing else, the front's own cleared | any other program is refused as a spawn error |
 | an envelope missing its sidecar is decoded through the front's gate at the default threshold, another threshold ungated | the front's sweeps and this route then share one decode per file |
 | a route's `sendFile` answers the file's path; the front streams it with Range and runs the route's callback once the body ended or the client hung up (`service/sent.rs`) | minutes of audio never sit in memory; the temp folder is removed after the bytes went |
@@ -58,6 +58,7 @@ The media the file service reaches is `src/media/`: the waveform module runs in 
 | the page fetches from a one-off loopback server under a random path, which serves the page, `job.json`, the mixdown and only the media the scene names, each resolved by the workspace before | the page needs no account; nothing else of the machine is reachable through it |
 | the render page is built beforehand by `k7-picture/page.mjs`: by the image's build into `K7_RENDER_PAGE`, by hand in a checkout (`apps/k7-daw-backend/packages/k7-picture/page/`, ignored); without it the verb says how to build it | the plan's "no esbuild at run time"; a committed copy would drift with every change to the compositor |
 | the render page carries the WebAssembly module in its bundle (esbuild's `binary` loader, `provideWasmBytes` from `@studio/k7-wasm/boot`) and awaits `wasmReady()` before it renders | the bundle is an `iife` with no `import.meta.url`, so the module's usual `new URL(…, import.meta.url)` fetch has no address, and the one-off server would need a second route; the rules the page calls (`valueAt` and the others) are Rust's and have no TypeScript twin to fall back on |
+| those bytes are compiled asynchronously (`WebAssembly.instantiate`), never with `new WebAssembly.Module` | Chromium refuses a synchronous compile of more than 8 MB on a page's main thread, and the module is past that |
 | chromium is found as node finds it: `STUDIO_CHROMIUM`, then the usual paths | the image names it; a device keeps the browser's own export |
 | chromium is started by `k7-picture`, not by `chromiumoxide`, with the account's environment alone, then reached over its DevTools socket | the front holds the install's token and the hub's keys; `chromiumoxide`'s launch adds to what chromium inherits and cannot clear it |
 | the page posts the film back as base64 text in 3 MiB chunks (`result?type=…&last=1`), and the server appends each to a part file | the request gate pauses every request and chromium puts the body in the DevTools event: a binary body carries lone surrogates that no JSON parser accepts, so the event is lost and the render hangs, depending on the film's bytes |

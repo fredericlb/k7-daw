@@ -20,7 +20,7 @@ pub fn temp_store(tag: &str) -> PathBuf {
     dir.join(format!("{tag}.json"))
 }
 
-fn fixture(name: &str) -> String {
+pub fn fixture(name: &str) -> String {
     super::repo_file(&format!(
         "apps/k7-daw-backend/packages/k7-runtime-server/fixtures/{name}"
     ))
@@ -78,43 +78,46 @@ fn private_is_the_lan_and_nothing_else() {
 
 #[test]
 fn only_the_studio_origins_open_a_socket() {
-    let none: Vec<String> = Vec::new();
+    let fronts =
+        parse_origins("http://127.0.0.1:18789,https://studio.example.org/,http://studio.lan:8080");
+    assert_eq!(fronts.len(), 3);
     for ok in [
         "http://127.0.0.1:18789",
-        "http://localhost:5173",
-        "http://[::1]:8080",
-        "https://localhost",
-        "https://app.k7.rocks",
-        "https://app.priv.k7.rocks",
-        "https://docs.k7.rocks",
-        "HTTPS://APP.K7.ROCKS/",
+        "http://localhost:18789",
+        "http://[::1]:18789/",
+        "https://studio.example.org",
+        "http://studio.lan:8080",
         "ws://127.0.0.1:8765",
         "wss://192.168.1.5:8765",
     ] {
-        assert!(origin_allowed(ok, &none), "{ok}");
+        assert!(origin_allowed(ok, &fronts), "{ok}");
     }
     for bad in [
+        "http://localhost:5173",
+        "http://127.0.0.1:18790",
+        "https://127.0.0.1:18789",
+        "https://localhost",
+        "http://localhost",
+        "https://k7.rocks",
+        "https://app.k7.rocks",
+        "https://docs.k7.rocks",
         "https://evil.example",
-        "https://k7.rocks.evil.example",
-        "https://evilk7.rocks",
-        "http://app.k7.rocks",
-        "https://app.k7.rocks:8443",
-        "https://user@k7.rocks",
-        "https://st0.app",
+        "http://studio.lan:8081",
         "null",
         "",
         "file://",
-        "http://127.0.0.1.evil.example",
+        "http://127.0.0.1.evil.example:18789",
         "http://localhost:abc",
         "http://[::1]x",
     ] {
-        assert!(!origin_allowed(bad, &none), "{bad}");
+        assert!(!origin_allowed(bad, &fronts), "{bad}");
     }
-    let extra = parse_origins(" https://studio.example.org/ ,http://studio.lan:8080,, ");
-    assert_eq!(extra.len(), 2);
-    assert!(origin_allowed("https://studio.example.org", &extra));
-    assert!(origin_allowed("http://studio.lan:8080", &extra));
-    assert!(!origin_allowed("http://studio.lan:8081", &extra));
+    let none: Vec<String> = Vec::new();
+    assert!(
+        !origin_allowed("http://127.0.0.1:18789", &none),
+        "a loopback page is a listed front's, or nothing"
+    );
+    assert!(origin_allowed("ws://127.0.0.1:1", &none));
 }
 
 #[test]
@@ -320,4 +323,43 @@ fn a_request_expires_after_two_minutes_and_last_seen_is_saved_hourly() {
     p.verify(&a.key, None).unwrap();
     assert_ne!(std::fs::read_to_string(&file).unwrap(), saved);
     assert_eq!(Pairing::open(&file).devices()[0].last_seen_ms, clock());
+}
+
+#[test]
+fn a_store_that_is_not_the_stores_format_is_kept_aside_and_never_saved_over() {
+    let file = temp_store("broken");
+    std::fs::write(&file, "{\"devices\": [").unwrap();
+    let p = Pairing::open(&file);
+    assert!(p.devices().is_empty());
+    let r = p.request("phone", "192.168.1.9", Some(PHONE)).unwrap();
+    assert!(p.approve(&r.id).is_some());
+    let aside: Vec<_> = std::fs::read_dir(file.parent().unwrap())
+        .unwrap()
+        .flatten()
+        .filter(|e| {
+            e.file_name()
+                .to_string_lossy()
+                .starts_with("broken.json.corrupt-")
+        })
+        .collect();
+    assert_eq!(aside.len(), 1, "the broken store is kept aside");
+    assert_eq!(
+        std::fs::read_to_string(aside[0].path()).unwrap(),
+        "{\"devices\": ["
+    );
+    assert_eq!(Pairing::open(&file).devices().len(), 1);
+}
+
+#[cfg(unix)]
+#[test]
+fn a_store_that_cannot_be_read_is_never_saved_over() {
+    use std::os::unix::fs::PermissionsExt;
+    let file = temp_store("unreadable");
+    std::fs::write(&file, "{\"devices\": []}").unwrap();
+    std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o200)).unwrap();
+    let p = Pairing::open(&file);
+    let r = p.request("phone", "192.168.1.9", Some(PHONE)).unwrap();
+    assert!(p.approve(&r.id).is_some());
+    std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o600)).unwrap();
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), "{\"devices\": []}");
 }

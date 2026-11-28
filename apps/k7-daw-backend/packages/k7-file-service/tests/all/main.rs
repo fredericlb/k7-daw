@@ -11,6 +11,7 @@ mod chains_live;
 mod chains_run;
 mod changes;
 mod changes_commit;
+mod changes_crash;
 mod changes_links;
 mod confine_roots;
 mod edits_bench;

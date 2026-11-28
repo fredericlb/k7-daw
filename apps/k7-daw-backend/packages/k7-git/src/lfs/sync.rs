@@ -24,7 +24,7 @@ pub trait Landing {
     fn remove(&self, rel: &str) -> std::io::Result<()>;
 }
 
-/// Writes beside the target under an atomic-write temp name and renames over it.
+/// Writes beside the target under an atomic-write temp name, synced, and renames over it.
 pub struct Direct(pub PathBuf);
 
 impl Landing for Direct {
@@ -39,18 +39,7 @@ impl Landing for Direct {
         let to = self.0.join(rel);
         let dir = to.parent().unwrap_or(&self.0);
         std::fs::create_dir_all(dir)?;
-        let name = to.file_name().and_then(|n| n.to_str()).unwrap_or("file");
-        let mut nonce = [0u8; 4];
-        let _ = getrandom::fill(&mut nonce);
-        let temp = dir.join(format!(
-            ".{name}.{}.{:08x}.tmp",
-            std::process::id(),
-            u32::from_le_bytes(nonce)
-        ));
-        std::fs::copy(from, &temp)?;
-        std::fs::rename(&temp, &to).inspect_err(|_| {
-            let _ = std::fs::remove_file(&temp);
-        })
+        k7_sync::fsx::copy_atomic(from, &to)
     }
 }
 

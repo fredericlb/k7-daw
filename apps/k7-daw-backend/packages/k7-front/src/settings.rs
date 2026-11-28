@@ -7,6 +7,8 @@ use std::path::PathBuf;
 pub struct Settings {
     /// This install's token, the cookie a page presents (`docs/sessions.md`): `K7_SESSION_TOKEN`, else the auth folder's file, read at `build`.
     pub session_token: String,
+    /// `K7_LAUNCH_SECRET`, drawn by a device's host per launch: set, the cookie comes from a signed launch link alone.
+    pub launch_secret: String,
     /// A device's backend: one local user, and nobody but this machine answered.
     pub local_user: bool,
     pub prefs_dir: PathBuf,
@@ -37,8 +39,6 @@ pub struct Settings {
     pub upload_limits: k7_engine::tunnel::uploads::UploadLimits,
     /// `K7_ENGINE_CORE=front`: the registry, the relay and the hub answered here, not by the backend (`docs/engine.md`).
     pub engine_core: bool,
-    /// The front's own folder for compiled modules: `K7_FRONT_CACHE`, else `<STUDIO_HOME or ~/.k7>/front-cache`.
-    pub front_cache: PathBuf,
     /// `K7_FILES=front`: the file hub answered here once the backend runs none of it (`docs/files.md`).
     pub files_front: bool,
     /// Where AI organize asks Claude: `ANTHROPIC_BASE_URL`, as the SDK reads it, or the API's own host.
@@ -86,6 +86,7 @@ impl Settings {
         let files_front = get("K7_FILES").as_deref() == Some("front");
         Settings {
             session_token: get("K7_SESSION_TOKEN").unwrap_or_default(),
+            launch_secret: get("K7_LAUNCH_SECRET").unwrap_or_default(),
             local_user: get("STUDIO_LOCAL_USER").as_deref() == Some("1"),
             prefs_dir: get("STUDIO_PREFS_DIR")
                 .map(PathBuf::from)
@@ -99,12 +100,6 @@ impl Settings {
                 .unwrap_or_else(|| mediatek.join(".engines")),
             mediatek_dir: mediatek,
             engine_core: raw("K7_ENGINE_CORE").as_deref() == Some("front"),
-            front_cache: raw("K7_FRONT_CACHE").map(PathBuf::from).unwrap_or_else(|| {
-                raw("STUDIO_HOME")
-                    .map(PathBuf::from)
-                    .unwrap_or_else(|| home.join(".k7"))
-                    .join("front-cache")
-            }),
             files_front,
             frontend_dist: raw("K7_FRONTEND_DIST").map(PathBuf::from),
             dev_frontend: raw("K7_DEV_FRONTEND"),
@@ -136,7 +131,55 @@ impl Settings {
                 .filter_map(|k| raw(k).map(PathBuf::from))
                 .collect(),
             release: raw("K7_RELEASE").unwrap_or_else(|| env!("K7_VERSION").into()),
-            supervisor_env: env.iter().map(|(k, v)| (k.clone(), v.clone())).collect(),
+            supervisor_env: supervisor_env(env),
         }
+    }
+}
+
+/// The launch secret stays in the front; its engine is told only that loopback pairs (`k7-runtime-server/docs/pairing.md`).
+fn supervisor_env(env: &BTreeMap<String, String>) -> Vec<(String, String)> {
+    let secret = env
+        .get("K7_LAUNCH_SECRET")
+        .is_some_and(|s| !s.trim().is_empty());
+    let mut out: Vec<(String, String)> = env
+        .iter()
+        .filter(|(k, _)| k.as_str() != "K7_LAUNCH_SECRET")
+        .filter(|(k, _)| !secret || k.as_str() != "STUDIO_ENGINE_PAIR_LOOPBACK")
+        .map(|(k, v)| (k.clone(), v.clone()))
+        .collect();
+    if secret {
+        out.push(("STUDIO_ENGINE_PAIR_LOOPBACK".into(), "1".into()));
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn env_of(pairs: &[(&str, &str)]) -> Vec<(String, String)> {
+        let env: BTreeMap<String, String> = pairs
+            .iter()
+            .map(|(k, v)| (k.to_string(), v.to_string()))
+            .collect();
+        Settings::new(&env, 0).supervisor_env
+    }
+
+    #[test]
+    fn a_launch_secret_makes_the_engine_pair_loopback_and_is_never_passed_on() {
+        let with = env_of(&[
+            ("K7_LAUNCH_SECRET", "s"),
+            ("STUDIO_ENGINE_PAIR_LOOPBACK", "0"),
+        ]);
+        assert_eq!(
+            with,
+            [("STUDIO_ENGINE_PAIR_LOOPBACK".to_string(), "1".to_string())]
+        );
+        assert!(env_of(&[("K7_LAUNCH_SECRET", "")]).is_empty());
+        assert!(
+            env_of(&[("A", "b")])
+                .iter()
+                .all(|(k, _)| k != "STUDIO_ENGINE_PAIR_LOOPBACK")
+        );
     }
 }

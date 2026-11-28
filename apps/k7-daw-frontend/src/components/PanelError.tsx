@@ -1,7 +1,8 @@
-// PanelError.tsx — the one line a panel shows when a listing could not be read, with Retry.
-// The raw exception text is the tooltip only: it is not written for people.
+// PanelError.tsx — the line a panel shows when a listing could not be read: a headline and Retry, with the raw
+// exception text folded under it, since it is not written for people and a tooltip never reaches a finger.
 
 import { Button } from "@studio/ui/button";
+import { ErrorDetails } from "@studio/ui/error-details";
 import { m } from "../paraglide/messages.js";
 
 export function PanelError({
@@ -11,20 +12,19 @@ export function PanelError({
 }: {
   /** What could not be read, already translated: "the resources". */
   what: string;
-  /** The raw error, kept as the tooltip. */
+  /** The raw error. */
   detail: string;
   onRetry: () => void;
 }) {
   return (
-    <p
-      role="alert"
-      title={detail}
-      className="flex shrink-0 flex-wrap items-center gap-x-2 border-b px-2 py-1.5 text-error text-xs"
-    >
-      {m["panel.readFailed"]({ what })}
-      <Button type="button" variant="link" size="xs" onClick={onRetry}>
-        {m["common.retry"]()}
-      </Button>
-    </p>
+    <div role="alert" className="shrink-0 border-b px-2 py-1.5 text-xs">
+      <p className="flex flex-wrap items-center gap-x-2 text-error">
+        {m["panel.readFailed"]({ what })}
+        <Button type="button" variant="link" size="xs" onClick={onRetry}>
+          {m["common.retry"]()}
+        </Button>
+      </p>
+      <ErrorDetails label={m["pane.details"]()} detail={detail} />
+    </div>
   );
 }

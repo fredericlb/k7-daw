@@ -60,7 +60,7 @@ const NUM = "\\d+\\.\\d{4}";
 const LIST = `\\[(?:${NUM}(?:,${NUM})*)?\\]`;
 /** A sidecar as its writer prints it: fixed keys, fixed decimals, the 4 s click's own header. */
 const SIDECAR = new RegExp(
-  `^\\{"v":4,"fingerprint":"${fingerprint(beat)}","sampleRate":8000,"channels":1,"frames":32000,"seconds":4\\.000000` +
+  `^\\{"v":5,"fingerprint":"${fingerprint(beat)}","sampleRate":8000,"channels":1,"frames":32000,"seconds":4\\.000000` +
     `,"peak":${LIST},"rms":${LIST},"low":${LIST},"mid":${LIST},"high":${LIST},"bpm":(\\d+\\.\\d{2})` +
     `,"sensitivity":(\\d+\\.\\d{4}),"transients":\\[(?:\\d+\\.\\d{6}(?:,\\d+\\.\\d{6})*)?\\]\\}$`,
 );

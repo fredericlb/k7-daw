@@ -10,7 +10,7 @@ interval is the whole of the design.
 
 | constant | why that pace |
 |---|---|
-| the crash watch, `WATCH` (2 s) | the engine's crash watch. Fast enough that a crash is noticed before the user is, slow enough to be free — each tick is a pidfile stat or a socket connect. |
+| the crash watch, `WATCH` (2 s) | the engine's crash watch. Fast enough that a crash is noticed before the user is, slow enough to be free. Judging an adopted engine's pid runs `ps` (`tasklist` on Windows), so the check runs off the core's task and its answer comes back as a message: a slow `ps` never holds a command up. |
 | the devices poll (10 s) | this is what notices an interface being plugged in or pulled out — and it is the one poll that TOUCHES A DRIVER. See below. |
 | the sessions poll (2 s) | an app connecting or a song loading is a human-speed event, and the submenu redraws only when the signature moves anyway. |
 | the edit plugins poll (3 s) | a user swaps songs at human speed, not interface-unplug speed. |
@@ -158,11 +158,42 @@ settings, by registry URL, which the phone writes when it pairs; `$STUDIO_DEVICE
 registries themselves come from the environment, never to one the user added, since a token is
 one studio's and must not reach another.
 
+### One lifecycle step at a time
+
+A start (spawn or adopt) runs off the core's task and takes from milliseconds to the app's 20 s
+bound. While it runs, an `engine.start`, `engine.stop` or `engine.restart`, and a part's ask to
+replace an adopted engine, wait in a queue and are applied once its result is in (`core/lifecycle.rs`).
+Applied at once instead, a stop found nothing it owned to kill (the start had not said yet) and the
+start then marked running the engine the user had stopped; two starts spawned two engines on two
+ports. A liveness check of the crash watch carries the lifecycle's generation, which every start and
+stop moves, so an answer about an engine that is no longer the one running is dropped.
+
+### A part that panicked
+
+Each part is a task of its own; a panic in one (its message is in the merged log, through the panic
+hook) closes its channel. The watch's tick sees the closed channel and starts the part again with a
+fresh one, replaying its boot and, when the engine is up, the engine's arrival, up to three times; a
+part that stops a fourth time is left stopped and says so in the log, its commands unanswered.
+
+### The settings file
+
+`engine-host.json` is written through a synced temp of its own and renamed over. A file that is not
+JSON is moved aside as `engine-host.json.corrupt-<seconds>` and the defaults load, so the next save
+cannot overwrite what the user could still mend; a `--config` file is the user's and is never moved.
+A file that is there but cannot be read is left alone and nothing is saved over it for the session.
+Each case is a line in the merged log.
+
+A part changes the settings through the core, which saves them with a sync; a part's reply to the command
+that changed them waits for the core to say it saved (`update_settings` hands back that word), since the
+reply comes straight from the part and would otherwise reach the app before the file says so.
+
 ### Shutdown order
 
 Deregister **first**, while the entry still means something, but bounded by
-`DEREGISTER_BOUND`. Then tear down — and unlike Stop, this does **not** spare an adopted
-engine: one left listening holds the audio device and its port for whatever launches next.
+`DEREGISTER_BOUND`. Then the start in flight, if any, is waited for (25 s at most): stopped before it
+ends, the engine it spawns or records would be left behind with no supervisor. Then tear down — and
+unlike Stop, this does **not** spare an adopted engine: one left listening holds the audio device and
+its port for whatever launches next.
 
 ## `urls` — an instance as the user typed it
 

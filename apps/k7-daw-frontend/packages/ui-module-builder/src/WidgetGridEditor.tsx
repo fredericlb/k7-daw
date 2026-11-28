@@ -47,6 +47,7 @@ import { holdFollow } from "@studio/ui-timeline/hold";
 import { useTwoFingerScroll } from "@studio/ui-timeline/twoFingers";
 import { useCallback, useRef, useState } from "react";
 import { GridMenu } from "./GridMenu";
+import { useBuilderLabels } from "./labels";
 import type { ModuleUI, Widget, WidgetType } from "./moduleUi";
 import { isParamDrag, type ParamDrag, readParamDrag } from "./paramDrag";
 import { Stepper } from "./Stepper";
@@ -102,6 +103,7 @@ export function WidgetGridEditor({
   /** What the running request is doing, or null when none is. */
   aiBusy?: string | null;
 }) {
+  const t = useBuilderLabels();
   const [selected, setSelected] = useState<string | null>(null);
   /** WHICH widget map the grid edits: a tab, or `null` for every tab's — undefined until one is chosen. */
   const [page, setPage] = useState<PageRef | undefined>(undefined);
@@ -249,9 +251,9 @@ export function WidgetGridEditor({
     if (disabled || !params?.length) return;
     if (panelIds(ui).size) {
       const agreed = await askConfirm({
-        title: "Rearrange the panel?",
-        body: "It is replaced by a layout taken from the parameter list; what is drawn here is lost. Ctrl+Z in the code brings it back.",
-        confirmLabel: "Rearrange",
+        title: t.rearrangeTitle,
+        body: t.rearrangeBody,
+        confirmLabel: t.rearrange,
         danger: true,
       });
       if (!agreed) return;
@@ -428,18 +430,20 @@ export function WidgetGridEditor({
     <div className="flex h-full min-h-0 flex-col">
       {/* palette + grid size */}
       <div className="flex flex-wrap items-center gap-2 border-b border-hairline p-2">
-        <span className="text-xs uppercase tracking-wide text-fg-2">Add</span>
-        {TYPES.map((t) => (
+        <span className="text-xs uppercase tracking-wide text-fg-2">
+          {t.add}
+        </span>
+        {TYPES.map((k) => (
           <Button
-            key={t.type}
+            key={k.type}
             size="sm"
             variant="secondary"
             disabled={!!disabled}
-            onClick={() => addWidget(t.type)}
-            title={`Add ${t.label}`}
+            onClick={() => addWidget(k.type)}
+            title={t.addKind(t.kinds[k.type])}
           >
-            <t.icon className="mr-1 h-3.5 w-3.5" />
-            {t.label}
+            <k.icon className="mr-1 h-3.5 w-3.5" />
+            {t.kinds[k.type]}
           </Button>
         ))}
         <div className="ml-auto flex items-center gap-3">
@@ -451,12 +455,12 @@ export function WidgetGridEditor({
             onClick={() => void organize()}
             title={
               params?.length
-                ? `Replace the panel with ${params.length} parameters sorted into tabs, guessed from their names`
-                : "No parameters to organize — scan the plugin or open a module that declares some"
+                ? t.autoOrganizeHint(params.length)
+                : t.noParameters
             }
           >
             <Wand2 className="mr-1 h-3.5 w-3.5" />
-            Auto organize
+            {t.autoOrganize}
           </Button>
           {onAiOrganize && (
             <Button
@@ -467,8 +471,8 @@ export function WidgetGridEditor({
               title={
                 aiBusy ??
                 (params?.length
-                  ? `Ask Claude to design a panel for ${params.length} parameters, with screens where a picture helps`
-                  : "No parameters to organize — scan the plugin or open a module that declares some")
+                  ? t.aiOrganizeHint(params.length)
+                  : t.noParameters)
               }
             >
               {aiBusy ? (
@@ -476,18 +480,18 @@ export function WidgetGridEditor({
               ) : (
                 <Sparkles className="mr-1 h-3.5 w-3.5" />
               )}
-              {aiBusy ?? "AI organize"}
+              {aiBusy ?? t.aiOrganize}
             </Button>
           )}
           <Stepper
-            label="cols"
+            label={t.cols}
             value={ui.cols}
             min={1}
             disabled={!!disabled}
             onChange={(cols) => setGrid({ cols })}
           />
           <Stepper
-            label="rows"
+            label={t.rows}
             value={ui.rows}
             min={1}
             disabled={!!disabled}
@@ -632,7 +636,7 @@ export function WidgetGridEditor({
                     dropTarget === id &&
                       "border-primary bg-primary/20 ring-2 ring-primary",
                     w.hidden && "opacity-40",
-                    crossed && !isSel && "border-amber-500",
+                    crossed && !isSel && "border-warn",
                   )}
                   style={{
                     gridColumn: `${w.col + 1} / span ${span(w.colSpan)}`,
@@ -707,16 +711,11 @@ export function WidgetGridEditor({
           </div>
           {/* Only the FAULT gets a warning: a locked module already says so in the header. */}
           {disabled === "unparsable" && (
-            <p className="mt-3 text-xs text-amber-500">
-              This panel couldn't be parsed for visual editing — edit it as text
-              on the left. Fixing it re-enables the grid.
-            </p>
+            <p className="mt-3 text-xs text-warn">{t.unparsable}</p>
           )}
           {!disabled && !Object.keys(widgets).length && (
             <p className="mt-3 text-xs text-fg-2">
-              {at !== null
-                ? `"${tabs[at]?.name}" is empty — add a widget above and it lands on this tab.`
-                : "Empty grid — add a widget above, then drag to place and resize it."}
+              {at !== null ? t.tabEmpty(tabs[at]?.name ?? "") : t.gridEmpty}
             </p>
           )}
         </div>
@@ -744,19 +743,19 @@ export function WidgetGridEditor({
             ...(menu.id
               ? [
                   {
-                    label: "Cut",
+                    label: t.cut,
                     icon: Scissors,
                     onPick: () => cutWidget(menu.id as string),
                   },
                   {
-                    label: "Copy",
+                    label: t.copy,
                     icon: Copy,
                     onPick: () => copyWidget(menu.id as string),
                   },
                 ]
               : []),
             {
-              label: "Paste",
+              label: t.paste,
               icon: ClipboardPaste,
               disabled: !heldClip(),
               onPick: () => pasteAt(menu.cell),

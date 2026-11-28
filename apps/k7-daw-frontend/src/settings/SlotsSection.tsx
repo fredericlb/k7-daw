@@ -7,6 +7,7 @@ import { Row } from "@studio/ui/row-group";
 import { m } from "../paraglide/messages.js";
 import { getLocale } from "../paraglide/runtime.js";
 import { askFootswitch } from "./askFootswitch";
+import { removeSlot } from "./confirmRemoval";
 import { type DesktopEngineSnapshot, engineCommand } from "./desktopEngine";
 import { Action, Section } from "./Section";
 
@@ -60,7 +61,7 @@ export function SlotsSection({ s }: { s: DesktopEngineSnapshot | null }) {
               </Action>
               <Action
                 danger
-                onClick={() => engineCommand("slot.remove", slot.id)}
+                onClick={() => void removeSlot(slot, engineCommand)}
               >
                 {m["slots.remove"]()}
               </Action>

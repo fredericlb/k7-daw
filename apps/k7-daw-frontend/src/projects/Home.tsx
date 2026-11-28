@@ -6,6 +6,8 @@
 import type { AccountLibrary, AccountWorkspace } from "@studio/web-protocol";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import { detailOf } from "../components/ErrorNote";
+import { m } from "../paraglide/messages.js";
 import {
   homeAccountFiles,
   prefetchHome,
@@ -54,10 +56,10 @@ export function Home() {
   /** The project list is the file service's answer, over the account's workspaces on the server. */
   // What the last poll answered, as text: an unchanged list keeps its identity, so no row re-renders.
   const lastWorkspaces = useRef("");
-  const loadWorkspaces = useCallback(async (m: AccountFiles) => {
+  const loadWorkspaces = useCallback(async (files: AccountFiles) => {
     try {
-      const next = await (takePrefetchedWorkspaces(m) ??
-        accountFiles.workspaces(m));
+      const next = await (takePrefetchedWorkspaces(files) ??
+        accountFiles.workspaces(files));
       const text = JSON.stringify(next);
       if (text !== lastWorkspaces.current) {
         lastWorkspaces.current = text;
@@ -66,7 +68,7 @@ export function Home() {
       setError(null);
     } catch (e) {
       // The list IS the screen's subject: say it failed rather than draw an empty one.
-      setError((e as Error).message);
+      setError(detailOf(e));
     } finally {
       setBusy(false);
     }
@@ -127,7 +129,11 @@ export function Home() {
           onOpen={open}
           onChanged={reread}
           libraries={libraries}
-          readError={error}
+          readError={
+            error === null
+              ? null
+              : { title: m["repos.readFailed"](), detail: error }
+          }
         />
       </div>
     </HomeShell>

@@ -38,6 +38,8 @@ pub enum Via {
     /// A `render` command to the engine on `port`, its scratch folder under `scratch_under`; `rendering` hears +1, then -1.
     Engine {
         port: u16,
+        /// The engine's token, shown first.
+        token: String,
         scratch_under: PathBuf,
         rendering: Arc<dyn Fn(i32) + Send + Sync>,
     },
@@ -86,7 +88,7 @@ fn failure(id: &Value, why: &str) -> Value {
 
 /// Send `cmd` (a `render` command) to the engine on `port` and wait for its `rendered` reply; an `ok:false`
 /// reply with `error` when none comes. It has a socket of its own: `rendered` goes to the asking socket alone.
-pub async fn ask_engine(port: u16, cmd: &Value, limit: Duration) -> Value {
+pub async fn ask_engine(port: u16, token: &str, cmd: &Value, limit: Duration) -> Value {
     let id = cmd["id"].clone();
     let dialed = timeout(OPEN, async {
         let tcp = TcpStream::connect(("127.0.0.1", port)).await.ok()?;
@@ -102,6 +104,11 @@ pub async fn ask_engine(port: u16, cmd: &Value, limit: Duration) -> Value {
         return failure(&id, "the engine did not answer");
     };
     let closed = "the engine closed the connection during the render";
+    if let Some(pair) = crate::engine_client::pair_frame(token)
+        && ws.send(pair).await.is_err()
+    {
+        return failure(&id, closed);
+    }
     if ws.send(Message::text(cmd.to_string())).await.is_err() {
         return failure(&id, closed);
     }
@@ -190,7 +197,10 @@ pub async fn render(
     let want_stems = !req.out_dir.is_empty() && req.stems;
     let manifest = match via {
         Via::Engine {
-            port, rendering, ..
+            port,
+            token,
+            rendering,
+            ..
         } => {
             if *port == 0 {
                 return Err("the engine is not running".into());
@@ -202,7 +212,7 @@ pub async fn render(
                 .to_string_lossy()
                 .into_owned();
             let cmd = json!({"type": "render", "id": format!("job-{name}"), "doc": req.doc, "outDir": utf8(&tmp), "stems": want_stems});
-            let answer = ask_engine(*port, &cmd, RENDER_LIMIT).await;
+            let answer = ask_engine(*port, token, &cmd, RENDER_LIMIT).await;
             rendering(-1);
             if answer["ok"] != true {
                 let why = answer["error"].as_str().unwrap_or("no reason given");

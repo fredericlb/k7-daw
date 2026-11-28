@@ -9,7 +9,8 @@
     "./video": "./src/video/index.ts",
     "./video/camera/opener": "./src/video/camera/opener.ts",
     "./video/camera/remoteCamera": "./src/video/camera/remoteCamera.ts",
-    "./turntables/engine": "./src/turntables/engine.ts"
+    "./turntables/engine": "./src/turntables/engine.ts",
+    "./turntables/latest-wins": "./src/turntables/latestWins.ts"
   },
   "scripts": {
     "i18n": "paraglide-js compile --emit-ts-declarations --output-structure locale-modules --strategy localStorage baseLocale --silent",
@@ -32,7 +33,6 @@
     "@studio/graph-model": "*",
     "@studio/k7-sdk": "*",
     "@studio/project-shell": "*",
-    "@studio/ui-chains": "*",
     "@studio/ui-eyes": "*",
     "@studio/ui-timeline": "*",
     "@studio/ui-waveform": "*",
@@ -41,9 +41,7 @@
   "devDependencies": {
     "@types/node": "^22.10.0",
     "@types/react": "^19.2.17",
-    "@types/ws": "^8.5.13",
     "typescript": "^7.0.2",
-    "vitest": "^4.1.10",
-    "ws": "^8.18.0"
+    "vitest": "^4.1.10"
   }
 }

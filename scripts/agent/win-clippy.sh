@@ -28,9 +28,7 @@ fi
 [ -z "$crates" ] || (cd "$root/apps/k7-daw-backend" && cargo clippy "${win[@]}" $crates -- -D warnings)
 [ "$desktop" = 0 ] || (cd "$root/apps/k7-daw-desktop/src-tauri" && PATH="$bin:$PATH" cargo clippy "${win[@]}" -- -D warnings)
 [[ " $areas " == *" browser "* ]] || { echo "win-clippy: clean (no browser crate touched)"; exit 0; }
-for crate in apps/k7-daw-wasm/song-schema apps/k7-daw-wasm/chains apps/k7-daw-wasm/gesture apps/k7-daw-wasm/k7-wasm apps/k7-daw-wasm/song; do
-  (cd "$root/$crate" && cargo clippy "${win[@]}" --features ts -- -D warnings)
-done
-(cd "$root/apps/k7-daw-wasm/k7x" && cargo clippy "${win[@]}" -- -D warnings)
-(cd "$root/apps/k7-daw-wasm/song-edit" && cargo clippy "${win[@]}" -- -D warnings)
+lint="$(cd "$root" && node scripts/agent/crates.mjs plan | awk -F'|' '$1 == "lint" { print $3 }')"
+# shellcheck disable=SC2086 # the plan's flags are one word each
+(cd "$root/apps/k7-daw-wasm" && cargo clippy "${win[@]}" --workspace $lint -- -D warnings)
 echo "win-clippy: clean"

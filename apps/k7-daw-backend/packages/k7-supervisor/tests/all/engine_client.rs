@@ -95,7 +95,7 @@ async fn a_reply_is_found_among_broadcasts_and_other_sessions_news() {
         _ => vec![],
     }))
     .await;
-    let c = EngineClient::new(e.port);
+    let c = EngineClient::new(e.port, "");
     let sessions = c.list_sessions().await.expect("the sessions");
     assert_eq!((sessions.len(), sessions[0].tracks), (1, 3));
     let cat = c.list_plugins().await.expect("the catalogue");
@@ -124,7 +124,7 @@ async fn one_call_is_in_flight_and_each_gets_its_own_reply() {
         _ => vec![],
     }))
     .await;
-    let c = EngineClient::new(e.port);
+    let c = EngineClient::new(e.port, "");
     // Both want an `audio-devices` frame: on one socket the second must not take the first's.
     let (set, list) = tokio::join!(c.set_audio_device("B", "CoreAudio"), async {
         tokio::time::sleep(Duration::from_millis(30)).await;
@@ -143,7 +143,7 @@ async fn a_deadline_forces_a_redial() {
         _ => vec![],
     }))
     .await;
-    let c = EngineClient::new(e.port);
+    let c = EngineClient::new(e.port, "");
     let silent = c
         .request(
             json!({"type": "whoami"}),
@@ -164,7 +164,7 @@ async fn a_close_ends_the_call_in_flight_at_once_and_the_next_call_dials_again()
         _ => vec![],
     }))
     .await;
-    let c = EngineClient::new(e.port);
+    let c = EngineClient::new(e.port, "");
     let waiting = {
         let c = c.clone();
         tokio::spawn(async move {
@@ -205,7 +205,7 @@ async fn nothing_listening_is_no_answer_and_a_new_port_is_dialed() {
         .local_addr()
         .unwrap()
         .port();
-    let c = EngineClient::new(free);
+    let c = EngineClient::new(free, "");
     assert!(c.whoami().await.is_none());
     assert!(!c.set_lan_open(true).await);
     c.set_port(a.port);
@@ -221,7 +221,7 @@ async fn the_frames_sent_are_the_engines_own_spelling() {
         _ => vec![],
     }))
     .await;
-    let c = EngineClient::new(e.port);
+    let c = EngineClient::new(e.port, "");
     c.set_audio_device("A", "").await.unwrap();
     c.set_audio_device("A", "ASIO").await.unwrap();
     assert!(c.set_lan_open(true).await);
@@ -249,4 +249,23 @@ async fn the_frames_sent_are_the_engines_own_spelling() {
         json!({"type": "project", "session": "slot", "doc": {"tracks": []}}),
     ];
     assert_eq!(*e.got.lock().unwrap(), want);
+}
+
+#[tokio::test]
+async fn every_socket_shows_the_engines_token_first() {
+    let e = engine(Arc::new(|_, m| match m["type"].as_str() {
+        Some("whoami") => vec![Out::Send(json!({"type": "whoami", "id": "e"}))],
+        _ => vec![],
+    }))
+    .await;
+    let c = EngineClient::new(e.port, "tok");
+    assert!(c.whoami().await.is_some());
+    c.set_port(e.port);
+    assert!(c.whoami().await.is_some());
+    let pair = json!({"type": "pair", "key": "tok"});
+    let whoami = json!({"type": "whoami"});
+    assert_eq!(
+        *e.got.lock().unwrap(),
+        [pair.clone(), whoami.clone(), pair, whoami]
+    );
 }

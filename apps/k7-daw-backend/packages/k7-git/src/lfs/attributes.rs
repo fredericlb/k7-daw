@@ -40,10 +40,10 @@ pub fn with_block(existing: &str) -> String {
 /// k7's block written into the workspace's `.gitattributes`, the rest of the file kept.
 pub fn ensure(workdir: &Path) -> Result<()> {
     let file = workdir.join(".gitattributes");
-    let old = std::fs::read_to_string(&file).unwrap_or_default();
+    let old = read_or_empty(&file)?;
     let new = with_block(&old);
     if new != old {
-        std::fs::write(file, new)?;
+        k7_sync::fsx::write_atomic(&file, &new)?;
     }
     Ok(())
 }
@@ -64,7 +64,7 @@ fn pattern_of(rel: &str) -> String {
 /// Adds a line for one path, once.
 pub fn add_path(workdir: &Path, rel: &str) -> Result<()> {
     let file = workdir.join(".gitattributes");
-    let mut text = std::fs::read_to_string(&file).unwrap_or_default();
+    let mut text = read_or_empty(&file)?;
     let line = format!("{} {LINE}\n", pattern_of(rel));
     if text.contains(&line) {
         return Ok(());
@@ -73,8 +73,16 @@ pub fn add_path(workdir: &Path, rel: &str) -> Result<()> {
         text.push('\n');
     }
     text.push_str(&line);
-    std::fs::write(file, text)?;
+    k7_sync::fsx::write_atomic(&file, &text)?;
     Ok(())
+}
+
+/// The file's text, empty when there is none; any other failure is an error, never a file rewritten from nothing.
+pub(crate) fn read_or_empty(file: &Path) -> std::io::Result<String> {
+    match std::fs::read_to_string(file) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(String::new()),
+        other => other,
+    }
 }
 
 /// A glob as git's attributes read it: `*` and `?` stop at `/`, `**` does not.
@@ -176,6 +184,38 @@ impl Attributes {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A handle opened before a rewrite: it still reads the old text when the file was replaced whole, not rewritten in place.
+    #[cfg(unix)]
+    #[test]
+    fn the_attributes_and_the_exclude_list_are_replaced_whole_never_rewritten_in_place() {
+        use std::io::Read;
+        let dir = std::env::temp_dir().join(format!("k7-git-in-place-{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("info")).unwrap();
+        for (file, rewrite) in [
+            (
+                dir.join(".gitattributes"),
+                (|d: &Path| ensure(d)) as fn(&Path) -> Result<()>,
+            ),
+            (dir.join("info/exclude"), |d: &Path| {
+                crate::ignore::write_exclude(d)
+            }),
+            (dir.join(".gitattributes"), |d: &Path| add_path(d, "a.bin")),
+        ] {
+            std::fs::write(&file, "mine\n").unwrap();
+            let mut before = std::fs::File::open(&file).unwrap();
+            rewrite(&dir).unwrap();
+            let mut seen = String::new();
+            before.read_to_string(&mut seen).unwrap();
+            assert_eq!(seen, "mine\n", "{} was rewritten in place", file.display());
+            assert!(
+                std::fs::read_to_string(&file)
+                    .unwrap()
+                    .starts_with("mine\n")
+            );
+        }
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 
     #[test]
     fn k7s_block_tracks_audio_video_and_archives_at_any_depth() {

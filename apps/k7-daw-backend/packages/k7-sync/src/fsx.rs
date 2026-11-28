@@ -21,37 +21,59 @@ const RETRIES: u32 = 8;
 
 /// Write `text` as `file` whole or not at all.
 pub fn write_atomic(file: &Path, text: &str) -> std::io::Result<()> {
+    write_bytes_atomic(file, text.as_bytes())
+}
+
+/// Write `bytes` as `file` whole or not at all: a temp of its own, synced, renamed over.
+pub fn write_bytes_atomic(file: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    land_with(file, |f| f.write_all(bytes))
+}
+
+/// A copy of `from` landed as `to` whole or not at all, with `from`'s permissions as `std::fs::copy` gives.
+pub fn copy_atomic(from: &Path, to: &Path) -> std::io::Result<()> {
+    let perms = std::fs::metadata(from)?.permissions();
+    land_with(to, |f| {
+        std::io::copy(&mut std::fs::File::open(from)?, f)?;
+        f.set_permissions(perms)
+    })
+}
+
+/// The hidden temp a write of `file` goes through, unique to this process and call.
+pub fn temp_beside(file: &Path) -> PathBuf {
     let dir = file.parent().unwrap_or(Path::new("."));
     let name = file.file_name().and_then(|n| n.to_str()).unwrap_or("file");
     let mut nonce = [0u8; 4];
     let _ = getrandom::fill(&mut nonce);
-    let temp = dir.join(format!(
+    dir.join(format!(
         ".{name}.{}.{:08x}.tmp",
         std::process::id(),
         u32::from_le_bytes(nonce)
-    ));
-    let mut f = std::fs::File::create(&temp)?;
-    f.write_all(text.as_bytes())?;
-    f.sync_all()?;
+    ))
+}
+
+fn land_with(
+    file: &Path,
+    fill: impl FnOnce(&mut std::fs::File) -> std::io::Result<()>,
+) -> std::io::Result<()> {
+    let temp = temp_beside(file);
+    let mut f = std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&temp)?;
+    let written = fill(&mut f).and_then(|()| f.sync_all());
     drop(f);
-    rename_retrying(&temp, file).inspect_err(|_| {
-        let _ = std::fs::remove_file(&temp);
-    })
+    written
+        .and_then(|()| rename_retrying(&temp, file))
+        .inspect_err(|_| {
+            let _ = std::fs::remove_file(&temp);
+        })
 }
 
 /// Write `text` as `file` whole or not at all, flushing nothing but what keeps a replaced file whole (2131b).
 /// A file that replaces another, or any file when `ordered`, has its bytes ordered before the rename; `make_durable` is the rest.
 pub fn write_batched(file: &Path, text: &str, ordered: bool) -> std::io::Result<()> {
     let ordered = ordered || std::fs::symlink_metadata(file).is_ok();
-    let dir = file.parent().unwrap_or(Path::new("."));
-    let name = file.file_name().and_then(|n| n.to_str()).unwrap_or("file");
-    let mut nonce = [0u8; 4];
-    let _ = getrandom::fill(&mut nonce);
-    let temp = dir.join(format!(
-        ".{name}.{}.{:08x}.tmp",
-        std::process::id(),
-        u32::from_le_bytes(nonce)
-    ));
+    let temp = temp_beside(file);
     let mut f = std::fs::File::create(&temp)?;
     f.write_all(text.as_bytes())?;
     if ordered {
@@ -191,4 +213,41 @@ pub fn read_text(file: &Path) -> std::io::Result<String> {
         Ok(s) => s,
         Err(e) => String::from_utf8_lossy(e.as_bytes()).into_owned(),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    /// Two writers of one file at once each land whole, and a copy keeps its source's mode.
+    #[test]
+    fn writes_of_one_file_never_share_a_temp_and_a_copy_keeps_its_mode() {
+        let dir = std::env::temp_dir().join(format!("k7-sync-fsx-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("a.txt");
+        assert_ne!(super::temp_beside(&file), super::temp_beside(&file));
+        std::thread::scope(|s| {
+            for i in 0..8 {
+                let file = &file;
+                s.spawn(move || super::write_bytes_atomic(file, &vec![b'0' + i; 4096]).unwrap());
+            }
+        });
+        let got = std::fs::read(&file).unwrap();
+        assert!(
+            got.len() == 4096 && got.iter().all(|b| *b == got[0]),
+            "a torn file"
+        );
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o750)).unwrap();
+            super::copy_atomic(&file, &dir.join("b.txt")).unwrap();
+            let mode = std::fs::metadata(dir.join("b.txt"))
+                .unwrap()
+                .permissions()
+                .mode();
+            assert_eq!(mode & 0o777, 0o750);
+        }
+        let left: Vec<_> = std::fs::read_dir(&dir).unwrap().flatten().collect();
+        assert_eq!(left.len(), 2, "a temp was left");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 }

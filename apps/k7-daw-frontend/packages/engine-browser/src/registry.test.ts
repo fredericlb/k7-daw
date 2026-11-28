@@ -35,3 +35,27 @@ describe("registryClient.select", () => {
     expect(e).not.toBeInstanceOf(ClaimLost);
   });
 });
+
+describe("registryClient.patchPrefs", () => {
+  it("writes nothing when the document cannot be read", async () => {
+    const fetched = vi.fn(async () => new Response("{}", { status: 500 }));
+    vi.stubGlobal("fetch", fetched);
+    await expect(
+      registryClient("", json).patchPrefs({ engineId: "e" }),
+    ).rejects.toThrow("preferences 500");
+    expect(fetched).toHaveBeenCalledTimes(1);
+  });
+
+  it("merges the field into what is stored", async () => {
+    const sent: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init?: RequestInit) => {
+        if (init?.method === "PUT") sent.push(String(init.body));
+        return new Response(JSON.stringify({ commands: {}, engineId: "a" }));
+      }),
+    );
+    await registryClient("", json).patchPrefs({ engineId: "b" });
+    expect(sent).toEqual([JSON.stringify({ commands: {}, engineId: "b" })]);
+  });
+});

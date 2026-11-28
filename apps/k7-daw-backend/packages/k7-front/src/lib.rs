@@ -9,6 +9,7 @@ pub mod exit;
 mod hop;
 mod https;
 mod js;
+pub mod launch;
 mod listen;
 mod peer;
 mod prefs_schema;
@@ -160,7 +161,6 @@ fn build(config: &Config, limits: routes::cameras::Limits, port: u16) -> Built {
     // The seam's file half is this front's own.
     let seam = format!("127.0.0.1:{port}");
     let engine = routes::engine::Engine::start(&settings);
-    routes::files::service::native::media::direct::keep_module_in(settings.front_cache.clone());
     let seams = routes::engine_reach::Seams::start(config, &settings, &seam);
     let files = routes::files::Files::start(config, &settings, port);
     let last = routes::last::Last::start(&settings);
@@ -202,6 +202,7 @@ fn build(config: &Config, limits: routes::cameras::Limits, port: u16) -> Built {
             sessioned(get(routes::ai::get_organize).post(routes::ai::organize::post_organize)),
         )
         .route("/auth/me", sessioned(get(routes::auth::me)))
+        .route("/auth/launch", sessioned(get(routes::auth::launch)))
         .route("/api/local", get(routes::local::routes::info))
         .route(
             "/api/local/export/folder",

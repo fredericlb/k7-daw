@@ -579,7 +579,6 @@ are grouped by folder and extension, with the reasons they stay.
 | src/components/GraphPanel.tsx | 350 | STAY 320 / MOVE 30 | ui-chains graph shaping | same pipeline as ChainsTab (subgraph -> buildGraph -> dagre) |
 | src/components/IoPanel.tsx | 420 | STAY 390 / MOVE 30 | song io (portDetail, portName, sameChannels) | meters poll |
 | src/components/MidiTakeRoll.tsx | 208 | STAY 185 / MOVE 23 | song-edit notes (keyRange, beatWindow) |  |
-| src/components/ModuleKnobs.tsx | 92 | STAY 78 / MOVE 14 | panel-rules Rust (knobWidgets) | knobWidgets export unused outside (knip) |
 | src/components/ModulePicker.tsx | 334 | STAY 274 / MOVE 60 | song module catalogue: tree + pathScore search op | catalogue tree build and scored search |
 | src/components/PianoRoll.tsx | 899 | STAY 819 / MOVE 80 | song-edit roll geometry (with rollDrag.ts/rollFit.ts) | note placement arithmetic left in the view; pointermove hot path |
 | src/components/PresetPicker.tsx | 215 | STAY 200 / MOVE 15 | song preset tree + search | presetTree/searchPresets |

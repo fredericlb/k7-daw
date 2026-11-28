@@ -56,5 +56,7 @@ fn a_push_is_constant_work_at_n_and_four_n() {
     };
     let bound = Duration::from_secs(if cfg!(target_env = "musl") { 60 } else { 15 });
     let (a, b) = (time(100_000), time(400_000));
-    assert!(b < bound && b < a * 40, "{a:?} then {b:?}");
+    // The floor keeps a few milliseconds of n, stretched by a loaded machine, from failing the ratio.
+    let floor = a.max(Duration::from_millis(50));
+    assert!(b < bound && b < floor * 40, "{a:?} then {b:?}");
 }

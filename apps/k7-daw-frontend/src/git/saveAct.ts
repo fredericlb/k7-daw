@@ -33,6 +33,7 @@ export function useSaving(workspace: string): boolean {
       return () => listeners.delete(fn);
     },
     () => saving.has(workspace),
+    () => saving.has(workspace),
   );
 }
 

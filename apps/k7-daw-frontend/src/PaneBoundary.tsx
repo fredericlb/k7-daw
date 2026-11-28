@@ -4,6 +4,7 @@
 // See docs/shell.md, "A fault stays in its pane".
 
 import { PROFILING } from "@studio/project-shell/profiling";
+import { ErrorDetails } from "@studio/ui/error-details";
 import {
   Component,
   Profiler,
@@ -33,6 +34,10 @@ interface Props {
   resetKey?: unknown;
   /** Told once per fault, for the shell's log. */
   onError?: (name: string, error: Error) => void;
+  /** For what floats over the page (a bar, an overlay): the card floats too, taking no room. */
+  floating?: boolean;
+  /** Offered on the card, to put away the thing that threw. */
+  onClose?: () => void;
   children: ReactNode;
 }
 
@@ -72,19 +77,26 @@ export class PaneBoundary extends Component<Props, State> {
         </Profiler>
       );
     if (!error) return this.props.children;
+    const { floating, onClose } = this.props;
     return (
-      <div className="flex h-full min-h-0 w-full items-center justify-center p-4">
-        <div className="max-w-md rounded border border-error/40 bg-error/10 p-3 text-sm">
+      <div
+        className={
+          floating
+            ? "pointer-events-none fixed inset-x-0 bottom-24 z-(--k7-z-menu) flex justify-center p-4"
+            : "flex h-full min-h-0 w-full items-center justify-center p-4"
+        }
+      >
+        <div
+          className={`max-w-md rounded border border-error/40 p-3 text-sm ${floating ? "pointer-events-auto bg-panel shadow-2xl" : "bg-error/10"}`}
+        >
           <div className="font-medium text-error">
             {m["pane.failed"]({ name: this.props.name })}
           </div>
-          {/* The raw message is for a bug report, so it stays folded until asked for. */}
-          <details className="mt-1 text-fg-2 text-xs">
-            <summary className="cursor-pointer select-none">
-              {m["pane.details"]()}
-            </summary>
-            <div className="mt-1 break-words font-mono">{error.message}</div>
-          </details>
+          <ErrorDetails
+            className="mt-1"
+            label={m["pane.details"]()}
+            detail={error.message}
+          />
           <button
             type="button"
             className="mt-2 rounded border border-hairline px-2 py-0.5 text-xs hover:bg-row"
@@ -92,6 +104,15 @@ export class PaneBoundary extends Component<Props, State> {
           >
             {m["pane.retry"]()}
           </button>
+          {onClose && (
+            <button
+              type="button"
+              className="mt-2 ml-2 rounded border border-hairline px-2 py-0.5 text-xs hover:bg-row"
+              onClick={onClose}
+            >
+              {m["common.close"]()}
+            </button>
+          )}
         </div>
       </div>
     );

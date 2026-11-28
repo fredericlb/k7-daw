@@ -8,6 +8,7 @@ import { showToast } from "@studio/project-shell/toast";
 import type { LaidOutGraph } from "@studio/ui-chains/graph";
 import { type RefObject, useCallback } from "react";
 import { api } from "../api";
+import { m } from "../paraglide/messages.js";
 import type { PreviewReq } from "../types";
 
 /** What a sound auditions as: its resolved file (a library sample or a clip), else its slice window, else nothing. */
@@ -68,11 +69,13 @@ export function useRackTrigger(
       if (!req || !sound) return;
       flash?.(module, sound.note);
       // …but one whose material does not RESOLVE is worth a word: a pad that lights and stays silent reads as broken.
-      void api
-        .preview(req)
-        .catch((e: Error) =>
-          showToast({ message: `${symbol}: ${e.message}`, variant: "error" }),
-        );
+      void api.preview(req).catch((e: Error) =>
+        showToast({
+          message: m["rack.previewFailed"]({ symbol }),
+          detail: e.message,
+          variant: "error",
+        }),
+      );
     },
     [laid, previewNote, flash],
   );

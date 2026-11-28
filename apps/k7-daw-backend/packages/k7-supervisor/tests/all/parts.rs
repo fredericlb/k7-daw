@@ -124,3 +124,66 @@ async fn a_part_boots_patches_answers_and_is_cleared_by_a_stop() {
     tx.send(Input::Shutdown).unwrap();
     assert_eq!(running.await.unwrap(), Ok(()));
 }
+
+fn fragile(cx: Ctx, mut rx: mpsc::UnboundedReceiver<Event>) {
+    tokio::spawn(async move {
+        while let Some(ev) = rx.recv().await {
+            match ev {
+                Event::Boot(ack) | Event::Shutdown(ack) => {
+                    let _ = ack.send(());
+                }
+                Event::Command(c) if c.cmd == "fragile.die" => panic!("a part's bug"),
+                Event::Command(c) => cx.reply(c.id, true, "alive"),
+                Event::EngineDown { ack: Some(a), .. } => {
+                    let _ = a.send(());
+                }
+                _ => {}
+            }
+        }
+    });
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_part_whose_task_panicked_is_started_again() {
+    let dir = Scratch::new("parts-panic");
+    let paths = Paths::at(dir.path(), None);
+    std::fs::write(
+        paths.settings(),
+        format!(r#"{{"port": {}}}"#, crate::supervisor::free_port()),
+    )
+    .unwrap();
+    let (ftx, mut frames) = mpsc::unbounded_channel();
+    let boot = Boot {
+        store: Store::new(paths.settings()),
+        paths: paths.clone(),
+        frames: Frames::channel(ftx),
+        engine_binary: Some(env!("CARGO_BIN_EXE_k7-fake-engine").into()),
+        parts: vec![PartSpec {
+            name: "fragile",
+            commands: &["fragile.die", "fragile.say"],
+            start: fragile,
+        }],
+    };
+    let (tx, rx) = mpsc::unbounded_channel();
+    let running = tokio::spawn(core::run(boot, rx));
+    tx.send(cmd(1, "fragile.say", "")).unwrap();
+    until(&mut frames, |f| f["t"] == "result" && f["id"] == 1).await;
+    tx.send(cmd(2, "fragile.die", "")).unwrap();
+    // Asked again until the restarted part answers: the watch looks every 2 s.
+    let end = Instant::now() + Duration::from_secs(10);
+    let mut id = 3;
+    loop {
+        assert!(Instant::now() < end, "the part was never started again");
+        tx.send(cmd(id, "fragile.say", "")).unwrap();
+        let got = tokio::time::timeout(Duration::from_millis(500), async {
+            until(&mut frames, |f| f["t"] == "result" && f["id"] == id).await
+        })
+        .await;
+        if got.is_ok() {
+            break;
+        }
+        id += 1;
+    }
+    tx.send(Input::Shutdown).unwrap();
+    assert_eq!(running.await.unwrap(), Ok(()));
+}

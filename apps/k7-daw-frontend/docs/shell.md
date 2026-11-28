@@ -263,7 +263,7 @@ bottom margin for the bar instead.
 
 | piece | file | what it is |
 |---|---|---|
-| header | `shell/ProjectHeader.tsx` | no device has a header row, so every control floats over the panes and their whole height is the song's; on a desk or a pad, at the bottom right the spinner, the view capsule, the command-bar button (in the rail, above Update and a divider, on a tablet in portrait or a phone, whose row is short of room), the dock's Mixer (an icon) and, last, the chevron that unfolds the rail upward, carrying the unsaved and problem counts while folded; Close, Settings, the right panels' buttons, the pane switcher and git's Update and Save, top to bottom so Save sits nearest the chevron, are the rail's (`shell/PanelRail.tsx`); a panel's button is one component in the rail and the dock's capsule (`shell/PanelButton.tsx`), and the floating row's buttons are 32 px with a 16 px glyph (`CapsuleButton size="float"`) |
+| header | `shell/ProjectHeader.tsx` | no device has a header row, so every control floats over the panes and their whole height is the song's; on a desk or a pad, at the bottom right the spinner, the view capsule, the command-bar button (in the rail, above Update and a divider, on a tablet in portrait or a phone, whose row is short of room), the dock's Mixer (an icon) and, last, the chevron that unfolds the rail upward, carrying the unsaved and problem counts while folded; Close, Help (`ui help`: a finger has no `?` key), Settings, the right panels' buttons, the pane switcher and git's Update and Save, top to bottom so Save sits nearest the chevron, are the rail's (`shell/PanelRail.tsx`), which names its icons beside it on hover, on keyboard focus and on a finger held still (`shell/railHint.tsx`); a panel's button is one component in the rail and the dock's capsule (`shell/PanelButton.tsx`), and the floating row's buttons are 32 px with a 16 px glyph (`CapsuleButton size="float"`) |
 | git capsule | `shell/HeaderGit.tsx` | Save with its count, a menu (Pull, Saves); while a merge waits, one "Resolve N conflicts" button and a banner |
 | bar | `shell/FloatingBar.tsx`, `shell/ShellTransport.tsx` | the transport capsule, floating at the bottom left (a phone's bar spans its width on one row, ends with the rail's chevron, `shell/RailChevron.tsx`, and drops the overview in portrait; its rail stands above the measured bar); a desk or a pad draws its 56 px controls at 40 px (`--k7-float-h`, CSS `zoom`), so it reads as one family with the small view capsule (`shell/ViewCapsule.tsx`); the whole floating row sits 16 px from the foot over the panes, which reach the foot and keep no room for it, the backdrop's wave behind them, or right above the dock while it is open (`--k7-float-bottom`); the timeline keeps room under its last lane for that row and an open dock (`--k7-lanes-bottom`), so its lanes scroll clear of both; the turntables pane ends above that row and an open dock instead (a phone's above its measured bar), since its controls reach its foot and nothing may lie over one; and a right panel and the toasts end above it; the timeline's tool is its corner's, left of "+ lane" (`shell/ToolMenu.tsx`) |
 | panels | `shell/panels.tsx` | the registry: an id, a glyph and a title each, in the kit's `SidePanel` (Pad, Desk) or `Sheet` (Phone) |
@@ -377,7 +377,7 @@ counting in two units make every position a conversion. There is no separate clo
 
 No device draws a header row: the song takes the whole height, and every control floats. A phone's
 floating bar ends with the rail's chevron, and its rail holds what a header and a menu held: Close,
-Settings, the panels with the Mixer, the pane's view options (Lane views or Graph views), the panes,
+Help, Settings, the panels with the Mixer, the pane's view options (Lane views or Graph views), the panes,
 the command bar's button, git's Update and Save. Its bar is one row, the metronome with the bpm in it. A Resolve button and the
 background spinner float at its top right while there is one. A panel opens as a full-screen sheet.
 
@@ -1250,9 +1250,22 @@ unmounts the ROOT — so one fault in a pane nobody is looking at would take the
 mid-session. Each pane and panel therefore sits in a `PaneBoundary` ([`../src/PaneBoundary.tsx`](../src/PaneBoundary.tsx)):
 it draws a card saying which pane failed and a Retry, with the raw message folded under Details — it
 is for a bug report, not for the person reading the card — writes the fault to the Logs panel, and clears itself
-on the next reload, since new data is a new chance. One more wraps the whole tree in `appMain.tsx`,
+on the next reload, since new data is a new chance. What floats over the page — the transport bar, the
+command bar, each overlay (`shell/OverlayGuard.tsx`) — has a boundary of its own whose card floats too and
+offers Close, so one that throws does not take the engine link, the editor or a recording with it. One more wraps the whole tree in `appMain.tsx`,
 the last line before a white page. `createRoot`'s `onCaughtError` / `onUncaughtError` put every
 fault in the console with its component stack, and a promise nobody caught goes to the Logs panel.
+
+**A failed action is said in the shell's words.** The headline names what did not happen ("Could not
+delete “first.k7”"), and the service's or the browser's own text is folded under it
+(`components/ErrorNote.tsx`, `@studio/ui/error-details`; an error toast takes it as `detail`). A raw
+message alone names a route or a status, which tells a person nothing to do, and a tooltip never
+reaches a finger.
+
+**A dead end has a way on.** With no engine to open the files with, the gate's screen offers Refresh,
+the engine settings and Back to Projects; the safe-mode error ends in an "Engine settings" button,
+where this machine's engine is restarted. A surface of another device gets no such button, since the
+settings it would open are this device's.
 
 **A project page loads no home page.** The routes with no project in the address — the home page
 and its sibling pages — are one lazy chunk, `projects/HomeRoutes.tsx`.
@@ -1392,6 +1405,11 @@ renaming works, saving says it worked, a reload shows the catalogue's own names 
 `{"engineId": "…"}` alone. Widening `K7Prefs` is half of adding a preference. The router refuses a write
 it would have to shorten (`droppedKeys`, `apps/k7-daw-backend/packages/k7-front/src/routes/prefs.rs`), so an omission is a 400
 naming the field rather than a feature that quietly does not last the session.
+
+| choice | why |
+|---|---|
+| no write until the stored document has been read, and a failed read is asked again with a growing pause (`src/commandPrefsSync.ts`) | a Save over an unread document replaces the person's commands with the defaults; `patchPrefs` lets a read failure through for the same reason |
+| a write that fails keeps the change in the page and says so, with Retry | the person decides whether it is worth another try; silence would lose it at the next reload |
 
 ### A name is a SENTENCE, so there is one field per language
 

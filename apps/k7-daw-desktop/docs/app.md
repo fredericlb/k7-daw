@@ -41,6 +41,7 @@ in the person's browser, where k7 installs as a web app.
 | the browser stays one menu entry away | Web MIDI exists in Chrome and Edge, and not in the macOS and Linux webviews |
 | `127.0.0.1`, not `localhost` | loopback is a secure context, so the page's service worker and media APIs work; `127.0.0.1` is the address every loopback check names |
 | the port fixed by `standalone.json` (18789) | a page's storage and its installed app are keyed on the origin, port included |
+| the window and "Open in Browser" open a launch link the app signs (`k7_front::launch::link`), one use and two minutes, and the front hands the session cookie over that way alone (`K7_LAUNCH_SECRET`, `apps/k7-daw-backend/docs/sessions.md`) | any process of the machine can reach loopback, and a bare `/auth/me` would hand it the whole backend; a browser opened from the menu is still signed in at once |
 | offline by construction | the page, the front, the file services and the engine are all on this machine; only a git push or pull needs the network |
 | the engine is the machine's own | an HTTPS page cannot open `ws://` to the LAN, and no server relays; a remote engine returns with the app's second-device rework (`docs/inventaire.md`) |
 

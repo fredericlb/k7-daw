@@ -36,12 +36,15 @@ fn dissolve(over: f64) -> Fade {
     fade(over, "dissolve", None)
 }
 
+/// A stretch's chain and presence.
+type Stretched = Option<(String, f64)>;
+
 /// What the page reads at `t`: the two ids, and the blend's name, progress and each stretch's chain and presence.
 #[derive(Debug, PartialEq)]
 struct Frame {
     from: Option<String>,
     to: Option<String>,
-    blend: Option<(String, f64, Option<(String, f64)>, Option<(String, f64)>)>,
+    blend: Option<(String, f64, Stretched, Stretched)>,
 }
 
 fn frame(clips: &[SceneClip], s: &LayerSchedule, t: f64) -> Option<Frame> {

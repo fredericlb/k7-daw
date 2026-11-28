@@ -1,6 +1,6 @@
 //! door.rs — the door this device opens on the LAN while its switch is on: `hello`, the screens' presence and the
-//! served project's files, for a trusted device on a private network. Every request carries `X-K7-Engine`, this
-//! device's engine token, which only a peer the engine trusted could learn (`pairing.md`).
+//! served project's files, for a trusted device on a private network. Every request carries `X-K7-Engine`, the
+//! door key this device's engine gives a peer it trusts while its LAN is open, never its token (`pairing.md`).
 //! What a reader gets wrong: this router has its own guard, because the loopback guard cannot apply to a LAN peer.
 
 use std::net::{IpAddr, SocketAddr};
@@ -17,7 +17,7 @@ use hyper::{Method, StatusCode};
 use serde_json::{Value, json};
 use subtle::ConstantTimeEq;
 
-use super::confine::{Served, refusal};
+use super::confine::{LAN_DOOR, Served, refusal};
 use super::{API, Lan, now_ms};
 use crate::AppState;
 use crate::routes::files::service;
@@ -35,6 +35,8 @@ pub struct ServedInfo {
 
 /// A served project is asked again after this long, so a poll every two seconds costs one read.
 const SERVED_FRESH: Duration = Duration::from_secs(1);
+/// The engine's door key is asked again after this long, so a key drawn anew stops opening the door within it.
+const KEY_FRESH: Duration = Duration::from_secs(1);
 /// At most this many screens are kept: a peer holding the token still does not choose the front's memory.
 const MAX_SCREENS: usize = 64;
 
@@ -71,7 +73,7 @@ pub fn router(state: Arc<AppState>) -> axum::Router {
         .with_state(state)
 }
 
-/// Private peers with this device's engine token only, and only while the switch is on.
+/// Private peers with this device's door key only, and only while the switch is on.
 async fn gate(
     State(state): State<Arc<AppState>>,
     ConnectInfo(peer): ConnectInfo<SocketAddr>,
@@ -88,11 +90,7 @@ async fn gate(
     if !is_private_peer(peer.ip()) {
         return error(StatusCode::FORBIDDEN, "private networks only");
     }
-    let token = state
-        .engine
-        .as_ref()
-        .and_then(|e| e.core.registry.local_entry())
-        .map(|e| e.token);
+    let token = lan.door_key(&state).await;
     let given = req
         .headers()
         .get("x-k7-engine")
@@ -104,7 +102,7 @@ async fn gate(
         }
         _ => error(
             StatusCode::UNAUTHORIZED,
-            "this device's engine token is required",
+            "this device's door key is required",
         ),
     }
 }
@@ -128,6 +126,28 @@ async fn files_json(state: &AppState, target: &str) -> Option<Value> {
 }
 
 impl Lan {
+    /// The key this device's engine gives LAN peers now, None while its LAN is closed or it does not answer.
+    pub(crate) async fn door_key(&self, state: &AppState) -> Option<String> {
+        {
+            let kept = self.door_key.lock().unwrap_or_else(|p| p.into_inner());
+            if let Some((at, key)) = kept.as_ref()
+                && at.elapsed() < KEY_FRESH
+            {
+                return Some(key.clone());
+            }
+        }
+        let entry = state
+            .engine
+            .as_ref()
+            .and_then(|e| e.core.registry.local_entry())?;
+        // Shown the token: an engine that pairs loopback gives its door key to no other socket.
+        let who = super::peers::whoami("127.0.0.1", entry.port as u16, Some(&entry.token)).await?;
+        let key = Some(who.key).filter(|k| !k.is_empty());
+        *self.door_key.lock().unwrap_or_else(|p| p.into_inner()) =
+            key.clone().map(|k| (Instant::now(), k));
+        key
+    }
+
     /// The project the engine holds with its declared surfaces, None when none or when it is the bench.
     pub(crate) async fn served(&self, state: &AppState) -> Option<ServedInfo> {
         {
@@ -259,16 +279,21 @@ pub async fn screens_here(State(state): State<Arc<AppState>>, req: Request) -> R
     Json(json!({ "screens": lan.screens.list(key.as_deref(), now_ms()) })).into_response()
 }
 
-/// `/lan/files/*`: the file service of the served project's workspace, minus what opens or configures (`confine.rs`).
+/// The most a body read at the door weighs: the file service's own JSON limit.
+const BODY_LIMIT: usize = 8 << 20;
+
+/// `/lan/files/*`: the file service of the served project's workspace, only what a surface calls (`confine.rs`).
 async fn files(
     State(state): State<Arc<AppState>>,
     Path(rest): Path<String>,
     req: Request,
 ) -> Response {
     let lan = lan_of(&state);
-    let target = match req.uri().query() {
-        Some(q) => format!("/{rest}?{q}"),
-        None => format!("/{rest}"),
+    let query = req.uri().query().unwrap_or("").to_string();
+    let target = if query.is_empty() {
+        format!("/{rest}")
+    } else {
+        format!("/{rest}?{query}")
     };
     let route = format!("/{rest}");
     let served = lan.served(&state).await.map(|s| s.served);
@@ -277,12 +302,37 @@ async fn files(
         .get("x-studio-workspace")
         .and_then(|v| v.to_str().ok())
         .map(str::to_string);
-    if let Some(why) = refusal(req.method(), &route, workspace.as_deref(), served.as_ref()) {
+    let (mut parts, body) = req.into_parts();
+    let bytes = match collect_within(body, BODY_LIMIT).await {
+        Ok(b) => b,
+        Err(_) => return error(StatusCode::PAYLOAD_TOO_LARGE, "this body is too large"),
+    };
+    let json: Option<Value> = if bytes.is_empty() {
+        None
+    } else {
+        match serde_json::from_slice(&bytes) {
+            Ok(v) => Some(v),
+            Err(_) => return error(StatusCode::BAD_REQUEST, "a body to the door is JSON"),
+        }
+    };
+    let why = refusal(
+        &parts.method,
+        &route,
+        &query,
+        workspace.as_deref(),
+        json.as_ref(),
+        served.as_ref(),
+    );
+    if let Some(why) = why {
         return error(StatusCode::FORBIDDEN, why);
     }
     let Some(files) = state.files.as_ref() else {
         return error(StatusCode::SERVICE_UNAVAILABLE, "no file service here");
     };
+    parts
+        .headers
+        .insert(LAN_DOOR, hyper::header::HeaderValue::from_static("1"));
+    let req = Request::from_parts(parts, Body::from(bytes));
     match service::answer(files, &files.hub.names, LOCAL_EMAIL, &target, req).await {
         Ok(r) => r,
         Err(_) => error(StatusCode::SERVICE_UNAVAILABLE, "file service unavailable"),

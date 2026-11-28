@@ -2,25 +2,16 @@
 name = "waveform"
 version = "0.1.0"
 edition = "2024"
-description = "The arithmetic of a {file}.cache sidecar in Rust: the mono sum, peak/RMS/three bands, the tempo onset envelope and its autocorrelation, value for value the TypeScript in ../src."
+description = "The audio the backend, the supervisor and the page share: the arithmetic of a {file}.cache sidecar, a decoder, encoders, a loudness meter, a trim window and the WebM duration patch."
 publish = false
+# A member of the browser's workspace, which k7-wasm links it from; the backend's excludes it.
+workspace = "../../../k7-daw-wasm"
 
 [lib]
 path = "src/lib.rs"
-# rlib for the tests, cdylib for WebAssembly.
-crate-type = ["rlib", "cdylib"]
-
-[profile.release]
-lto = true
-codegen-units = 1
-panic = "abort"
-strip = true
 
 [features]
-# The C ABI of the waveform module; a crate that only wants the arithmetic leaves it off.
-default = ["ffi"]
-ffi = []
-# The decoder, for a host with no ffmpeg and no engine: only the WebAssembly build turns it on (docs/analysis.md).
+# The decoder, for a host with no ffmpeg and no engine; the page's WebAssembly module takes the crate without it.
 decode = ["dep:symphonia", "dep:opus-rs"]
 # The encoders — Opus in WebM, FLAC, WAV — with the resampler and the loudness meter they need (docs/transcode.md).
 encode = ["decode", "dep:rubato", "dep:ebur128", "dep:flacenc"]

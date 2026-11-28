@@ -7,38 +7,19 @@ to 2499) are added as they are built.
 
 ## What the media cost
 
-Measured on the Mac (Apple M5 Pro, load average 4 to 18 from other agents), node 26 with the TypeScript's own
-modules (`--import tsx`), and the front's crates in a scratch test, a scratch home, 3 runs each:
-
-| measure | node (the TypeScript) | Rust, crates at opt-level 0 | Rust, `k7-mediatek` and `k7-js` at opt-level 3 |
-|---|---|---|---|
-| a sidecar made from 10 min of 48 kHz stereo WAV (115 MB), the module decoding | 230 ms | 350 ms | 350 ms |
-| the same from 5 min of 192 kb/s MP3, the module decoding | 310 ms | 430 ms | 425 ms |
-| the WAV, the engine's `--decode` | 244 ms | 2,080 ms | 234 ms |
-| the MP3, the engine's `--decode` | 360 ms | 1,076 ms | 367 ms |
-| the freshness check of 750 / 3,000 sources, cold (a 290 kB sidecar parsed, 128 kB fingerprinted each) | 537 / 1,991 ms | 4,158 / 16,787 ms | 439 / 1,765 ms |
-| the same, warm (two `stat`s each against the remembered stamps) | 3.2 / 11.7 ms | — | — |
-| `sidecar::present` over 750 / 3,000 (no parse, no fingerprint) | — | 13 / 52 ms | 13 / 53 ms |
-| a 256 MiB model through a server on `127.0.0.1` | 241 to 258 ms, about 1,000 MiB/s | 134 to 201 ms with `sync_all`, 1,270 to 1,910 MiB/s | — |
-| a region sliced and its grid, 1,000 / 4,000 buckets, no warp | 0.17 / 0.21 ms | — | — |
-| the same with a warp map of 200 markers | 0.75 / 2.0 ms | — | — |
-
-| what was read | what it decides |
+| what was measured | what it decides |
 |---|---|
-| every sidecar the Rust wrote was byte-identical to node's, for both files and both decoders | the analysis stays `k7-mediatek`'s (the very WebAssembly module in Wasmtime, the engine's `--decode`); nothing is ported again |
-| the MP3's sidecar from the engine and from the module differ from byte 406, in node as in Rust | the native side picks the decoder as the TypeScript does, the engine binary first; a different choice is a different sidecar |
-| at opt-level 0 the engine path and the freshness check are 9 times slower: their per-sample and per-byte loops are `k7-mediatek`'s own code, which the dev profile leaves unoptimized | the debug front (Tilt's session, the bed) draws 9 times slower than a release; a test's bound is a count |
-| a decode is a third of a second for ten minutes; the cold freshness check is 0.6 ms a source and linear (n against 4n: 3.7 to 4.0 times) | the gain is the queue and the state's life, not speed; a project of 3,000 clips costs 1.8 s cold on the blocking pool, then 12 ms |
+| a decode is a fraction of a second for ten minutes; the cold freshness check is 0.6 ms a source and linear (n against 4n: 3.7 to 4.0 times) | the gain of holding them in the front is the queue and the state's life, not speed; a project of 3,000 clips costs 1.8 s cold on the blocking pool, then 12 ms |
+| the MP3's sidecar from the engine and from the front's decoder differ | the engine binary is picked first where one is named; a different choice is a different sidecar |
 | the warp's lookups are linear in the markers, once per bucket and per onset | buckets times markers: a hand-written map of 10,000 markers would cost about 100 ms a waveform; the native lookup bisects a monotonic map |
-| loopback moves a model at a gigabyte a second either way | the download's limits are the network's; its risks are a stall, a short body and a compressed one |
+| loopback moves a model at a gigabyte a second | the download's limits are the network's; its risks are a stall, a short body and a compressed one |
 
 ## Where the line runs
 
 | choice | why |
 |---|---|
 | the front owns the envelopes' memo, the decodes in flight, the slicing, the prewarm, the model registry, the take's checks and the prefetch's timer | each waits on a decode, a socket or a timer, and the page polls the prewarm every 350 ms; none waits behind a verb |
-| the sidecar's arithmetic and text stay `k7-mediatek`'s | one producer of a sidecar for the file service and this piece; node's own vectors already hold it (`apps/k7-daw-backend/packages/k7-mediatek/tests/analysis.rs`) |
-| the `waveform` crate is not linked natively | Wasmtime's 350 ms for ten minutes is not what a person waits on, and a second build of the measure is a second producer to keep byte for byte |
+| the sidecar's arithmetic and text are `k7-mediatek`'s, over the `waveform` crate linked natively (`apps/k7-daw-backend/packages/waveform/docs/analysis.md`) | one producer of a sidecar for the file service and this piece, held by committed vectors (`apps/k7-daw-backend/packages/k7-mediatek/tests/analysis.rs`) |
 | `/account/cold-chains/download` is native where chains and media both answer (1p-D16, `file-chains.md`) | the route finds the chain, then starts each model in 1l's registry (the same one `/models/download` feeds); `/models/download` is native too |
 
 ## On disk and on the wire
@@ -84,7 +65,7 @@ An account's `Media` holds the envelopes' memo, the sliced memo, the prewarms' s
 | a take and its picture are judged by their real paths inside the record directory, and the directory by its real path inside one of the account's roots; the file that is opened is the real one (2451) | the TypeScript checked lexically, so a link in the record directory uploaded any file the server reads |
 | the landing wait is the TypeScript's, 20 s with a look every 250 ms and a size held twice; the take stays in the record directory and the answer is its file name and size; the picture is judged the same way (2452, 2453) | nothing is sent to a library: the project holds its takes |
 
-The tests run the real waveform module and a shell script that stands in for the engine (Unix only), and a raw HTTP server on
+The tests run the real decoder and a shell script that stands in for the engine (Unix only), and a raw HTTP server on
 `127.0.0.1:0`; the clock of the memos is a value a test turns. The engine's binary and the account's roots are the caller's.
 
 ## What the waveform cache and the prefetch decide
@@ -100,7 +81,7 @@ The tests run the real waveform module and a shell script that stands in for the
 | the sidecar's version is required, raised with every field the analysis starts writing | an older sidecar's fingerprint still matches, so without the gate it would never gain the field |
 | three layers: a memo keyed by source with the mtime as first gate, a freshness verdict that remembers only YES against both files' size and mtime, then the sidecars; decodes in flight are joined by source and sensitivity and a failed one is dropped | a stale verdict costs a rebuild anyway; a burst arriving during a decode would start a copy of the same decode each, and a failure must not be inherited |
 | prewarm decodes a few at a time, one at a time on a local install, and a newer prewarm or a delete cancels by killing the decoders | a decode holds a file's mono signal (57 MB for five minutes) and a phone is killed for memory first; on Windows a held `.wav` blocks a rename |
-| the analysis runs off the request thread, with no engine binary through the WebAssembly decoder | the CPU half held every other request, and a hosted service has no engine |
+| the analysis runs off the request thread, with no engine binary through the `waveform` crate's decoder | the CPU half held every other request, and a hosted service has no engine |
 | `low`, `mid` and `high` are optional in the envelope | a surface reading them degrades to a plain envelope rather than an empty one |
 | `wf_sig` folds the placement's window for a `whole` draw, the warp markers themselves and the sensitivity and onset corrections, and a cache in front of it folds the same | trimming `from` must miss the memo or the old picture stays; the timeline's own entry per clip is where the bug would come back |
 | `whole` means the material: the span is the source's full duration, the window is drawn windowless and shaded from the placement's, with timecode windows resolved on the tempo grid | the window is being judged against the file and must not also crop it; a clip file describes the bytes and a placement the use |

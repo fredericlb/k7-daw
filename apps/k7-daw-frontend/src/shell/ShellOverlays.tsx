@@ -43,7 +43,8 @@ import { GitScreensHost } from "../git/gitScreens";
 import { useGraphAt } from "../hooks/useGraphAt";
 import type { useProjectImport } from "../hooks/useProjectDialogs";
 import { isLibraryPath } from "../libraryTree";
-import { PaneBoundary } from "../PaneBoundary";
+import { BuilderWords } from "../moduleBuilderLabels";
+import type { PaneBoundary } from "../PaneBoundary";
 import { PairRequestsPrompt } from "../pairing/PairRequestsPrompt";
 import { m } from "../paraglide/messages.js";
 import {
@@ -54,6 +55,7 @@ import {
 } from "../state/shellStore";
 import type { EngineSyncState, WebProject } from "../types";
 import { useIsMobile } from "../useIsMobile";
+import { OverlayGuard } from "./OverlayGuard";
 import type { useGraphActions } from "./useGraphActions";
 
 // The assembly builder carries an editor and a language of its own: loaded when opened, not with the shell.
@@ -148,246 +150,313 @@ export function ShellOverlays({
   // The template's own graph is what the builder lists params from: an assembly folder IS a graph folder.
   const assemblyRead = useGraphAt(assemblyBuilder?.folder ?? null, reloadKey);
   const assemblyGraph = assemblyRead.error ? null : assemblyRead.graph;
+  // What every overlay's boundary shares; each names itself and says how it is put away.
+  const guarded = { resetKey: reloadKey, onError: paneError };
   return (
     <>
       {/* right-click context menu — opened by the timeline and the chains graph */}
       {menu && (
-        <ContextMenu
-          items={menu.items}
-          target={menu.target}
-          // The icons and names this person chose, from `ui settings commands`.
-          prefs={commandPrefs}
-          x={menu.x}
-          y={menu.y}
-          onPick={pickMenuItem}
-          // What the row under the pointer does, into the status line — stable, because the menu also calls it from an unmount cleanup.
-          onHint={setMenuHint}
+        <OverlayGuard
+          {...guarded}
+          name="context menu"
           onClose={() => setMenu(null)}
-        />
+        >
+          <ContextMenu
+            items={menu.items}
+            target={menu.target}
+            // The icons and names this person chose, from `ui settings commands`.
+            prefs={commandPrefs}
+            x={menu.x}
+            y={menu.y}
+            onPick={pickMenuItem}
+            // What the row under the pointer does, into the status line — stable, because the menu also calls it from an unmount cleanup.
+            onHint={setMenuHint}
+            onClose={() => setMenu(null)}
+          />
+        </OverlayGuard>
       )}
 
       {/* "which file?" — a module widget's library browser, the same popup as the `+`: both are a nested catalogue. */}
-      {presetPicker}
+      <OverlayGuard {...guarded} name="preset picker">
+        {presetPicker}
+      </OverlayGuard>
       {tapChain && (
-        <TapChainEditor
-          node={tapChain.node}
-          tap={tapChain.tap}
-          onAddModule={(x, y) =>
-            setModulePicker({
-              info: null,
-              x,
-              y,
-              nameFor: (n) => n,
-              onRef: (ref) =>
-                void runCommand(
-                  `node tap chain add ${JSON.stringify(tapChain.node)} ${JSON.stringify(tapChain.tap)} ${ref}`,
-                ),
-            })
-          }
-          renderCards={(nodes) => (
-            <TrackModulesPane
-              {...liveCardProps}
-              trackId=""
-              nodes={nodes}
-              // The chain's start, as a node that says so and does nothing: the sound arrives from there.
-              lead={TAP_CHAIN_INPUT}
-            />
-          )}
+        <OverlayGuard
+          {...guarded}
+          name="tap chain editor"
           onClose={() => setTapChain(null)}
-        />
+        >
+          <TapChainEditor
+            node={tapChain.node}
+            tap={tapChain.tap}
+            onAddModule={(x, y) =>
+              setModulePicker({
+                info: null,
+                x,
+                y,
+                nameFor: (n) => n,
+                onRef: (ref) =>
+                  void runCommand(
+                    `node tap chain add ${JSON.stringify(tapChain.node)} ${JSON.stringify(tapChain.tap)} ${ref}`,
+                  ),
+              })
+            }
+            renderCards={(nodes) => (
+              <TrackModulesPane
+                {...liveCardProps}
+                trackId=""
+                nodes={nodes}
+                // The chain's start, as a node that says so and does nothing: the sound arrives from there.
+                lead={TAP_CHAIN_INPUT}
+              />
+            )}
+            onClose={() => setTapChain(null)}
+          />
+        </OverlayGuard>
       )}
       {curveEdit && (
-        <CurveEditor
-          name={curveEdit.name}
-          isNew={curveEdit.isNew}
-          spec={curveEdit.spec}
-          num={projectDoc?.timeSigNumerator ?? 4}
-          den={projectDoc?.timeSigDenominator ?? 4}
-          events={curveEdit.events}
-          kind={curveEdit.kind}
-          // An update writes the curve and nothing else; a new one is created, THEN bound — in that order.
-          onSave={async (name, fields) => {
-            const written = { ok: false };
-            await runCommand(
-              `curve set ${name} ${JSON.stringify(fields)}`,
-              written,
-            );
-            const bind = curveEdit.bind;
-            // Bound only once the curve EXISTS: a binding to a curve that was refused is dropped by the compile.
-            if (bind && written.ok)
-              await runCommand(
-                `node automate ${bind.node} ${bind.param} ${name}`,
-              );
-          }}
+        <OverlayGuard
+          {...guarded}
+          name="curve editor"
           onClose={() => setCurveEdit(null)}
-        />
+        >
+          <CurveEditor
+            name={curveEdit.name}
+            isNew={curveEdit.isNew}
+            spec={curveEdit.spec}
+            num={projectDoc?.timeSigNumerator ?? 4}
+            den={projectDoc?.timeSigDenominator ?? 4}
+            events={curveEdit.events}
+            kind={curveEdit.kind}
+            // An update writes the curve and nothing else; a new one is created, THEN bound — in that order.
+            onSave={async (name, fields) => {
+              const written = { ok: false };
+              await runCommand(
+                `curve set ${name} ${JSON.stringify(fields)}`,
+                written,
+              );
+              const bind = curveEdit.bind;
+              // Bound only once the curve EXISTS: a binding to a curve that was refused is dropped by the compile.
+              if (bind && written.ok)
+                await runCommand(
+                  `node automate ${bind.node} ${bind.param} ${name}`,
+                );
+            }}
+            onClose={() => setCurveEdit(null)}
+          />
+        </OverlayGuard>
       )}
       {assetPicker && (
-        <AssetPicker
-          x={assetPicker.x}
-          y={assetPicker.y}
-          param={assetPicker.param}
-          files={assetPicker.files}
-          family={assetPicker.family}
-          onPick={(file) => {
-            const { module, param, commit } = assetPicker;
-            setAssetPicker(null);
-            if (commit) return void runCommand(commit(file));
-            // A file-valued param is a param — `node param <node> model <file>`, all three QUOTED, with `none` left bare (docs/moduleBuilder.md).
-            void runCommand(
-              file
-                ? `node param "${module}" "${param}" "${file}"`
-                : `node param "${module}" "${param}" none`,
-            );
-          }}
+        <OverlayGuard
+          {...guarded}
+          name="asset picker"
           onClose={() => setAssetPicker(null)}
-        />
+        >
+          <AssetPicker
+            x={assetPicker.x}
+            y={assetPicker.y}
+            param={assetPicker.param}
+            files={assetPicker.files}
+            family={assetPicker.family}
+            onPick={(file) => {
+              const { module, param, commit } = assetPicker;
+              setAssetPicker(null);
+              if (commit) return void runCommand(commit(file));
+              // A file-valued param is a param — `node param <node> model <file>`, all three QUOTED, with `none` left bare (docs/moduleBuilder.md).
+              void runCommand(
+                file
+                  ? `node param "${module}" "${param}" "${file}"`
+                  : `node param "${module}" "${param}" none`,
+              );
+            }}
+            onClose={() => setAssetPicker(null)}
+          />
+        </OverlayGuard>
       )}
 
       {/* "which module?" — opened by the `+` on a graph arrow, before any command */}
       {modulePicker && (
-        <ModulePicker
-          x={modulePicker.x}
-          y={modulePicker.y}
-          baseModules={baseModules}
-          onPick={onModulePick}
+        <OverlayGuard
+          {...guarded}
+          name="module picker"
           onClose={() => setModulePicker(null)}
-        />
+        >
+          <ModulePicker
+            x={modulePicker.x}
+            y={modulePicker.y}
+            baseModules={baseModules}
+            onPick={onModulePick}
+            onClose={() => setModulePicker(null)}
+          />
+        </OverlayGuard>
       )}
 
       {/* The documentation at #help — a PAGE, not a popin, so the reference reads as one ctrl-F-able document. */}
       {showHelp && (
-        <div className="fixed inset-0 z-50 bg-ground">
-          <HelpPage onBack={() => setShowHelp(false)} prefs={commandPrefs} />
-        </div>
+        <OverlayGuard
+          {...guarded}
+          name="help"
+          onClose={() => setShowHelp(false)}
+        >
+          <div className="fixed inset-0 z-50 bg-ground">
+            <HelpPage onBack={() => setShowHelp(false)} prefs={commandPrefs} />
+          </div>
+        </OverlayGuard>
       )}
 
       {/* The SCREEN surfaces were mounted here; they are panes in the column above now — apps/k7-daw-wasm/song/docs/surfaces.md. */}
 
       {/* The project's files did not all reach the engine's machine: fatal until reloaded (engineSync.md). */}
-      <EngineSyncFailedDialog
-        sync={
-          !frozen && engineSync && !syncRunning(engineSync) ? engineSync : null
-        }
-        onReload={async () => {
-          await api.retryEngineSync();
-        }}
-      />
+      <OverlayGuard {...guarded} name="engine sync">
+        <EngineSyncFailedDialog
+          sync={
+            !frozen && engineSync && !syncRunning(engineSync)
+              ? engineSync
+              : null
+          }
+          onReload={async () => {
+            await api.retryEngineSync();
+          }}
+        />
+      </OverlayGuard>
 
       {/* "import this .dawproject?" — clicking one in the tree lands here */}
-      <ImportDialog
-        path={imp.importPath}
-        busy={imp.importing}
-        error={imp.importError}
-        log={imp.importLog}
-        onConfirm={() => void imp.confirmImport()}
-        onOpen={() => void imp.openImported()}
-        onCancel={imp.cancelImport}
-      />
+      <OverlayGuard {...guarded} name="import" onClose={imp.cancelImport}>
+        <ImportDialog
+          path={imp.importPath}
+          busy={imp.importing}
+          error={imp.importError}
+          log={imp.importLog}
+          onConfirm={() => void imp.confirmImport()}
+          onOpen={() => void imp.openImported()}
+          onCancel={imp.cancelImport}
+        />
+      </OverlayGuard>
 
-      <GitScreensHost transport={gitTransport} />
+      <OverlayGuard {...guarded} name="git">
+        <GitScreensHost transport={gitTransport} />
+      </OverlayGuard>
       {/* The command editor screen: the one full-screen slot, opened from Settings, Editor, Commands and shortcuts (docs/shell.md). */}
       {commandsPage && (
-        <div className="absolute inset-0 z-40 bg-ground">
-          <CommandsSettings
-            // The whole catalogue, both halves: a page that arranged only one would order a menu it does not draw.
-            commands={allCommands}
-            prefs={commandPrefs}
-            onSave={saveCommandPrefs}
-            onBack={() => setCommandsPage(false)}
-          />
-        </div>
+        <OverlayGuard
+          {...guarded}
+          name="commands page"
+          onClose={() => setCommandsPage(false)}
+        >
+          <div className="absolute inset-0 z-40 bg-ground">
+            <CommandsSettings
+              // The whole catalogue, both halves: a page that arranged only one would order a menu it does not draw.
+              commands={allCommands}
+              prefs={commandPrefs}
+              onSave={saveCommandPrefs}
+              onBack={() => setCommandsPage(false)}
+            />
+          </div>
+        </OverlayGuard>
       )}
 
       {/* The shared module builder over the whole shell; it holds no engine link, so no factory banks and no live params (docs/moduleBuilder.md). */}
       {assemblyBuilder && (
-        <div className="absolute inset-0 z-30 bg-ground">
-          <Suspense fallback={null}>
-            <PaneBoundary
-              name="assembly builder"
-              resetKey={reloadKey}
-              onError={paneError}
-            >
-              <AssemblyBuilder
-                store={moduleStore}
-                path={assemblyBuilder.file}
-                graph={assemblyGraph}
-                vimMode={vimMode}
-                // A template lives in the library, so it opens the way a shared module does: locked.
-                readOnly={
-                  isLibraryPath(assemblyBuilder.file) && !assemblyUnlocked
-                }
-                onRequestEdit={
-                  isLibraryPath(assemblyBuilder.file) && !assemblyUnlocked
-                    ? () => setAssemblyUnlocked(true)
-                    : undefined
-                }
-                onClose={() => {
-                  setAssemblyBuilder(null);
-                  setAssemblyUnlocked(false);
-                  bumpReload();
-                }}
-              />
-            </PaneBoundary>
-          </Suspense>
-        </div>
+        <OverlayGuard
+          {...guarded}
+          name="assembly builder"
+          onClose={() => setAssemblyBuilder(null)}
+        >
+          <div className="absolute inset-0 z-30 bg-ground">
+            <Suspense fallback={null}>
+              <BuilderWords>
+                <AssemblyBuilder
+                  store={moduleStore}
+                  path={assemblyBuilder.file}
+                  graph={assemblyGraph}
+                  vimMode={vimMode}
+                  // A template lives in the library, so it opens the way a shared module does: locked.
+                  readOnly={
+                    isLibraryPath(assemblyBuilder.file) && !assemblyUnlocked
+                  }
+                  onRequestEdit={
+                    isLibraryPath(assemblyBuilder.file) && !assemblyUnlocked
+                      ? () => setAssemblyUnlocked(true)
+                      : undefined
+                  }
+                  onClose={() => {
+                    setAssemblyBuilder(null);
+                    setAssemblyUnlocked(false);
+                    bumpReload();
+                  }}
+                />
+              </BuilderWords>
+            </Suspense>
+          </div>
+        </OverlayGuard>
       )}
 
       {/* Confirm before undoing a process step — it restores a bounced audio file. */}
-      <Dialog
-        open={!!undoConfirm}
-        onOpenChange={(o) => {
-          if (!o && undoConfirm) {
-            undoConfirm.resolve(false);
-            setUndoConfirm(null);
-          }
-        }}
-      >
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>{m["undo.processTitle"]()}</DialogTitle>
-            <DialogDescription>
-              {undoConfirm
-                ? m["undo.processBody"]({
-                    files: undoConfirm.files.join(", ") || undoConfirm.label,
-                  })
-                : ""}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button
-              variant="secondary"
-              onClick={() => {
-                undoConfirm?.resolve(false);
-                setUndoConfirm(null);
-              }}
-            >
-              {m["common.cancel"]()}
-            </Button>
-            <Button
-              onClick={() => {
-                undoConfirm?.resolve(true);
-                setUndoConfirm(null);
-              }}
-            >
-              {m["common.confirm"]()}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <OverlayGuard {...guarded} name="undo confirm">
+        <Dialog
+          open={!!undoConfirm}
+          onOpenChange={(o) => {
+            if (!o && undoConfirm) {
+              undoConfirm.resolve(false);
+              setUndoConfirm(null);
+            }
+          }}
+        >
+          <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle>{m["undo.processTitle"]()}</DialogTitle>
+              <DialogDescription>
+                {undoConfirm
+                  ? m["undo.processBody"]({
+                      files: undoConfirm.files.join(", ") || undoConfirm.label,
+                    })
+                  : ""}
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  undoConfirm?.resolve(false);
+                  setUndoConfirm(null);
+                }}
+              >
+                {m["common.cancel"]()}
+              </Button>
+              <Button
+                onClick={() => {
+                  undoConfirm?.resolve(true);
+                  setUndoConfirm(null);
+                }}
+              >
+                {m["common.confirm"]()}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </OverlayGuard>
 
       {/* Every toast of the shell, above everything: bottom, and the plugin scan at the top (docs/shell.md). */}
-      <Toaster
-        phone={phone}
-        dismissLabel={m["common.dismiss"]()}
-        regionLabel={m["toast.region"]()}
-      />
+      <OverlayGuard {...guarded} name="notifications">
+        <Toaster
+          phone={phone}
+          dismissLabel={m["common.dismiss"]()}
+          regionLabel={m["toast.region"]()}
+          detailsLabel={m["pane.details"]()}
+        />
+      </OverlayGuard>
       {/* A LAN device asking to pair, answered here when this page runs on the engine's machine — docs/pairing.md. */}
-      <PairRequestsPrompt engine={engineRef.current} connected={connected} />
+      <OverlayGuard {...guarded} name="pairing">
+        <PairRequestsPrompt engine={engineRef.current} connected={connected} />
+      </OverlayGuard>
       {/* A sample, clip, patch or plugin the engine is playing the project without (engineMissing.ts). */}
-      <EngineMissingDialog engine={engineRef.current} />
+      <OverlayGuard {...guarded} name="engine missing">
+        <EngineMissingDialog engine={engineRef.current} />
+      </OverlayGuard>
       {/* The app's own confirm/prompt, in place of the OS box that ignored the Escape ladder. */}
-      <AskHostK7 />
+      <OverlayGuard {...guarded} name="question">
+        <AskHostK7 />
+      </OverlayGuard>
     </>
   );
 }

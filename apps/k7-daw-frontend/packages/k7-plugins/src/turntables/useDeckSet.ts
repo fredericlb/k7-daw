@@ -2,16 +2,14 @@
 // gesture that changes either. Held by Studio, not by a view, so it outlives the tab you are
 // looking at. See docs/deckSet.md.
 //
-// OVER 500 LINES, and staying there for now: what is left is ONE hook, i.e. one state machine
-// whose refs and effects read each other. What could leave already has — `loop`, `grid` and the
-// vocabulary. Splitting the rest means splitting state, and this file has no test to catch a
-// regression: write `useDeckSet.test.ts` first. docs/deckSet.md carries the seam list.
+// OVER 500 LINES: what is left is one state machine whose refs and effects read each other (the
+// tempos, the document's re-sends, the returned desk). Its reads, cues, scratch and knobs are
+// beside it, and useDeckSet.test.ts covers the gestures — docs/deckSet.md.
 
 import {
   type ParamKey,
   usePluginParamsOf,
 } from "@studio/engine-browser/params";
-import type { ProjectDoc } from "@studio/engine-protocol/project";
 import type { WebGraph } from "@studio/graph-model";
 import {
   alignSeek,
@@ -23,11 +21,9 @@ import {
   metronomeDeck,
   nudgedTempos,
   offlinePublish,
-  platterKey,
   platterRate,
   plattersOf,
   resolveBindings,
-  scratchDelay,
   stretchTargets,
   syncedTempos,
   valueFor,
@@ -36,10 +32,9 @@ import {
 } from "@studio/k7-wasm/desk";
 import { STEMS, type Stem, stemControl } from "@studio/k7-wasm/stems";
 import type { MixView as MixViewFile } from "@studio/k7-wasm/text";
-import { editMix, mixCues } from "@studio/k7-wasm/text";
-import { projectApi as api } from "@studio/project-shell/project";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { m } from "../paraglide/messages.js";
+import { knob } from "./deckKnobs";
 import {
   CENSOR_RATE,
   DECKS,
@@ -64,16 +59,12 @@ import {
   leavesByItsOwnPair,
   shownValue,
 } from "./mixBindings";
-import {
-  MIX_FILE,
-  MIX_VIEW_FILE,
-  readMixText,
-  readMixView,
-  readPlaylistText,
-  writeMixText,
-} from "./mixView";
+import { MIX_VIEW_FILE } from "./mixView";
+import { useCues } from "./useCues";
 import { type DeckLoops, useDeckLoops } from "./useDeckLoops";
+import { useDeskReads } from "./useDeskReads";
 import { useDrawnNeedles } from "./useDrawnNeedles";
+import { useScratch } from "./useScratch";
 
 /** How often a tempo may reach the engine while a control moves — a rate rides in the document, docs/bpm.md. */
 const LIVE_WARP_MS = 120;
@@ -212,9 +203,6 @@ export interface DeckSet extends DeckLoops {
   fromGraph: (module: string, name: string, value: number) => void;
 }
 
-/** A read that failed: the desk keeps what it had rather than reading the blip as "empty". */
-const KEEP = Symbol("keep");
-
 export function useDeckSet(
   deck: Deck,
   project: string,
@@ -233,57 +221,23 @@ export function useDeckSet(
   const [eq, setEq] = useState<Record<string, number>>({});
   /** Which decks the USER has started. A platter carries its own transport — see docs/turntable.md. */
   const [started, setStarted] = useState<DeckPlaying>({});
-  const [view, setView] = useState<MixViewFile>({});
-  const [compiled, setCompiled] = useState<ProjectDoc | null>(null);
   const [deskError, setDeskError] = useState<string | null>(null);
-  /** mix.k7x as TEXT, because writing a cue edits it in place and keeps its comments (docs/cues.md). */
-  const [mixText, setMixText] = useState("");
-  // Which project the desk's reads belong to, and whether its cue sheet was ever read — the guard on writing one.
-  const shownProject = useRef<string | null>(null);
-  const mixReadFor = useRef<string | null>(null);
-  /** `undefined` until the read lands, and again for a surface naming no playlist — so the effect sets it. */
-  const [playlistText, setPlaylistText] = useState<string | null | undefined>(
-    undefined,
+  const loadsRef = useRef(loads);
+  loadsRef.current = loads;
+  const { mixText, cueSheetRead, cuesOf, setCue, cueAt } = useCues(
+    project,
+    loads,
+    loadsRef,
+    setDeskError,
   );
 
-  // The bindings and the compile, refetched when the project moves — each allowed to fail alone, in parallel.
-  useEffect(() => {
-    let stop = false;
-    // A failed read KEEPS what the desk had (`KEEP`) — on the same project; another project's would be wrong.
-    const sameProject = shownProject.current === project;
-    const kept = <T>(p: Promise<T>): Promise<T | typeof KEEP> =>
-      p.catch(() => KEEP);
-    void (async () => {
-      const [v, cues, list, doc] = await Promise.all([
-        // The host's own map wins and skips the read: an k7 song has no `views/mix.k7x` to ask for.
-        mapping ? Promise.resolve(mapping) : kept(readMixView(project)),
-        kept(readMixText(project)),
-        // Not read when the surface names none: a 404 per reload would say "missing" about an unclaimed file.
-        playlist
-          ? kept(readPlaylistText(playlist))
-          : Promise.resolve(undefined),
-        kept(api.engineDoc()),
-      ]);
-      if (stop) return;
-      shownProject.current = project;
-      if (v !== KEEP) setView(v);
-      else if (!sameProject) setView({});
-      if (cues !== KEEP) {
-        setMixText(cues);
-        mixReadFor.current = project;
-      } else if (!sameProject) {
-        setMixText("");
-        mixReadFor.current = null;
-      }
-      if (list !== KEEP) setPlaylistText(list);
-      else if (!sameProject) setPlaylistText(null);
-      if (doc !== KEEP) setCompiled(doc);
-      else if (!sameProject) setCompiled(null);
-    })();
-    return () => {
-      stop = true;
-    };
-  }, [project, rev, mapping, playlist]);
+  const { view, compiled, playlistText } = useDeskReads(
+    project,
+    rev,
+    mapping,
+    playlist,
+    cueSheetRead,
+  );
 
   const wiring = useMemo(() => resolveBindings(view, graph), [view, graph]);
   // Only the params a control is bound to: a frame of any other watched plugin re-renders no desk.
@@ -313,8 +267,6 @@ export function useDeckSet(
     [wiring],
   );
   const mix = shownValue(bindingFor("crossfade"), held, live) ?? MIX_CENTRE;
-  // Every song's cues, by ref — re-read from the text, so the file stays the one place a cue lives.
-  const cues = useMemo(() => mixCues(mixText).markers, [mixText]);
   const canAlign = DECKS.every((d) => tempos[d]?.phase !== undefined);
   // Asked for, not necessarily happening: the wish is kept and the possibility derived (docs/metronome.md).
   const [wantsClick, setWantsClick] = useState(false);
@@ -340,8 +292,6 @@ export function useDeckSet(
   const latest = useRef(stretches);
   latest.current = stretches;
   // The state a STALE copy of this object must still read correctly — see docs/deckSet.md.
-  const loadsRef = useRef(loads);
-  loadsRef.current = loads;
   const fadersRef = useRef(faders);
   fadersRef.current = faders;
   const keylocksRef = useRef(keylocks);
@@ -349,49 +299,21 @@ export function useDeckSet(
   // …and the derivations a stale caller would otherwise map through, for the same reason.
   const derived = useRef({ wiring, plugins, master });
   derived.current = { wiring, plugins, master };
-  // A cue is written a second after the press, so the text it edits must be the one on disk NOW.
-  const mixRef = useRef(mixText);
-  mixRef.current = mixText;
   const temposRef = useRef(tempos);
   temposRef.current = tempos;
   const dragging = useRef(false);
-  /** Which decks have a hand on them — so KEY is switched twice per gesture and not sixty times a second. */
-  const scratching = useRef<Partial<Record<DeckId, boolean>>>({});
-  /** The scratch throttle: when the last rate went out, the newest one waiting, and the timer carrying it. */
-  const lastScratch = useRef(0);
-  const scratchWaiting = useRef<Partial<Record<DeckId, number>>>({});
-  const scratchTimer = useRef<number | null>(null);
   /** What the engine was last told to stretch by — the drag compares against this, not the previous frame. */
   const sentRef = useRef<DeckTempos>({});
   const lastWarp = useRef(0);
   const warpTimer = useRef<number | null>(null);
   const settle = useRef<number | null>(null);
 
-  /** One scratch, straight at the platters. The THROTTLE is above it — docs/scratch.md. */
-  const sendScratch = (deckId: DeckId, rate: number | null) => {
-    const platters = deck.engine
-      ? plattersOf(deckId, loadsRef.current[deckId])
-      : [];
-    if (!platters.length) return;
-    // A hand on the record is a VARISPEED, always — `platterKey` is where that rule lives.
-    const holding = rate !== null;
-    const key = !!scratching.current[deckId] !== holding;
-    if (key) scratching.current[deckId] = holding;
-    // Letting go hands it back to whatever it was doing — the rate the DOCUMENT would have sent.
-    const back = platterRate(
-      temposRef.current[deckId],
-      !!runningRef.current[deckId],
-    );
-    for (const id of platters) {
-      if (key)
-        deck.engine?.setPluginParam(
-          id,
-          "Key",
-          platterKey(temposRef.current[deckId], holding),
-        );
-      deck.engine?.setPluginParam(id, "Rate", rate === null ? back : rate);
-    }
-  };
+  const { send, scratch, underHand } = useScratch(
+    deck,
+    loadsRef,
+    temposRef,
+    runningRef,
+  );
 
   const commit = useCallback(
     (next: DeckTempos = latest.current, on: DeckLoads = loadsRef.current) => {
@@ -459,7 +381,7 @@ export function useDeckSet(
     raw: (d) => needleRef.current(d),
     // Under a hand the rate is the hand's, changing faster than a frame reports it: draw the needle as it is.
     rate: (d) =>
-      scratching.current[d]
+      underHand(d)
         ? 0
         : platterRate(temposRef.current[d], !!runningRef.current[d]),
     loop: (d) =>
@@ -516,8 +438,6 @@ export function useDeckSet(
   useEffect(
     () => () => {
       if (warpTimer.current !== null) window.clearTimeout(warpTimer.current);
-      if (scratchTimer.current !== null)
-        window.clearTimeout(scratchTimer.current);
       if (settle.current !== null) window.clearTimeout(settle.current);
     },
     [],
@@ -546,15 +466,6 @@ export function useDeckSet(
     for (const p of offlinePublish(wiring.bindings, tempos, TEMPO_SOURCE_PARAM))
       deck.setModuleParam(p.module, p.param, p.value);
   }, [wiring, tempos, deck.setModuleParam]);
-
-  /** Is this control bound to a plugin the engine has actually LOADED? The four knobs' one question. */
-  const wired = useCallback(
-    (control: string): boolean => {
-      const b = bindingFor(control);
-      return !!b && hasPlugin(b, plugins);
-    },
-    [bindingFor, plugins],
-  );
 
   /** The engine's `levels[]` are indexed by the DOCUMENT's track order — see docs/mix.md.
    *
@@ -602,6 +513,9 @@ export function useDeckSet(
     [pushParam],
   );
 
+  // What every knob is read and turned through (deckKnobs.ts).
+  const rig = { bindingFor, eq, live, plugins, turn };
+
   const nudge = useCallback(
     (deckId: DeckId, bpm: number) => {
       dragging.current = true;
@@ -648,37 +562,21 @@ export function useDeckSet(
 
     eqOf: (deckId) =>
       Object.fromEntries(
-        EQ_BANDS.map((b) => {
-          const id = `${deckId}.${b.id}`;
-          return [b.id, shownValue(bindingFor(id), eq[id], live)];
-        }).filter(([, v]) => v !== undefined),
+        EQ_BANDS.map((b) => [b.id, knob(rig, deckId, b.id).value()]).filter(
+          ([, v]) => v !== undefined,
+        ),
       ),
-    eqLive: (deckId) =>
-      EQ_BANDS.some((b) => {
-        const x = bindingFor(`${deckId}.${b.id}`);
-        return !!x && hasPlugin(x, plugins);
-      }),
+    eqLive: (deckId) => EQ_BANDS.some((b) => knob(rig, deckId, b.id).live()),
 
-    // The filter rides the same two rails as the EQ: a real plugin param, sent per pixel.
-    filterOf: (deckId) => {
-      const id = `${deckId}.filter`;
-      return shownValue(bindingFor(id), eq[id], live);
-    },
-    filterLive: (deckId) => {
-      const x = bindingFor(`${deckId}.filter`);
-      return !!x && hasPlugin(x, plugins);
-    },
-
-    // The gain staging and the echo ride the SAME two rails as the EQ: a real plugin param, per pixel.
-    trimOf: (deckId) =>
-      shownValue(bindingFor(`${deckId}.trim`), eq[`${deckId}.trim`], live),
-    trimLive: (deckId) => wired(`${deckId}.trim`),
-    levelOf: (deckId) =>
-      shownValue(bindingFor(`${deckId}.level`), eq[`${deckId}.level`], live),
-    levelLive: (deckId) => wired(`${deckId}.level`),
-    echoOf: (deckId) =>
-      shownValue(bindingFor(`${deckId}.echo`), eq[`${deckId}.echo`], live),
-    echoLive: (deckId) => wired(`${deckId}.echo`),
+    // The filter, the gain staging and the echo ride the same two rails as the EQ (deckKnobs.ts).
+    filterOf: (deckId) => knob(rig, deckId, "filter").value(),
+    filterLive: (deckId) => knob(rig, deckId, "filter").live(),
+    trimOf: (deckId) => knob(rig, deckId, "trim").value(),
+    trimLive: (deckId) => knob(rig, deckId, "trim").live(),
+    levelOf: (deckId) => knob(rig, deckId, "level").value(),
+    levelLive: (deckId) => knob(rig, deckId, "level").live(),
+    echoOf: (deckId) => knob(rig, deckId, "echo").value(),
+    echoLive: (deckId) => knob(rig, deckId, "echo").live(),
 
     // The STRIP's own track, read off the trim's address — `chain:module`, so the chain is the track.
     // The trim and not the fader on purpose: this meter is PRE-fader, which is what sets a trim.
@@ -687,10 +585,7 @@ export function useDeckSet(
     trackOrder,
 
     // The headphone send rides the same rails again — and unwired is an ordinary state here (docs/cue.md).
-    cueWired: (deckId) => {
-      const x = bindingFor(`${deckId}.cue`);
-      return !!x && hasPlugin(x, plugins);
-    },
+    cueWired: (deckId) => knob(rig, deckId, "cue").live(),
     // …plus the machine's half: a loaded send with nowhere to go would be a button that lit and lied.
     cueLive: (deckId) => {
       const x = bindingFor(`${deckId}.cue`);
@@ -717,34 +612,8 @@ export function useDeckSet(
     mixText,
     playlistText,
 
-    cuesOf: (deckId) => {
-      const id = loads[deckId]?.id;
-      return id ? (cues[id] ?? []) : [];
-    },
-
-    setCue: (deckId, slot, at) => {
-      const load = loadsRef.current[deckId];
-      if (!load) return;
-      // Never written from a sheet this desk has not read: the whole file would go with it.
-      if (mixReadFor.current !== project) {
-        setDeskError(m["desk.mixUnread"]({ file: MIX_FILE }));
-        return;
-      }
-      const ref = load.id;
-      const next = [...(cues[ref] ?? [])];
-      while (next.length <= slot) next.push(null);
-      next[slot] = at;
-
-      // The text on disk is edited, never reprinted from a parse — its comments are the worked example.
-      const text = editMix(mixRef.current, [
-        { op: "withMarkers", ref, markers: next },
-      ]).text;
-      setMixText(text);
-      void writeMixText(project, text).catch((e: Error) =>
-        // Said out loud: the button has already gone coloured, so a silent failure would lose the cue.
-        setDeskError(m["desk.cueFailed"]({ file: MIX_FILE, error: e.message })),
-      );
-    },
+    cuesOf,
+    setCue,
 
     place: (deckId, source) => placeRef.current(deckId, source),
     // Signed seconds off where it is NOW — read through the deck's own needle, whichever way it plays.
@@ -757,35 +626,7 @@ export function useDeckSet(
     canStartAlone: (deckId) => !!loadsRef.current[deckId],
     // Every record is on a platter now, so the only thing that cannot be scratched is an empty deck.
     canScratch: (deckId) => !!loadsRef.current[deckId],
-    scratch: (deckId, rate) => {
-      // Letting go is never delayed and never dropped: it is what hands the record back — docs/scratch.md.
-      if (rate === null) {
-        if (scratchTimer.current !== null) {
-          window.clearTimeout(scratchTimer.current);
-          scratchTimer.current = null;
-        }
-        scratchWaiting.current = {};
-        sendScratch(deckId, null);
-        return;
-      }
-      const now = performance.now();
-      const wait = scratchDelay(now - lastScratch.current, rate);
-      if (wait <= 0) {
-        lastScratch.current = now;
-        sendScratch(deckId, rate);
-        return;
-      }
-      // Too soon: keep the NEWEST rate and let the timer carry it, so the hand's last position wins.
-      scratchWaiting.current[deckId] = rate;
-      if (scratchTimer.current !== null) return;
-      scratchTimer.current = window.setTimeout(() => {
-        scratchTimer.current = null;
-        lastScratch.current = performance.now();
-        const due = scratchWaiting.current;
-        scratchWaiting.current = {};
-        for (const [d, r] of Object.entries(due)) sendScratch(d as DeckId, r);
-      }, wait);
-    },
+    scratch,
     toggleDeck: (deckId) => {
       // An empty deck has no platter to start, and the transport is not one either.
       if (!loadsRef.current[deckId]) return;
@@ -793,8 +634,7 @@ export function useDeckSet(
     },
 
     jumpCue: (deckId, slot) => {
-      const id = loadsRef.current[deckId]?.id;
-      const at = id ? cues[id]?.[slot] : null;
+      const at = cueAt(deckId, slot);
       if (at == null) return;
       // A loop would wrap the needle straight back in, so the cue would be pressed and not heard.
       looping.loopOff(deckId);
@@ -924,29 +764,21 @@ export function useDeckSet(
       // Compiled but bound to no loaded plugin — the stand-in's levels are not in THIS document.
       setDeskError(m["desk.xfadeUnbound"]({ file: MIX_VIEW_FILE }));
     },
-    turnEq: (deckId, band, dB) => {
-      const id = `${deckId}.${band}`;
-      setEq((e) => ({ ...e, [id]: dB }));
-      pushParam(id, dB);
-    },
-    turnFilter: (deckId, value) => {
-      const id = `${deckId}.filter`;
-      setEq((e) => ({ ...e, [id]: value }));
-      pushParam(id, value);
-    },
-    turnTrim: (deckId, dB) => turn(`${deckId}.trim`, dB),
-    turnLevel: (deckId, dB) => turn(`${deckId}.level`, dB),
-    turnEcho: (deckId, wet) => turn(`${deckId}.echo`, wet),
+    turnEq: (deckId, band, dB) => knob(rig, deckId, band).turn(dB),
+    turnFilter: (deckId, value) => knob(rig, deckId, "filter").turn(value),
+    turnTrim: (deckId, dB) => knob(rig, deckId, "trim").turn(dB),
+    turnLevel: (deckId, dB) => knob(rig, deckId, "level").turn(dB),
+    turnEcho: (deckId, wet) => knob(rig, deckId, "echo").turn(wet),
 
     // A CENSOR is a scratch the desk performs: the record runs backwards while the button is held,
     // and letting go hands it back to whatever it was doing. No module, no binding — docs/fx.md.
-    censor: (deckId, on) => sendScratch(deckId, on ? CENSOR_RATE : null),
+    censor: (deckId, on) => send(deckId, on ? CENSOR_RATE : null),
     canCensor: (deckId) => !!loadsRef.current[deckId],
 
     // …and an ECHO-OUT is a MACRO over two of the desk's own controls: the echo full, the channel
     // shut. It composes what a hand could do rather than binding a param of its own — docs/fx.md.
     echoOut: (deckId, on) => {
-      if (!wired(`${deckId}.echo`)) return;
+      if (!knob(rig, deckId, "echo").live()) return;
       const level = `${deckId}.level`;
       // Ignored rather than re-armed: a second press while held would record the FLOOR as the
       // level to come back to, and letting go would leave the channel shut.

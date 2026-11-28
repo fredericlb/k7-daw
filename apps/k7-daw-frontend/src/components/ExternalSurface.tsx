@@ -19,14 +19,15 @@ import type { TransportAction } from "@studio/engine-protocol";
 import type { Deck } from "@studio/k7-plugins/turntables/engine";
 import type { ProjectSurface } from "@studio/k7-wasm/types";
 import { surfacesUrl } from "@studio/project-shell/launch";
+import { Toaster } from "@studio/project-shell/toast";
 import { Button } from "@studio/ui/button";
 import { ChevronLeft, House, Unplug } from "@studio/ui/icons";
 import { Spinner } from "@studio/ui/spinner";
 import type { WebVideoProject } from "@studio/web-protocol";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { api, engines } from "../api";
+import { useCallback, useMemo, useRef, useState } from "react";
 import type { CommandPrefs } from "../commandPrefs";
 import type { TimelineHandle } from "../components/TimelineTab";
+import { useCommandCatalogue } from "../hooks/useCommandCatalogue";
 import { useCommandKeys } from "../hooks/useCommandKeys";
 import { useEngineLink } from "../hooks/useEngineLink";
 import { useFullscreen } from "../hooks/useFullscreen";
@@ -68,7 +69,21 @@ const QUIET_UI = new Set([
 
 const noPlace = { current: () => false };
 
-export function ExternalSurface({
+/** The surface with its own toasts: nothing above this screen draws them, so a failed preferences load would go unsaid. */
+export function ExternalSurface(props: Parameters<typeof Surface>[0]) {
+  return (
+    <>
+      <Toaster
+        dismissLabel={m["common.dismiss"]()}
+        regionLabel={m["toast.region"]()}
+        detailsLabel={m["pane.details"]()}
+      />
+      <Surface {...props} />
+    </>
+  );
+}
+
+function Surface({
   name,
   project,
   engineUrl,
@@ -191,21 +206,8 @@ export function ExternalSurface({
   /** Running a command, and the reload key every surface here reads — held at THIS level, a second copy being two ages of one project. */
   const commands = useSurfaceCommands(setStatus, runLocal);
 
-  /** The command catalogue and this person's layer over it, fetched once: a remapped play key has to keep working on the tablet. */
-  const [backendCmds, setBackendCmds] = useState<CommandInfo[]>([]);
-  const [commandPrefs, setCommandPrefs] = useState<CommandPrefs>({});
-  useEffect(() => {
-    void api
-      .commands()
-      .then(setBackendCmds)
-      .catch(() => {});
-    void engines
-      .prefs()
-      .then((p: unknown) =>
-        setCommandPrefs((p as { commands?: CommandPrefs })?.commands ?? {}),
-      )
-      .catch(() => {}); // never saved any: the defaults are the catalogue's own
-  }, []);
+  // The command catalogue and this person's layer over it: a remapped play key has to keep working on the tablet.
+  const { backendCmds, commandPrefs } = useCommandCatalogue();
   const effKeys = useMemo(() => effectiveKeys(commandPrefs), [commandPrefs]);
 
   /** The line a menu entry PRE-WRITES: ONE footer input, there being no command bar here and no dropping the entries that owe an argument. */

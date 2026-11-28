@@ -3,8 +3,10 @@
 // the desktop's, from apps/k7-daw-backend/standalone.json. One front per PROCESS, like the supervisor and the engine:
 // it is started once, and a start that failed is the one thing a retry redoes. See apps/k7-daw-engine/k7-runtime/docs/ios.md.
 
+import CryptoKit
 import Foundation
 import os
+import Security
 
 final class BackendHost {
     static let shared = BackendHost()
@@ -21,8 +23,28 @@ final class BackendHost {
     static var origin: String { "http://127.0.0.1:\(port)" }
     /// What every part that derives a loopback address is told — the front, the supervisor, the pages.
     static var portsSpec: String { "k7=\(port)" }
-    /// k7's first page: the page asks `/auth/me` for its token itself (apps/k7-daw-backend/docs/sessions.md).
-    static var home: String { "\(origin)/" }
+    /// k7's first page behind a launch link of one use, so no other process takes the session (apps/k7-daw-backend/docs/sessions.md).
+    static var home: String {
+        guard !launchSecret.isEmpty else { return "\(origin)/" }
+        let nonce = randomHex(16)
+        let ms = UInt64(Date().timeIntervalSince1970 * 1000)
+        return "\(origin)/auth/launch?t=\(ms)&n=\(nonce)&m=\(signature(launchSecret, ms, nonce))&next=%2F"
+    }
+
+    /// This launch's secret; none in a test run, which names its own port and takes the cookie from `/auth/me`.
+    static let launchSecret: String = ProcessInfo.processInfo.environment["K7_STUDIO_PORT"] == nil ? randomHex(32) : ""
+
+    /// HMAC-SHA256 of `k7-launch:<ms>:<nonce>` under the secret, as the front checks it (`k7_front::launch`).
+    static func signature(_ key: String, _ ms: UInt64, _ nonce: String) -> String {
+        let mac = HMAC<SHA256>.authenticationCode(for: Data("k7-launch:\(ms):\(nonce)".utf8), using: SymmetricKey(data: Data(key.utf8)))
+        return mac.map { String(format: "%02x", $0) }.joined()
+    }
+
+    private static func randomHex(_ count: Int) -> String {
+        var bytes = [UInt8](repeating: 0, count: count)
+        _ = SecRandomCopyBytes(kSecRandomDefault, count, &bytes)
+        return bytes.map { String(format: "%02x", $0) }.joined()
+    }
 
     /// What the shell page shows: `starting` with a step (`launching`), `ready`, or `failed` with why.
     struct Status {
@@ -184,7 +206,6 @@ final class BackendHost {
             "K7_FILES": "front",
             "K7_FRONTEND_DIST": bundle.appendingPathComponent("dist").path,
             "K7_CODE_ROOT": bundle.appendingPathComponent("code").path,
-            "K7_FRONT_CACHE": root.appendingPathComponent("front-cache").path,
         ]
         // The desktop's table: the local user on loopback.
         for (key, value) in Self.table["env"] as? [String: String] ?? [:] { env[key] = value }
@@ -198,6 +219,8 @@ final class BackendHost {
         if FileManager.default.fileExists(atPath: TrustedCas.file.path) {
             env["K7_EXTRA_CA_CERTS"] = TrustedCas.file.path
         }
+        // The cookie through this app's launch link alone.
+        if !Self.launchSecret.isEmpty { env["K7_LAUNCH_SECRET"] = Self.launchSecret }
         return env
     }
 

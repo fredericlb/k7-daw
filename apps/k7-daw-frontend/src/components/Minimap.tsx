@@ -3,6 +3,7 @@
 // tall as a scrubber; under the pointer it grows UPWARD to its full height, over the panes,
 // and leaves the bar's height alone. A click or a drag scrubs; the song always fits the width.
 
+import { canHover } from "@studio/ui/lib/hover";
 import { memo, useCallback, useMemo, useRef, useState } from "react";
 import { usePlayheadFrames } from "../hooks/usePlayheadFrames";
 import { m } from "../paraglide/messages.js";
@@ -95,12 +96,12 @@ export const Minimap = memo(function Minimap({
         onPointerMove={(e) => {
           if (e.buttons & 1) seekTo(e.clientX); // drag to scrub
         }}
-        // A finger has no hover: on a phone the strip stays folded and a tap still seeks.
-        onPointerEnter={(e) => e.pointerType === "mouse" && setPeeked(true)}
+        // A finger has no hover: on a phone the strip stays folded and a tap still seeks; a mouse or a hovering Pencil unfolds it.
+        onPointerEnter={(e) => canHover(e.pointerType) && setPeeked(true)}
         onPointerLeave={(e) => !(e.buttons & 1) && setPeeked(false)}
         onLostPointerCapture={(e) =>
           setPeeked(
-            e.pointerType === "mouse" && e.currentTarget.matches(":hover"),
+            canHover(e.pointerType) && e.currentTarget.matches(":hover"),
           )
         }
         title={m["minimap.movePlayhead"]()}
@@ -123,7 +124,7 @@ export const Minimap = memo(function Minimap({
             <div
               key={`video:${row.track.id}`}
               title={`${row.track.name} — a video lane`}
-              className="absolute inset-x-0 bg-violet-500/40"
+              className="absolute inset-x-0 bg-primary/40"
               style={{ top: ri * rowH, height: rowH }}
             />
           ) : row.kind === "automation" ? (
@@ -147,7 +148,7 @@ export const Minimap = memo(function Minimap({
           ) : (
             <div
               key={row.track.id}
-              className={`absolute inset-x-0 ${hlTrack === row.track.id ? "bg-amber-400/15 outline outline-1 -outline-offset-1 outline-amber-400" : ""}`}
+              className={`absolute inset-x-0 ${hlTrack === row.track.id ? "bg-warn/15 outline outline-1 -outline-offset-1 outline-warn" : ""}`}
               style={{ top: ri * rowH, height: rowH }}
             >
               {row.track.clips.map((c, i) => (
@@ -157,7 +158,7 @@ export const Minimap = memo(function Minimap({
                   // A clip open in the editor gets an amber ring.
                   className={`absolute rounded-[1px] ${rowH >= 4 ? "bottom-px top-px" : "inset-y-0"} ${
                     row.track.mute ? "opacity-40" : ""
-                  } ${hlClip && (c.id === hlClip || c.name === hlClip) ? "outline outline-1 outline-offset-1 outline-amber-400 brightness-125" : ""}`}
+                  } ${hlClip && (c.id === hlClip || c.name === hlClip) ? "outline outline-1 outline-offset-1 outline-warn brightness-125" : ""}`}
                   style={{
                     left: pct(c.start),
                     width: `${((c.length > 0 ? c.length : NATURAL) / totalBeats) * 100}%`,

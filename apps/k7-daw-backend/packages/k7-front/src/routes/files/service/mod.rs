@@ -203,6 +203,11 @@ fn reenter(user: &str, headers: &hyper::HeaderMap) -> routes::Reenter {
             let Some(files) = super::launched() else {
                 return unanswered();
             };
+            // A verb a LAN peer ran through the door asks again only what the door itself lets through.
+            if let Some(refused) = crate::routes::lan::reentered(&headers, &method, &target, &body)
+            {
+                return refused;
+            }
             let mut b = Request::builder().method(method).uri(&target);
             for (k, v) in &headers {
                 if k != CONTENT_LENGTH && k != CONTENT_TYPE {

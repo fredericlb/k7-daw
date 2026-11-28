@@ -1,15 +1,16 @@
-# The five checks no test would catch
+# The checks no test would catch
 
-Beside `biome`, `tsc` and the test suites, this repo runs five checks of its own. Three block, two
+Beside `biome`, `tsc` and the test suites, this repo runs checks of its own. Some block, some
 report a debt. Each guards a property the ordinary tooling has no opinion about.
 
 | script | npm | blocks? | refuses |
 |---|---|---|---|
 | `scripts/check-source-bytes.mjs` | `lint:bytes` | yes | a NUL byte in a tracked source file |
 | `scripts/check-doc-links.mjs` | `lint:docs` | yes | a page or a source comment naming a repo file that is not there |
+| `scripts/check-i18n-keys.mjs` | `lint:i18n` | yes | a message of a `messages/en.json` that no source names: quoted whole, in the catalogue's package or a Rust, Kotlin, Swift or C++ file, or under a prefix a TypeScript template builds (`` `a.b.${x}` ``); `--fix` deletes it in every language. A key a Rust file would build with `format!` has to be written whole |
 | `scripts/check-cargo-locks.mjs` | `lint:locks` | yes | a Rust workspace's `Cargo.lock` that no longer pins its manifests |
 | `scripts/lint-rustfmt.sh` | `lint:rustfmt`, in `ci:local` | yes | a Rust workspace not as `cargo fmt --all` prints it; `gate.sh` checks only a branch's changed files, so the rest drifted unseen until a branch touching one file had to reformat it whole |
-| `scripts/agent/generated-check.mjs` | `lint:generated`; `gate.sh`, when a source of a generated file changed | yes | a WebAssembly module (`k7Wasm.wasm` by its stamp `k7Wasm.generated.ts`, `waveform.wasm`), or a `generated/` folder of ts-rs types (`graph-model`) whose `// SOURCES` stamp is not the hash of its Rust sources; it names the file and `npm run rebuild:generated` |
+| `scripts/agent/generated-check.mjs` | `lint:generated`; `gate.sh`, when a source of a generated file changed | yes | a WebAssembly module (`k7Wasm.wasm` by its stamp `k7Wasm.generated.ts`), or a `generated/` folder of ts-rs types (`graph-model`) whose `// SOURCES` stamp is not the hash of its Rust sources; it names the file and `npm run rebuild:generated` |
 | `scripts/check-vectors.sh` | `ci:local` | yes | a frozen vector that no longer replays: the k7x editor's (`apps/k7-daw-wasm/k7x/tests/vectors/`, written by the TypeScript editor before it was deleted; a corpus file edited since is skipped), the file service's `tests/vectors/` (`k7-file-service`'s `vectors` and `rig::` tests) and `song-edit`'s vectors and goldens (its `replay` and `replay_lane` tests); none has a generator |
 | `scripts/check-comments.mjs` | `lint:comments` | no | long headers, multi-line body comments, French where English is expected |
 | knip | `lint:dead` | no | dead and duplicated code on the audio axis |
@@ -27,7 +28,7 @@ workspace with its own `Cargo.lock` over the same dependencies. A crate added to
 desktop app's behind: the desktop app's next build resolves the new crate afresh, so a release ships versions no lock
 chose, and the Windows checkout is left with a `Cargo.lock` nobody committed. `cargo metadata --locked`
 resolves without compiling, so it needs neither tauri's system libraries nor a build: `check:changed` runs
-`lint:locks` when a branch touches a `Cargo.toml` or `Cargo.lock` of one of these workspaces or of the browser's crates below. Where cargo is
+`lint:locks` when a branch touches any `Cargo.toml` or `Cargo.lock`. Where cargo is
 not on the PATH the script says so and passes.
 
 The same script holds a deny-list (`scripts/cargoLockDeny.mjs`) over every lock: a crate pinned there fails the check
@@ -35,9 +36,10 @@ whatever depends on it. An entry carries `enabled`, so a list can name a crate b
 flips it by changing one constant, and `scripts/check-cargo-locks.test.mjs` proves an enabled entry refuses a
 lock that pins it (`scripts/fixtures/locks/`). `ci:local` runs it beside `lint:docs`.
 
-The browser's crates, `apps/k7-daw-wasm/song-schema`, `apps/k7-daw-wasm/k7-wasm` and the compiler's `apps/k7-daw-wasm/song`,
-are held the same way, each its own workspace with its own lock (`apps/k7-daw-wasm/song-schema/docs/wasmBoundary.md`,
-`apps/k7-daw-wasm/song/docs/rustCompiler.md`).
+Every workspace is held the same way, and none is listed by hand: `scripts/agent/crates.mjs` reads the tracked
+`Cargo.toml` files and the members of the backend's and the browser's workspaces (`docs/rust-builds.md`).
+`lint:rustfmt`, `mac-checks.sh`, `win-clippy.sh` and `areas.mjs` read the same list, and
+`scripts/agent/crates.test.mjs` (run by `gate.sh` and `lint:locks`) fails on a crate that no check covers.
 
 ## `lint:docs` — a page that points at nothing
 

@@ -2,15 +2,15 @@
 
 Besides serving WebSocket clients, `k7-runtime` runs a few one-shot jobs — the ones that need
 what only it has: JUCE's decoders, the plugins it hosts, the Tracktion graph. What is MEASURED
-from audio is not among them: that is `@studio/audio-analysis`'s, in TypeScript, because the file service
+from audio is not among them: that is `k7-mediatek`'s, in Rust, because the file service
 measures the same files with no engine at all and one implementation is all there should be.
 
 ## `--decode <file>`
 
-The file's samples, for `@studio/audio-analysis`: one JSON line,
+The file's samples, for `k7-mediatek`: one JSON line,
 `{"sampleRate":…,"channels":…,"frames":…}`, then every frame as interleaved float32,
 little-endian, every channel, at the file's own rate. The waveform sidecar and a cold module's
-true peak are both built from it (`apps/k7-daw-frontend/packages/audio-analysis/docs/analysis.md`).
+true peak are both built from it (`apps/k7-daw-backend/packages/waveform/docs/analysis.md`).
 
 It is here because the engine is what a musician's machine HAS: any format JUCE reads, no ffmpeg
 to install. It decides nothing about the samples — no mono sum, no resampling — since anything
@@ -123,7 +123,7 @@ anything when no time is left, so a pump of 0 never fires the proxy timer and an
 
 Normalising is a TREATMENT, and a treatment in this system is a chain. `track process` /
 `clip process` bounce material through one, and the module library ships a `normalize` module —
-measured by `@studio/audio-analysis` off `--decode` above and rendered through `--render` like every other treatment. See
+measured by `k7-mediatek` off `--decode` above and rendered through `--render` like every other treatment. See
 `apps/k7-daw-wasm/verbs/docs/verbs/processChain.md`.
 
 What a dedicated mode could say and a chain cannot is **one gain across a SET of files**, so a

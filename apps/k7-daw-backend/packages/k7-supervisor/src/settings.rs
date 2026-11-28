@@ -4,6 +4,8 @@
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use serde_json::{Map, Value, json};
 
@@ -198,6 +200,8 @@ pub struct Store {
     pub read_only: bool,
     /// `--port`: every load has that port, fixed.
     pub fixed_port: Option<u16>,
+    /// The file is there but could not be read: nothing is written over it this session.
+    pub unreadable: Arc<AtomicBool>,
 }
 
 impl Store {
@@ -206,14 +210,30 @@ impl Store {
             file,
             read_only: false,
             fixed_port: None,
+            unreadable: Arc::default(),
         }
     }
 
-    /// The file read; absent or unreadable is the defaults.
+    /// The file read; absent is the defaults, and so is a broken one, moved aside first so a save cannot lose it.
     pub fn load(&self) -> Settings {
-        let raw = std::fs::read(&self.file)
-            .ok()
-            .and_then(|b| serde_json::from_slice::<Value>(&b).ok());
+        let raw = match std::fs::read(&self.file) {
+            Ok(b) => match serde_json::from_slice::<Value>(&b) {
+                Ok(v) => Some(v),
+                Err(e) => {
+                    self.set_aside(&e.to_string());
+                    None
+                }
+            },
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+            Err(e) => {
+                crate::log::host(&format!(
+                    "cannot read {}: {e} — the defaults this session, the file left as it is",
+                    self.file.display()
+                ));
+                self.unreadable.store(true, Ordering::SeqCst);
+                None
+            }
+        };
         let mut s = raw.map(|r| Settings::from_json(&r)).unwrap_or_default();
         if let Some(p) = self.fixed_port {
             s.port = p;
@@ -222,25 +242,82 @@ impl Store {
         s
     }
 
-    /// Written beside then renamed over; an unwritable home keeps the value for this session only.
+    /// A file that is not JSON, kept as `<file>.corrupt-<seconds>` beside it; the user's `--config` is never moved.
+    fn set_aside(&self, why: &str) {
+        if self.read_only {
+            crate::log::host(&format!(
+                "{} is not JSON ({why}): the defaults",
+                self.file.display()
+            ));
+            return;
+        }
+        let stamp = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_secs());
+        let mut aside = self.file.as_os_str().to_owned();
+        aside.push(format!(".corrupt-{stamp}"));
+        let aside = PathBuf::from(aside);
+        let moved = std::fs::rename(&self.file, &aside);
+        crate::log::host(&format!(
+            "{} is not JSON ({why}): the defaults, the file {}",
+            self.file.display(),
+            match &moved {
+                Ok(()) => format!("kept as {}", aside.display()),
+                Err(e) => format!("left as it is ({e})"),
+            }
+        ));
+        if moved.is_err() {
+            self.unreadable.store(true, Ordering::SeqCst);
+        }
+    }
+
+    /// Written beside then renamed over; an unwritable home keeps the value for this session only, and says so.
     pub fn save(&self, s: &Settings) {
         if self.read_only {
             return;
         }
-        let _ = write_beside(&self.file, &format!("{:#}\n", s.to_json()));
+        if self.unreadable.load(Ordering::SeqCst) {
+            crate::log::host(&format!(
+                "not saving the settings over {}, which could not be read",
+                self.file.display()
+            ));
+            return;
+        }
+        if let Err(e) = write_beside(&self.file, &format!("{:#}\n", s.to_json())) {
+            crate::log::host(&format!("cannot save {}: {e}", self.file.display()));
+        }
     }
 }
 
-/// `text` written to `<file>.tmp` and renamed over `file`: a crash mid-write leaves the last whole file.
+/// `text` landed as `file` through a synced temp of its own: a crash mid-write leaves the last whole file.
 pub fn write_beside(file: &Path, text: &str) -> std::io::Result<()> {
     if let Some(dir) = file.parent() {
         std::fs::create_dir_all(dir)?;
     }
-    let mut tmp = file.as_os_str().to_owned();
-    tmp.push(".tmp");
-    let tmp = PathBuf::from(tmp);
-    std::fs::write(&tmp, text)
-        .and_then(|_| std::fs::rename(&tmp, file))
+    write_synced(file, text)
+}
+
+/// A hidden temp of its own beside `file`, synced, renamed over it.
+fn write_synced(file: &Path, text: &str) -> std::io::Result<()> {
+    use std::io::Write;
+    let mut nonce = [0u8; 4];
+    let _ = getrandom::fill(&mut nonce);
+    let name = file
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let tmp = file.with_file_name(format!(
+        ".{name}.{}.{:08x}.tmp",
+        std::process::id(),
+        u32::from_le_bytes(nonce)
+    ));
+    let written = std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&tmp)
+        .and_then(|mut f| f.write_all(text.as_bytes()).and_then(|()| f.sync_all()));
+    written
+        .and_then(|()| std::fs::rename(&tmp, file))
         .inspect_err(|_| {
             let _ = std::fs::remove_file(&tmp);
         })
