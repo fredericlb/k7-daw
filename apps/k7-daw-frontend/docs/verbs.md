@@ -2,7 +2,7 @@
 
 The page runs every command line and editing gesture through the backend's `POST /verb`, completes the command bar
 through `POST /verb/complete`, reads the picture through `POST /picture` and `POST /picture/scene`, and imports a foreign
-project through `POST /import` (`docs/verbs-port.md` at the root, `apps/k7-daw-backend/docs/file-changes.md` the
+project through `POST /import` (`apps/k7-daw-wasm/verbs/docs/runner.md`, `apps/k7-daw-backend/docs/file-changes.md` the
 routes). The page holds no project and runs no verb of its own. This page holds the choices of the page's side; the code
 is `src/verbs/`.
 

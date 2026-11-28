@@ -1,6 +1,6 @@
 # Engines: what plays your music
 
-k7 runs in a browser, but the browser does not make the sound. The sound comes from an **engine**: a program that runs on a machine with an audio interface. That machine might be the laptop you are using, a desktop in the studio, a phone, or the k7 server itself. This page explains what an engine is, how k7 picks one for a project, and what the engine badges in the header mean.
+k7 runs in a browser, but the browser does not make the sound. The sound comes from an **engine**: a program that runs on a machine with an audio interface. That machine might be the laptop you are using, a desktop in the studio, or a phone. This page explains what an engine is, how k7 picks one for a project, and what the engine badges in the header mean.
 
 ## The two programs on an engine machine
 
@@ -47,7 +47,7 @@ Hover over the badge to see the split between the network and the audio interfac
 
 Once a project is open, the header shows the engine to the right of the project name:
 
-- **The engine switch** shows the engine's name. Click it to open a menu with every engine that answers, each with its latency. Pick another engine to move the project to it. Your files stay where they are, on the server, so you lose only the playing position. Engines that someone else is using show **in use** and cannot be picked.
+- **The engine switch** shows the engine's name. Click it to open a menu with every engine that answers, each with its latency. Pick another engine to move the project to it. Your files stay where they are, so you lose only the playing position. Engines that someone else is using show **in use** and cannot be picked.
 - **A warning triangle** next to the name means the engine is missing plugins the project uses. Hover to read, for example, *80% compatible — this engine is missing: Diva, Valhalla Room*.
 - **The connection light** is green while the browser is connected to the engine and red while it is not.
 - **The latency badge** shows the band and milliseconds for this session.

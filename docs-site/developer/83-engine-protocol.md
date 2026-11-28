@@ -14,7 +14,7 @@ Every client talks to the engine over one WebSocket: JSON text messages both way
 | `./sessions` | `sessions.ts` | Session ids: `DEFAULT_SESSION`, `SESSIONS`, `sessionFor`, which replies are machine-wide | yes |
 | `./stream` | `stream.ts` | The binary audio frame: `encodeStreamFrame`, `decodeStreamFrame`, `seqGap` | yes |
 
-The type-only subpaths are erased at runtime. `@studio/song` re-exports the `ProjectDoc` types and owns the compiler that produces them; `./build` exists for callers with no song folder (a module preview is a one-track doc, a DJ desk two tracks).
+The type-only subpaths are erased at runtime. The `song` crate owns the compiler that produces a `ProjectDoc`; `./build` exists for callers with no song folder (a module preview is a one-track doc, a DJ desk two tracks).
 
 ## Sessions
 

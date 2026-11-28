@@ -1,5 +1,5 @@
 // verbs/mod.rs — the SID table: each ported verb's handler, by the SID commands.yaml maps its words to.
-// A reader would get wrong that a SID missing here is a bug: it is a verb not ported yet (docs/verbs-port.md lists them).
+// A reader would get wrong that this table may lag the catalogue: tests/project.rs fails on a verb with no handler.
 
 use crate::host::Host;
 use shared::Done;

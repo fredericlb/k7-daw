@@ -1,8 +1,7 @@
 # The project and transport verbs
 
 `src/doc/` reads a `ProjectDoc` off the wire; `src/server/project.rs` and `transport.rs` answer the verbs; the
-engine's side is the `project` and `transport` areas of the ABI (`abi.md`). The plan is
-`docs/rust-engine-server-plan.md`.
+engine's side is the `project` and `transport` areas of the ABI (`abi.md`).
 
 ## Rust validates, C++ reads
 

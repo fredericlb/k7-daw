@@ -1,5 +1,5 @@
 // picture/mod.rs — the PICTURE of a project: the document the page reads and the one scene both the preview and an export draw.
-// A reader would get wrong that a refusal is a failure of the call: it is an answer, `{error}`, which the page shows (docs/verbs-port.md).
+// A reader would get wrong that a refusal is a failure of the call: it is an answer, `{error}`, which the page shows (docs/runner.md).
 
 mod captions;
 mod chains;

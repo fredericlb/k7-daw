@@ -12,7 +12,7 @@ are its whole surface, and a plugin is a set of contributions to them:
 ## CHOICES
 
 **A verb is never a plugin's.** k7's verbs are the Rust crate `apps/k7-daw-wasm/verbs`, run by the backend
-(`docs/verbs-port.md` at the root): a feature that needs a verb adds a handler there and a row to `commands.yaml`, as
+(`apps/k7-daw-wasm/verbs/docs/runner.md`): a feature that needs a verb adds a handler there and a row to `commands.yaml`, as
 `track transcribe` does for transcription. A plugin brings what the page draws.
 
 **A drawer is typed where it is mounted.** The SDK's `PaneDrawerContribution` takes `never` —

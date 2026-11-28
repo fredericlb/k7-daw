@@ -1,5 +1,5 @@
 // pageVerbs.ts — the page's VerbsHost: a line run by the backend's `POST /verb`, its completion, the picture and an import, all routes.
-// What a reader gets wrong: the page holds no project and builds nothing; every answer is the backend's (docs/verbs-port.md).
+// What a reader gets wrong: the page holds no project and builds nothing; every answer is the backend's (apps/k7-daw-wasm/verbs/docs/runner.md).
 
 import type {
   VerbCompletion,

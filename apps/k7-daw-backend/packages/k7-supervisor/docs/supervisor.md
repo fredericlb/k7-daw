@@ -35,6 +35,19 @@ first boot settles — lasts the run. With no app to own the session, the superv
 merged log when it starts and echoes every line to stderr, which under an app would print each
 line twice.
 
+## The shape of the crate
+
+| choice | why |
+|---|---|
+| a crate of the backend workspace, a library and the `k7-supervisor` binary | one lock with the front, so tokio, rustls, `zip` and the waveform decoder are the versions already reviewed, and the backend's gates cover it |
+| a program on computers and Android, a library on iOS (`k7_supervisor_run` and its two siblings, exported from `k7-embed`'s static library) | a process of its own keeps a supervisor's crash from taking the front, the window and the tunnel hub with it; iOS runs no program, and two Rust static libraries in one binary carry two copies of `std` |
+| the desktop does not host it in-process | that would drop the relaunch a crash gets, to save one process and a copy |
+| the core is one task owning the state; every subsystem is a part, a task fed events, listed in `parts/mod.rs` | the core never learns a new command, and two subsystems never edit one file |
+| a part's slice of the snapshot is a patch the core applies over its own fields at each publish | the snapshot stays one whole picture sent when its bytes change, and a part cannot clobber the engine's status |
+| settings are changed only by the core, asked by `Ctx::update_settings` | the file has one writer; a job writing beside the core's copy would be undone by the next save |
+| blocking work (a start, a probe, a kill) runs on `spawn_blocking` | a blocked core freezes the crash watch and the host lock's refresh |
+| a panic in a part ends that part's task, not the process, after writing `fatal:` to the merged log | one subsystem's bug does not stop the engine |
+
 ## A process of its own, not a part of the engine
 
 A plugin that crashes takes the engine process down, and the supervisor is what brings it back —

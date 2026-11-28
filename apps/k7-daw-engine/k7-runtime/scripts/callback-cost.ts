@@ -3,7 +3,7 @@
 // Needs the engine's `audio-cost` verb and a session with PLATTERS loaded: it drives Rate on
 // deck A's four, the way a hand would, and reads Tracktion's own per-block measurement either
 // side. The max is the column that matters — the block that came closest to the deadline.
-// It makes NOISE, deliberately: that is the load being measured. Numbers in docs/constat.md.
+// It makes NOISE, deliberately: that is the load being measured. Numbers in ../docs/callbackCost.md.
 //
 // TypeScript rather than .mjs since the platters became NODES: their ids are `<lane>:<module>` and
 // the names belong to `@studio/k7-wasm/stems`, which the desk and the scaffold both read. It

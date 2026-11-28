@@ -1,7 +1,10 @@
 # A workspace file is a .k7x file
 
 Every file of a workspace is k7x (`apps/k7-daw-wasm/k7x/docs/language.md`): no `.yaml` file of a workspace is
-read, listed or written. The plan this belongs to is [k7x-plan.md](../../../../docs/k7x-plan.md).
+read, listed or written.
+
+- A stray `.yaml` copied into a workspace folder is never read as a workspace file; it is the person's file, so nothing deletes it.
+- A writer that rewrites a whole file loses its author's layout and comments: a writer edits values in the existing document.
 
 ## Two modules, two jobs
 

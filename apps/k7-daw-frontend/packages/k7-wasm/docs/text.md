@@ -14,7 +14,7 @@ How the page edits a file's text: `apps/k7-daw-frontend/packages/k7-wasm/src/tex
 | a sequence is edited on its expanded notes and the short form put back by the one rule of `apps/k7-daw-wasm/k7x/src/edit/sugared.rs` | a writer never has to know `notes("c4 d4")` is a string; `text.sugar_apply` and `text.sugar_expand` give the page the same rule |
 | the readers (`text.mix_cues`, `text.mix_view`, `text.assembly_read`, `text.chain_read`) answer the Rust decoder's first finding beside an empty value | the schema is the reader that compiles the file; the page draws what is wrong instead of catching a throw |
 | a list position crosses as a float and is refused unless whole | ts-rs types a Rust integer as `bigint`, which a page's counter is not |
-| a writer that must read other files is a verb behind the backend, not a `text.*` op | the module imports nothing from its host (`docs/rust-song-twins-plan.md`) |
+| a writer that must read other files is a verb behind the backend, not a `text.*` op | the module imports nothing from its host (`apps/k7-daw-wasm/song-schema/docs/wasmBoundary.md`) |
 | `mapNotesInRegion` is a Rust function only | its edit is a closure, which cannot cross; the page asks the verbs for a region edit |
 
 ## Tests

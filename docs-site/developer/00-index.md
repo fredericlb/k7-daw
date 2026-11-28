@@ -69,7 +69,7 @@ edit path in [The edit path](./21-edit-path.md).
 - [Libraries, module refs and assemblies](./45-libraries-and-resolution.md)
 - [The plugin contract (k7-sdk)](./46-k7-sdk.md)
 - [k7's builtin plugins (k7-plugins)](./47-k7-plugins.md)
-- [DSP written in TypeScript (packages/dsp)](./48-dsp.md)
+- [A module's DSP as data](./48-dsp.md)
 - [The engine's plugin catalogue](./49-engine-catalogue.md)
 
 ## Picture

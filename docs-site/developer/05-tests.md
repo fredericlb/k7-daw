@@ -11,16 +11,16 @@
 | Engine behaviour that needs a running engine | Node harness scripts, run by hand | `apps/k7-daw-engine/k7-runtime/scripts` |
 
 Every workspace that has tests declares `"test": "vitest run"`. A few packages also declare `"bench": "vitest bench --run"`
-(`@studio/song`, `@studio/ui-chains`).
+(`@studio/ui-chains`).
 
 ## Running them
 
 ```bash
 npm run test                        # every workspace's `test`, one at a time
 npm run test -- --jobs 4            # four workspaces at once
-npm run test --workspace @studio/song          # one package
-cd apps/k7-daw-wasm/song && npx vitest run src/loader.test.ts   # one file
-cd apps/k7-daw-wasm/song && npx vitest                  # watch mode
+npm run test --workspace @studio/ui-chains     # one package
+cd apps/k7-daw-frontend && npx vitest run src/address.test.ts   # one file
+cd apps/k7-daw-frontend && npx vitest                  # watch mode
 ```
 
 `npm run test` and `npm run typecheck` go through `scripts/workspaces.mjs <script> [--jobs N]`. It
@@ -42,7 +42,7 @@ Vitest's default excludes and adds `apps/k7-daw-engine/k7-runtime/build/**`, `ap
 (CMake vendors JUCE there, whose demo apps contain `App.test.js` files) and `.claude/worktrees/**`.
 It sets `testTimeout` and `hookTimeout` to 30 seconds.
 
-A package's own `vitest.config.ts` (`k7-wasm`, `k7x`) **replaces** the root one, so a package that needs the
+A package's own `vitest.config.ts` (`k7-wasm`) **replaces** the root one, so a package that needs the
 timeouts repeats them.
 
 ### Writing a test
@@ -50,8 +50,7 @@ timeouts repeats them.
 - Put it next to the file: `foo.ts` and `foo.test.ts`. Knip treats `*.test.*`, `*.bench.*` and
   `__tests__/**` as entry points, so test-only helpers are not reported as dead.
 - A test that needs a library or an instance data folder sets `STUDIO_HOME` or `STUDIO_MEDIATEK` to its own
-  temporary folder. `@studio/song/testSupport` has fixture helpers that copy a shipped demo project
-  and edit one value in it by key path (a path that does not exist throws).
+  temporary folder.
 - Disk-touching tests should clean up their temporary folders; the 30-second timeout exists for
   them, not as a target.
 - Packages that need an i18n catalogue compile it first: `k7-frontend`'s `pretypecheck` compiles its

@@ -52,7 +52,7 @@ These verbs exist only in the web shell; the CLI does not have them.
 
 ## 3. The verb runs in the browser and its writes land as one change set
 
-The verb runs on the backend, over a staged copy of the workspace it lands whole (`docs/verbs-port.md`).
+The verb runs on the backend, over a staged copy of the workspace it lands whole (`apps/k7-daw-wasm/verbs/docs/runner.md`).
 Its writes are staged there and posted as one `POST /changes`; the server lands the set whole or not at all,
 as one entry in the project's undo journal (`apps/k7-daw-backend/docs/file-changes.md`): one command, one
 Ctrl+Z, whatever the verb touched.
@@ -71,7 +71,7 @@ handler with a `CommandHost`. Handlers follow a shape you will see everywhere in
 2. Resolve against the **compiled** project (`h.project()`): the track, the event at that start,
    whether the destination lane can take this content type. Refuse with a sentence naming what is
    wrong, before touching disk.
-3. Call one writer in `@studio/song-edit`.
+3. Call one writer of the `song-edit` crate.
 4. `h.log([...])` a line saying what changed, then `await h.reload()`.
 
 A refusal is its own outcome (`refused: true` on the reply), neither success nor error, and the
@@ -79,7 +79,7 @@ browser shows it on its own channel.
 
 ## 5. The writer changes the value and nothing else
 
-`@studio/song-edit` writes k7x surgically, through a `K7Document` scope: the comments, key order,
+The `song-edit` crate writes k7x surgically, through a `K7Document` scope: the comments, key order,
 layout and every other event stay byte for byte. A placement is addressed by its **start in beats**, since one clip can
 be placed several times. The test that pins this lives in `apps/k7-daw-wasm/song-edit/tests/replay/time_goldens.rs`:
 

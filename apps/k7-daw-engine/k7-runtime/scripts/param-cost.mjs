@@ -4,7 +4,7 @@
 // control that stops at the map miss. Real sets re-send each param's CURRENT value, so the
 // whole path runs and the sound never moves.
 // The engine must have a PROJECT LOADED: without one the real column measures the control
-// too, and the answer reads as "free". The numbers this produced are in docs/constat.md.
+// too, and the answer reads as "free". The numbers this produced are in ../docs/callbackCost.md.
 import { createRequire } from "node:module";
 const require = createRequire("C:/Users/flb/Src/studio/package.json");
 const WebSocket = require("ws");

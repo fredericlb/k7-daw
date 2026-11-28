@@ -27,7 +27,7 @@ Declare it in `apps/k7-daw-wasm/verbs/commands.yaml` in the picture section: `co
 `surfaces: [cli, timeline]`, `args` with `complete: pictureLanes` for a lane, and `menu: [shot]`
 if a shot's right-click should offer it. Implement the handler beside the others in `apps/k7-daw-wasm/verbs/src/verbs/`
 (`picture_shared.rs` gives the addressing and the refusals), list it in `apps/k7-daw-wasm/verbs/src/verbs/mod.rs`, and
-test it on its effects (`docs/verbs-port.md`). Work that takes long is a route the verb calls (`h.call`).
+test it on its effects (`apps/k7-daw-wasm/verbs/docs/runner.md`). Work that takes long is a route the verb calls (`h.call`).
 
 ### A new uniform for shaders
 

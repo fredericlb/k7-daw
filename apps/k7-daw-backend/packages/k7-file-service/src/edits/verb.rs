@@ -1,4 +1,4 @@
-//! verb.rs — one command line run by the `verbs` crate over a `StagedFs` of the workspace, its writes landed whole (docs/verbs-port.md).
+//! verb.rs — one command line run by the `verbs` crate over a `StagedFs` of the workspace, its writes landed whole (apps/k7-daw-wasm/verbs/docs/runner.md).
 //! What a reader gets wrong: a verb that refuses, throws or waits for a route lands nothing, even the writes it made before; the caller holds the lock.
 
 use song::Cache;

@@ -9,7 +9,7 @@ the module library k7 ships with. It is one npm workspace tree driven from the r
 
 | Folder | What lives there |
 |---|---|
-| `apps/` | Every program of the repo, one folder each: `k7-daw-frontend` (the web app, with the shared `@studio/*` packages in its `packages/` and the documentation it ships in `user-docs/`), `k7-daw-backend` (the Rust front that is its backend, its crates in `packages/`), `k7-daw-wasm` (the Rust crates built to WebAssembly), `k7-daw-engine` (`k7-runtime`, the C++ audio engine; `k7-supervisor`, the C++ program that runs and watches it; `scripts`, the Node scripts that build and package the native binaries), `k7-daw-android` (the phone app, Gradle), `k7-daw-ios` (the iPhone app, Xcode) and `k7-daw-desktop` (K7 DAW: k7 on a computer, a Tauri app with one window that runs k7's front and shows k7). |
+| `apps/` | Every program of the repo, one folder each: `k7-daw-frontend` (the web app, with the shared `@studio/*` packages in its `packages/` and the documentation it ships in `user-docs/`), `k7-daw-backend` (the Rust front that is its backend, its crates in `packages/`), `k7-daw-wasm` (the Rust crates built to WebAssembly), `k7-daw-engine` (`k7-runtime`, the C++ audio engine; `scripts`, the Node scripts that build and package the native binaries), `k7-daw-android` (the phone app, Gradle), `k7-daw-ios` (the iPhone app, Xcode) and `k7-daw-desktop` (K7 DAW: k7 on a computer, a Tauri app with one window that runs k7's front and shows k7). |
 | `k7-core/` | The default module library, as plain files: modules, chains, assemblies, presets, impulse responses, amp models, samples, wavetables. |
 | `site/` | The front page of `k7.rocks`, a static HTML file (`scripts/buildSite.mjs` builds it with the documentation). |
 | `scripts/` | Root scripts behind the npm scripts: the dev session, the workspace runner, the custom lints, the remote-machine helpers. |
@@ -78,8 +78,8 @@ Every package under `apps/k7-daw-frontend/packages/` is named `@studio/<folder>`
 
 Consequences of that choice:
 
-- **Only listed subpaths are importable.** `import { x } from "@studio/song/loader"` works because
-  `./loader` is in the map; a deep path such as `@studio/song/src/loader.ts` is refused by the
+- **Only listed subpaths are importable.** `import { x } from "@studio/engine-protocol/project"` works because
+  `./project` is in the map; a deep path such as `@studio/engine-protocol/project.ts` is refused by the
   resolver. Adding a public entry point means adding a line to `exports`.
 - **Every consumer compiles the source.** The packages' `tsconfig.json` files use
   `"moduleResolution": "bundler"`, `"allowImportingTsExtensions": true` and `"noEmit": true`, so
@@ -89,8 +89,7 @@ Consequences of that choice:
   rejects the `.ts` extension in their export maps.
 - **The backend is Rust.** `apps/k7-daw-backend` is a cargo workspace, no npm workspace; the file service is in the front.
 - **`k7.rocks` is a static site** built from `site/` and `docs-site/` (see [Versioning and the static site](./08-versioning-and-site.md)).
-- **A package's `build` script is a typecheck.** Most packages declare `"build": "tsc --noEmit"`;
-  the exception is `@studio/dsp`, whose `build` runs `tsx src/emit.ts`.
+- **A package's `build` script is a typecheck.** Most packages declare `"build": "tsc --noEmit"`.
 
 The per-account file service is not a package: it is the Rust crate
 `apps/k7-daw-backend/packages/k7-file-service`, held by the front.
@@ -101,15 +100,16 @@ Every package is private to the tree.
 
 | Area | Packages |
 |---|---|
-| Song files and compile | `song-schema`, `song`, `song-edit`, `k7x`, `song-video`, `song-strudel`, `translator` |
-| Commands | `commands` |
-| Audio processing | `audio-passes`, `take-render`, `dsp` |
-| Engine connection | `engine-protocol`, `engine-client`, `engine-browser`, `engine-registry` |
-| Disk | `user-prefs` (the file service and the hub are Rust crates under `apps/k7-daw-backend/packages/`) |
+| The Rust logic, in the browser | `k7-wasm` |
+| Engine connection | `engine-protocol`, `engine-browser`, `song-strudel` (the script the engine runs for a pattern lane) |
 | Media and recording | `ui-mini-player`, `recorder`, `http-client` (the media core is the Rust crate `k7-mediatek`) |
-| App shell and views | `project-shell`, `ui-chains`, `ui-chains-react`, `ui-editor`, `ui-eyes`, `ui-timeline`, `ui-waveform`, `ui-module-builder` |
+| App shell and views | `project-shell`, `ui`, `i18n`, `ui-chains`, `ui-chains-react`, `ui-editor`, `ui-eyes`, `ui-timeline`, `ui-waveform`, `ui-module-builder` |
 | Shared types | `web-protocol`, `graph-model` |
 | Plugin contract | `k7-sdk`, `k7-plugins` |
+| Build | `vite-config`, `tsconfig` |
+
+The song model, the verbs and the DJ desk's rules are Rust crates in `apps/k7-daw-wasm`; the Node engine client
+and renderer the engine's scripts use live in `apps/k7-daw-engine/k7-runtime/scripts/lib/`.
 
 Each area has its own section in this guide; the package's own `package.json` description and its
 `exports` map are the quickest way to see what it offers.

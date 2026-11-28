@@ -10,7 +10,7 @@ the map; the following pages go package by package.
 | [the picture compile](./51-song-video.md) | the picture document, the lane and chain compile, shaders, captions, the scene |
 | [ui-eyes](./52-ui-eyes.md) | the WebGL compositor, realtime playback, frame-exact export |
 | [Viewport plugin and frontend](./53-viewport-and-frontend.md) | `k7-plugins/src/video`, the timeline's picture lanes, drops, camera recording |
-| [Picture commands and media preparation](./54-picture-commands.md) | the `picture …` verbs, the file writers, `video-prep`, a shot's sound |
+| [Picture commands and media preparation](./54-picture-commands.md) | the `picture …` verbs, the file writers, media preparation, a shot's sound |
 | [Server render](./55-server-render.md) | `picture render`: headless Chromium driven by the file service |
 | [Extending and testing](./56-extending-and-testing.md) | adding a field, a uniform, a shape, a transition; the tests |
 
@@ -40,7 +40,7 @@ its playhead and meter levels; the browser does everything picture.
 **A second document, not a section of `ProjectDoc`.** The picture is a second compile of the same
 folder (the Worker's `videoDoc` beside `/project-doc`). A song has a tempo; its picture has a viewport,
 and the engine must never receive the latter's fields. It also lets a song's sound compile without
-loading any of `song-video`, which is why that package was split out of `@studio/song`.
+loading any of the picture's compile.
 
 **Seconds everywhere.** Picture is cut against the wall clock. Every time in a lane file and in
 `VideoProjectDoc` is a decimal second; the timeline converts with the song's single tempo
@@ -87,7 +87,7 @@ bytes.
 | `apps/k7-daw-wasm/verbs/src/picture/mod.rs` | `has_picture` |
 | `apps/k7-daw-wasm/song-edit/src/scaffold.rs`, `apps/k7-daw-wasm/song-edit/src/scaffold_live.rs` | the `video` and `live-video` archetypes' files |
 | `apps/k7-daw-frontend/packages/ui-eyes/` | the WebGL compositor, realtime and export |
-| `apps/k7-daw-frontend/packages/video-prep/` | ffprobe / ffmpeg: optimized copies and proxies |
+| `apps/k7-daw-backend/packages/k7-mediatek/src/` (`video_probe.rs`, `video_copy.rs`) | ffprobe / ffmpeg: optimized copies and proxies |
 | `apps/k7-daw-frontend/packages/k7-plugins/src/video/` | the viewport surface, the scene adapter, picture mute/solo/lens rules, the camera relay |
 | `apps/k7-daw-wasm/verbs/src/verbs/picture*.rs` | the `picture …` verbs, OTIO/EDL among them |
 | `apps/k7-daw-backend/packages/k7-picture/src/lib.rs` | the server render |

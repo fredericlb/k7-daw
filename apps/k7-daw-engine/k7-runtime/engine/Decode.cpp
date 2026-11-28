@@ -1,6 +1,6 @@
 // Decode.cpp — `--decode <file>`: any format JUCE reads, as one JSON header line on stdout then the
 // frames as interleaved float32 little-endian, every channel. Everything MEASURED from them — the
-// `{file}.cache` sidecar, a true peak — is @studio/audio-analysis's; this only decodes. See docs/cliModes.md.
+// `{file}.cache` sidecar, a true peak — is the waveform crate's; this only decodes. See docs/cliModes.md.
 
 #include "EngineHost.h"
 

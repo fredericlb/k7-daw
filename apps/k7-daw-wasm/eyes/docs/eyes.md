@@ -13,7 +13,7 @@ are in this crate; it keeps the drawing.
 | every instant at which the shape can change is a breakpoint taken from the clips (starts, ends, the two ends of each fade's window), and the shape is read at each | the rule compares `t` only against those, so one read per interval says it all |
 | the two built-in transitions travel in the scene's `transitions` map, a song's own module of the same name replacing one | the compositor holds one map and no built-in of its own |
 | a `.cube` is read here and its floats are handed to the page as a view of the module's memory, not as JSON | a 65³ LUT is over a million numbers, uploaded once to a texture |
-| the grip drag is a typed numeric export, not a JSON op | it runs on every pointer move (`docs/rust-ts-inventory.md`, choices) |
+| the grip drag is a typed numeric export, not a JSON op | it runs on every pointer move (`docs/rust-first.md`) |
 | which lens a label names is the rule of `cameras.rs`; the hub's rule for remote cameras stays in `k7-front` with its own vectors | the two answer different questions: devices the browser lists, cameras the account has on |
 | hit-testing a click against layers stays TypeScript | it reads what is on screen, and a native interface has its own |
 

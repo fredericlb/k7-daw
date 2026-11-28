@@ -9,7 +9,7 @@ namespace studio {
 
 namespace te = tracktion::engine;
 
-// Renaming this renames the type the song compile names for a pattern lane — @studio/song enginePattern.ts.
+// Renaming this renames the type the song compile names for a pattern lane — the song crate's `clips/pattern.rs`.
 const char* PatternPlugin::xmlTypeName = "studio_pattern";
 
 namespace {

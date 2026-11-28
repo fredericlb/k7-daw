@@ -11,11 +11,10 @@ The music and stage apps of the frediverse.
 | `apps/k7-daw-desktop` | K7 DAW, the desktop app for Windows, Linux and macOS (Tauri, one window): runs k7's backend, which runs the supervisor and its engine, and shows k7 in its window | — |
 
 `apps/k7-daw-frontend/packages/` is k7-daw's shared tier, all `@studio/*` and consumed as raw
-TypeScript source: the song compiler, the command layer, the engine client and
-supervisor, the view engines, the waveform component. The engine and its supervisor
-serve every audio app, not just k7 — hence their own directory, `apps/k7-daw-engine`. The UI kit (`@studio/ui`),
-i18n, http, oidc and the build tooling (`env`, `vite-config`, `tsconfig`) are in that `packages/` too, and the
-Rust crates that build to WebAssembly are `apps/k7-daw-wasm`.
+TypeScript source: the UI kit (`@studio/ui`), i18n, the view engines, the waveform component, the engine's
+browser client and the build tooling (`vite-config`, `tsconfig`). k7's logic is Rust: the crates that build
+to WebAssembly are `apps/k7-daw-wasm`, the backend's are `apps/k7-daw-backend/packages/`.
+[docs/architecture.md](docs/architecture.md) maps every directory and package.
 
 ## Getting started
 
@@ -32,10 +31,8 @@ production k7 runs on the devices (desktop app, phone, Mac). `k7.rocks` is a sta
 and served by GitHub Pages: a front page, and the documentation at `k7.rocks/docs` (`docs/site.md`).
 Nothing here terminates TLS. See [docs/dev.md](docs/dev.md).
 
-`npm run dev` runs the whole repository as one Tilt session — every app's frontend and
-backend, plus a task that builds the C++ engine and runs it,
-and rebuilds+restarts it on save. One app on its own is still `npm run dev` inside its
-directory. See [docs/dev.md](docs/dev.md).
+`npm run dev` runs the whole repository as one Tilt session — the page, the backend, and a task that
+builds the C++ engine and runs it, and rebuilds and restarts it on save. See [docs/dev.md](docs/dev.md).
 
 ## What runs on the musician's machine
 

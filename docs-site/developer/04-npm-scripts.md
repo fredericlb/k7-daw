@@ -15,7 +15,7 @@ Every script in the root `package.json`, grouped by purpose. Run them from the r
 
 | Script | Runs | Purpose |
 |---|---|---|
-| `build` | `npm run build --workspaces --if-present` | Every workspace's `build`. For most packages that is `tsc --noEmit`; for `k7-frontend` it is `vite build && tsc --noEmit`; for `@studio/dsp` it runs its emitter. `k7-runtime` has no `build`, so this never compiles C++. |
+| `build` | `npm run build --workspaces --if-present` | Every workspace's `build`. For most packages that is `tsc --noEmit`; for `k7-frontend` it is `vite build && tsc --noEmit`. `k7-runtime` has no `build`, so this never compiles C++. |
 | `typecheck` | `node scripts/workspaces.mjs typecheck` | Every workspace's `typecheck` script. Accepts `--jobs N` (`npm run typecheck -- --jobs 2`). |
 | `test` | `node scripts/workspaces.mjs test` | Every workspace's `test` script. Accepts `--jobs N`. See [Tests](./05-tests.md). |
 | `engine:build` | `node apps/k7-daw-engine/scripts/build-engine.mjs` | Builds the C++ engine in this platform's preset (`macos-clang`, `windows-msvc`, otherwise `release-gcc`; `STUDIO_ENGINE_PRESET` overrides it) and the Rust supervisor in release, ONNX Runtime beside it, and stages the command-line engine into `dist/k7-runtime/`. |
@@ -59,4 +59,3 @@ These are run with `--workspace <name>`:
 | `k7-runtime` | `gen:strudel-bundle`, `gen:surge-panel` | Regenerate committed generated files (the pattern-lane bundle the engine embeds; the Surge XT module's panel in `k7-core`). |
 | `k7-desktop` | `stage` | Stages the frontend, the page and library bundle and the engine binaries into `apps/k7-daw-desktop/src-tauri/resources/`. |
 | `k7-desktop` | `dev`, `build` | `tauri dev`; `tauri build`, the installers. |
-| `@studio/song` | `bench` | Vitest benchmarks of the compile. |

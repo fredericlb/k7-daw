@@ -2,7 +2,7 @@
 
 Every action a person can take on a song — from the command bar, a key, a button, a right-click — is a command line.
 The catalogue of lines is `apps/k7-daw-wasm/verbs/commands.yaml`; the verbs that run them are the Rust
-crate `apps/k7-daw-wasm/verbs`, which the page reaches through the backend's `POST /verb` (`docs/verbs-port.md`). The web
+crate `apps/k7-daw-wasm/verbs`, which the page reaches through the backend's `POST /verb` (`apps/k7-daw-wasm/verbs/docs/runner.md`). The web
 editor has no file operations of its own: a line runs over the project's files under the account's lock and lands its
 writes as one journal step.
 

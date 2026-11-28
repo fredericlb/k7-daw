@@ -191,8 +191,8 @@ list of things you cannot do, and the half that comes from the file service woul
 | `project delete confirm <name>` | deletes that one, if it is the one that was named |
 | `system workspace new <name>` | an empty workspace on the server |
 
-**`camera mode` is hidden.** Its verb and screen (`src/camera/CameraMode.tsx`) are kept, and
-`CAMERA_MODE_LISTED` in `homeCommands.ts` shows it again once cameras return as an app feature. What it
+**`camera mode` is hidden.** Its verb and screen (`src/camera/CameraMode.tsx`) are kept; listing
+it in `apps/k7-daw-wasm/verbs/src/ui/home.rs` shows it again once cameras return as an app feature. What it
 is and how the picture travels: `apps/k7-daw-frontend/packages/web-protocol/docs/cameras.md`.
 
 **Deleting is two verbs, and that is the confirmation.** A palette can fire a destructive line on

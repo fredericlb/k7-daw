@@ -4,17 +4,16 @@ The arrangement grows in a fixed order: **the write first, then the verb, then t
 gesture with no verb under it would be a write the CLI cannot make, the journal cannot name and the
 menu cannot offer.
 
-## 1. The writer, in `@studio/song-edit`
+## 1. The writer, in the `song-edit` crate
 
 Add (or extend) a function in `apps/k7-daw-wasm/song-edit/src/` that changes the value and nothing else:
-read the file with `wsRead`, edit through the structured helpers of
-`apps/k7-daw-wasm/song-edit/src/` (`track_file.rs` for placements), write with `wsWrite`. Address an event by its lane and its
+read the file, edit through the structured helpers of
+`apps/k7-daw-wasm/song-edit/src/`, and write it back. Address an event by its lane and its
 start in beats. Quote timecodes. Delete a field rather than writing its default — a file that never
 mentioned `gain` should not grow `gain: 0`.
 
 Test it the house way, asserting the file differs by exactly the line you meant (see
-`apps/k7-daw-wasm/song-edit/tests/replay/time_goldens.rs`). If it is a new module, add it to the package's
-`exports`; packages are consumed as source through those subpaths, and a deep import fails on purpose.
+`apps/k7-daw-wasm/song-edit/tests/replay/time_goldens.rs`). 
 
 ## 2. The verb, in the verbs crate (`apps/k7-daw-wasm/verbs`)
 

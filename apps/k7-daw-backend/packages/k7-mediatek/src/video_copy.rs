@@ -1,4 +1,4 @@
-//! video_copy.rs — the copies a plan asks for: ffmpeg's arguments per kind and where each lands (`video-prep/transcode.ts`, `copyPath.ts`).
+//! video_copy.rs — the copies a plan asks for: ffmpeg's arguments per kind and where each lands.
 //! What a reader gets wrong: pure; the spawn and the `.part` rename are the front's, and `host-copy.json` pins every string this spells.
 
 /// What to make: the optimized copy (a stream copy, or a full re-encode) or the preview proxy.
@@ -21,7 +21,7 @@ fn as_file_input(source: &str) -> String {
     }
 }
 
-/// `input(source)` of `@studio/ffmpeg`: one input behind the protocol whitelist.
+/// One input behind the protocol whitelist.
 pub fn input(source: &str) -> Vec<String> {
     ["-protocol_whitelist", "file,pipe", "-i"]
         .iter()

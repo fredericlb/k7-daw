@@ -1,4 +1,4 @@
-// DspGraph.h — a small DSP graph described as data and run in C++: the model @studio/dsp emits.
+// DspGraph.h — a small DSP graph described as data and run in C++: the model the song crate decodes from a `dsp.k7x`.
 //
 // The order of `nodes` is LOAD-BEARING, not merely a schedule. A sample-phase node reading a wire written LATER
 // in the list gets the previous sample's value, and that is the unit delay every feedback topology is built on —

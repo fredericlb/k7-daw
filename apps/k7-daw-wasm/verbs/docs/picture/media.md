@@ -9,7 +9,7 @@ sound("clips/interview.sound.wav") // the shot's sound, the engine's (../../song
 ```
 
 `picture prepare <lane>` makes the copies (`apps/k7-daw-wasm/verbs/src/verbs/picture_media.rs`), and
-`@studio/video-prep` decides which ones a file needs ([../../video-prep/docs/videoPrep.md](../../video-prep/docs/videoPrep.md)).
+`plan_video`, in the same file, decides which ones a file needs.
 
 ## Two copies for two different problems
 

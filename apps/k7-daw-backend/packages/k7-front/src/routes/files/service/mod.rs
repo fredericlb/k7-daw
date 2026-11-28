@@ -523,7 +523,7 @@ async fn answer_scoped(
 #[path = "tests_mod.rs"]
 mod tests;
 
-/// How much of a refused body is read and dropped, so the 413 reaches a client still sending (docs/rust-backend-plan.md).
+/// How much of a refused body is read and dropped, so the 413 reaches a client still sending (apps/k7-daw-backend/docs/front.md).
 const DRAIN_CAP: usize = 32 << 20;
 
 /// Reads and drops what is left of a refused body up to `DRAIN_CAP`: closing on unread data resets the connection on Windows.

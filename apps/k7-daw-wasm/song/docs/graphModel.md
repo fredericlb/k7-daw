@@ -306,7 +306,7 @@ notes".
 ## `dsp`
 
 A module's DSP graph is DATA: a `dsp.k7x` of `params`, `wires` and `graph`, which the song crate decodes on every
-compile into the graph JSON `@studio/dsp`'s builder prints from a `jsdsp.ts`, byte for byte
+compile into the graph JSON the engine reads
 (`docs/dsp-literal-plan.md` holds the vocabulary). Nothing evaluates it, so the compile stays synchronous and
 needs no child, no cache and no sandbox: a decode costs microseconds, and an account's file can do nothing a
 parser does not already bound (64 copies of a `repeat`, 1,024 nodes, 64 nested calls).
@@ -314,20 +314,19 @@ parser does not already bound (64 copies of a `repeat`, 1,024 nodes, 64 nested c
 A broken DSP is neither fatal nor silent. One broken effect must not take a song down, and it must
 not sound like a working one either. A `dsp.k7x` that does not decode (a syntax error, a name that names
 nothing, a missing file) keeps its node, and the compile sends a graph with no node, which both hosts
-pass through (`src/compile/jsDspGraph.ts`, `apps/k7-daw-wasm/song/src/jsdsp`). It never sends NO graph: a host given
+pass through (`apps/k7-daw-wasm/song/src/jsdsp`). It never sends NO graph: a host given
 none plays its built-in default (an auto-wah, a zero transposition), something nobody wrote, with nothing to
 tell it from a working module. The node stays rather than being dropped, so its panel and its automations keep
 their target.
 
-The reason is an error on the page, one diagnostic per node using the module (`jsDspBuildIssues`, and the
-song crate's `jsdsp_finding` in the same sentence): `module "<name>": its DSP does not build (line N: …) — it
-passes the sound through untouched`. It is asked of the source on its own rather than carried out of the
-compile, so a project whose compile came from a cache still reports it. A host with no decoder (node) plays
-the `jsdsp.json` beside the file and reports only a module that has none.
+The reason is an error on the page, one diagnostic per node using the module (the song crate's
+`jsdsp_finding`): `module "<name>": its DSP does not build (line N: …) — it passes the sound through
+untouched`. It is asked of the source on its own rather than carried out of the compile, so a project whose
+compile came from a cache still reports it.
 
 The older type `jsdsp` names a `jsdsp.ts`, which nothing builds any more: its committed `jsdsp.json` plays,
-and a module with none is the same error. `src/k7coreJsDsp.test.ts` holds every k7-core `jsdsp.json` to what the
-builder prints from its `jsdsp.ts`, and the song crate's `dsp_literal` test holds every `dsp.k7x` to the same.
+and a module with none is the same error. The song crate's `dsp_literal` test holds every shipped `dsp.k7x`
+to its frozen graph.
 
 Only a KNOWN plugin format reaches the engine, and a format this gate does not know is dropped
 from the compiled doc SILENTLY — nothing warns, because a step whose module compiles to nothing is
