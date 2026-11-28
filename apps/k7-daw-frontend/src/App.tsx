@@ -82,7 +82,6 @@ import type {
 } from "./components/CommandBar";
 import { DemoBanner } from "./components/DemoBanner";
 import { type EditorHandle, EditorTab } from "./components/EditorTab";
-import { syncRunning } from "./components/EngineSyncFailedDialog";
 import {
   FloatingCommandBar,
   useSummonKey,
@@ -104,10 +103,9 @@ import { ResourcesPanel } from "./components/ResourcesPanel";
 import { SeqGridPane } from "./components/SeqGridPane";
 import { SETTINGS_TABS, SettingsPanel } from "./components/SettingsPanel";
 import { SharePanel } from "./components/SharePanel";
-import { projectLoading, StartupBar } from "./components/StartupBar";
+import { StartupBar } from "./components/StartupBar";
 import { SurfaceTab } from "./components/SurfaceTab";
 import { TagsPanel } from "./components/TagsPanel";
-import type { PanelTakes } from "./components/TakesView";
 import { TasksPanel } from "./components/TasksPanel";
 import { type TimelineHandle, TimelineTab } from "./components/TimelineTab";
 import { TrackModulesPane } from "./components/TrackModulesPane";
@@ -167,7 +165,6 @@ import {
   sameMinimapItem,
 } from "./shellEquality";
 import { createStatusLine } from "./statusLine";
-import { eventIdOf, takesEventOf } from "./takes";
 import { toastFailure } from "./toastFailure";
 // The shell's BROWSER composition point: k7's builtin plugins register their pane drawers here (apps/k7-daw-frontend/packages/k7-sdk/docs/sdk.md).
 import "./plugins";
@@ -195,7 +192,7 @@ import {
 } from "./reloadScope";
 import type { RollMode } from "./rollMode";
 import type { Pane, Panel } from "./routes";
-import { placementOf, type RowKey, type RowTarget } from "./rows";
+import type { RowKey, RowTarget } from "./rows";
 import { saveLabel } from "./saveLabel";
 import { useEngineLostToast, useProgressToast } from "./shell/engineToasts";
 import { FloatingBar } from "./shell/FloatingBar";
@@ -228,6 +225,7 @@ import { useProjectReads } from "./shell/useProjectReads";
 import { useProjectSession } from "./shell/useProjectSession";
 import { useProjectSurfaces } from "./shell/useProjectSurfaces";
 import { useShellPanes } from "./shell/useShellPanes";
+import { useTransportState } from "./shell/useTransportState";
 import { useUndoKeys } from "./shell/useUndoKeys";
 import { ViewCapsule } from "./shell/ViewCapsule";
 import { VIEWPORT_META } from "./shellMeta";
@@ -1794,103 +1792,44 @@ export default function App({
     historyDeps,
     undoConfirm,
   });
-  // Record pressed with NOTHING armed arms a track rather than leaving Play dead: the caret's, else the song's only one.
-  const armForRecord = useCallback((): boolean => {
-    if (armed.length || midiArmed || videoArmed) return true;
-    const tracks = (docRef.current?.tracks ?? []).filter((t) => !t.generated);
-    const id =
-      caret?.trackId ?? (tracks.length === 1 ? (tracks[0]?.id ?? null) : null);
-    if (!id) {
-      setStatus(m["transport.noArm"]());
-      return false;
-    }
-    onTrackArm(id);
-    setStatus(m["transport.armed"]({ track: id }));
-    return true;
-  }, [armed, midiArmed, videoArmed, caret?.trackId, onTrackArm, setStatus]);
-  const loopState = useStoreState(store, (s) => s.loop);
-  // The transport's loop button: off when on; else the selection, or four bars from the playhead.
-  const toggleTransportLoop = useCallback(() => {
-    const e = engineRef.current;
-    if (!e) return;
-    if (loopState?.on) return e.loop(0, 0, false);
-    if (caret?.selection) return timelineRef.current?.toggleLoop();
-    const start = store.getSnapshot().playhead;
-    const bars = (4 * recInfo.beatsPerBar * 60) / Math.max(1, recInfo.tempo);
-    e.loop(start, start + bars, true);
-  }, [loopState?.on, caret?.selection, store, recInfo, engineRef]);
-  // An engine just ready may hold nothing yet: the request that binds it is what answers whether a load began (apps/k7-daw-backend/docs/file-engine.md).
-  const [askingLoad, setAskingLoad] = useState(false);
-  useEffect(() => {
-    if (!engineReady) return;
-    let live = true;
-    setAskingLoad(true);
-    void api
-      .workspace()
-      .then((w) => live && setEngineLoad(w.engineLoad ?? null))
-      .catch(() => {})
-      .finally(() => live && setAskingLoad(false));
-    return () => {
-      live = false;
-      setAskingLoad(false);
-    };
-  }, [engineReady]);
-  const waitingForEngine = !!ws?.activeProject && (!engineReady || askingLoad);
-  // The project is sent only once its files are on the engine's machine, so Play waits for the copy too.
-  const copyingToEngine = syncRunning(engineSync);
-
-  // The take's start, taken on the edge `rolling` goes true; the snapshot is READ, never subscribed to.
-  useEffect(() => {
-    if (!rolling && !midiRolling) return;
-    setTakeStart((store.getSnapshot().playhead * recInfo.tempo) / 60);
-  }, [rolling, midiRolling, store, recInfo.tempo]);
-
-  /** The take to review: the one ASKED for, else the newest the file service has written — the named one wins (docs/shell.md). */
-  const reviewTake =
-    reviewOn ??
-    (ws?.lastTake &&
-    ws.lastTake.clip !== reviewedTake &&
-    !(recordEnabled && playing)
-      ? ws.lastTake
-      : null);
-  /** Where that take sits on its lane — found by its MATERIAL, which is what the file service names it by. */
-  const reviewPlaced = reviewTake
-    ? placementOf(projectDoc, reviewTake.track, reviewTake.clip)
-    : null;
-  const reviewBeat = reviewPlaced?.start ?? null;
-  // …and its takes, so the panel a recording ends on offers the takes mode as the clip panel does.
-  const reviewTakes = useMemo((): PanelTakes | undefined => {
-    if (!reviewTake || !reviewPlaced || !projectDoc) return undefined;
-    const ev = takesEventOf(
-      projectDoc,
-      reviewTake.track,
-      eventIdOf(reviewPlaced),
-    );
-    return ev
-      ? {
-          host: takes.host,
-          ev,
-          num: projectDoc.timeSigNumerator,
-          den: projectDoc.timeSigDenominator,
-        }
-      : undefined;
-  }, [reviewTake, reviewPlaced, projectDoc, takes.host]);
-  const reviewEventAt =
-    reviewBeat === null
-      ? null
-      : beatsToPosition(
-          reviewBeat,
-          projectDoc?.timeSigNumerator ?? 4,
-          projectDoc?.timeSigDenominator ?? 4,
-        );
-
-  // Everything that makes the transport unable to answer, as one flag: to whoever is reaching for Play the two causes are one fact.
-  const transportWaiting =
-    engineBusy ||
-    waitingForEngine ||
-    copyingToEngine ||
-    projectLoading(engineLoad);
-
+  const {
+    armForRecord,
+    loopState,
+    toggleTransportLoop,
+    waitingForEngine,
+    reviewTake,
+    reviewBeat,
+    reviewTakes,
+    reviewEventAt,
+    transportWaiting,
+  } = useTransportState({
+    armed,
+    caret,
+    docRef,
+    engineBusy,
+    engineLoad,
+    engineReady,
+    engineRef,
+    engineSync,
+    midiArmed,
+    midiRolling,
+    onTrackArm,
+    playing,
+    projectDoc,
+    recInfo,
+    recordEnabled,
+    reviewOn,
+    reviewedTake,
+    rolling,
+    setEngineLoad,
+    setStatus,
+    setTakeStart,
+    store,
+    takes,
+    timelineRef,
+    videoArmed,
+    ws,
+  });
   // The step-by-step palette's catalogue and per-argument completion — `locale` is a dependency, each description being resolved as the list is built.
   const paletteCommands = useMemo(
     () => buildPaletteCommands(backendCmds, locale),
