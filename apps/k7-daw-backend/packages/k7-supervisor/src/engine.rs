@@ -52,10 +52,22 @@ pub struct StartAsk {
     pub lan: bool,
 }
 
-/// The origins of the studios this machine is listed at, comma-separated and deduplicated.
+/// The origins of the studios this machine is listed at, then `K7_DEV_ORIGINS`' dev pages, comma-separated and deduplicated.
 pub fn allowed_origins(registry_urls: &[String]) -> String {
+    let dev = std::env::var("K7_DEV_ORIGINS").unwrap_or_default();
+    origins_of(
+        registry_urls
+            .iter()
+            .map(String::as_str)
+            .chain(dev.split(',')),
+    )
+}
+
+/// Each http(s) address's origin, once.
+fn origins_of<'a>(urls: impl Iterator<Item = &'a str>) -> String {
     let mut seen: Vec<String> = Vec::new();
-    for r in registry_urls {
+    for r in urls {
+        let r = r.trim();
         let Ok(u) = url::Url::parse(r) else { continue };
         if !matches!(u.scheme(), "http" | "https") {
             continue;
@@ -161,6 +173,7 @@ impl Engine {
 
     /// Is an engine up: the pidfile names a live process that may be it.
     pub fn running(&self) -> bool {
+        test_pause("K7_TEST_RUNNING_PAUSE_MS");
         let rec = pidfile::read(&self.pid_path());
         if IN_APP {
             return rec.pid > 0 && pidfile::alive(rec.pid);
@@ -386,6 +399,7 @@ impl Engine {
         };
         *guard = Owned { pid, alive: true };
         drop(guard);
+        test_pause("K7_TEST_START_PAUSE_MS");
         let mut rec = pidfile::record_of(pid);
         rec.exe.get_or_insert_with(|| crate::paths::utf8(&bin));
         rec.port = port;
@@ -427,6 +441,16 @@ impl Engine {
         }
         let _ = std::fs::remove_file(path);
     }
+}
+
+/// A debug build's pause of `var` milliseconds, which the lifecycle tests use to hold a start or a check open.
+fn test_pause(var: &str) {
+    #[cfg(debug_assertions)]
+    if let Some(ms) = std::env::var(var).ok().and_then(|v| v.parse().ok()) {
+        std::thread::sleep(Duration::from_millis(ms));
+    }
+    #[cfg(not(debug_assertions))]
+    let _ = var;
 }
 
 /// Who holds `port`, for the log: the program and its pid when the OS says, else only that something does.

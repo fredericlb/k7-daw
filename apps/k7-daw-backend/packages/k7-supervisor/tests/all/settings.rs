@@ -73,6 +73,7 @@ fn a_config_file_is_never_written_and_its_port_is_fixed() {
         file: file.clone(),
         read_only: true,
         fixed_port: Some(9200),
+        ..Store::new(file.clone())
     };
     let s = store.load();
     assert_eq!((s.port, s.port_fixed), (9200, true));
@@ -86,4 +87,51 @@ fn a_config_file_is_never_written_and_its_port_is_fixed() {
     });
     let back = own.load();
     assert_eq!((back.port, back.port_fixed), (9300, false));
+}
+
+#[test]
+fn a_settings_file_that_is_not_json_is_kept_aside_and_never_saved_over() {
+    let dir = Scratch::new("settings-broken");
+    let file = dir.path().join("engine-host.json");
+    std::fs::write(&file, "{ \"port\": 9100,").unwrap();
+    let store = Store::new(file.clone());
+    assert_eq!(store.load(), Settings::default());
+    store.save(&Settings {
+        port: 9400,
+        ..Settings::default()
+    });
+    let aside: Vec<_> = std::fs::read_dir(dir.path())
+        .unwrap()
+        .flatten()
+        .filter(|e| {
+            e.file_name()
+                .to_string_lossy()
+                .starts_with("engine-host.json.corrupt-")
+        })
+        .collect();
+    assert_eq!(aside.len(), 1, "the broken file is kept aside");
+    assert_eq!(
+        std::fs::read_to_string(aside[0].path()).unwrap(),
+        "{ \"port\": 9100,"
+    );
+    assert_eq!(
+        store.load().port,
+        9400,
+        "a fresh file is saved in its place"
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn a_settings_file_that_cannot_be_read_is_never_saved_over() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = Scratch::new("settings-unreadable");
+    let file = dir.path().join("engine-host.json");
+    std::fs::write(&file, r#"{"port": 9100}"#).unwrap();
+    std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o200)).unwrap();
+    let store = Store::new(file.clone());
+    assert_eq!(store.load().port, Settings::default().port);
+    store.save(&Settings::default());
+    std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o600)).unwrap();
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), r#"{"port": 9100}"#);
 }

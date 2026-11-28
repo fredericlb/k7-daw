@@ -129,19 +129,26 @@ async fn send(
     }
 }
 
-/// An engine's socket: answers `whoami` with an id and a token, echoes every other text.
-async fn fake_engine(id: &'static str, token: &'static str) -> u16 {
+/// An engine's own token, which the registry holds and the door must never take.
+const ENGINE_TOKEN: &str = "engine-token-never-on-the-lan";
+
+/// An engine's socket: answers `whoami` with an id, its token and the door key `key` holds, echoes every other text.
+async fn fake_engine(id: &'static str, key: Arc<std::sync::Mutex<String>>) -> u16 {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let port = listener.local_addr().unwrap().port();
     tokio::spawn(async move {
         while let Ok((s, _)) = listener.accept().await {
+            let key = key.clone();
             tokio::spawn(async move {
                 let Ok(mut ws) = tokio_tungstenite::accept_async(s).await else {
                     return;
                 };
                 while let Some(Ok(Message::Text(t))) = ws.next().await {
                     let reply = if t.contains("whoami") {
-                        format!(r#"{{"type":"whoami","id":"{id}","token":"{token}"}}"#)
+                        let key = key.lock().unwrap().clone();
+                        format!(
+                            r#"{{"type":"whoami","id":"{id}","token":"{ENGINE_TOKEN}","lanKey":"{key}"}}"#
+                        )
                     } else {
                         format!("echo:{t}")
                     };
@@ -175,17 +182,27 @@ fn cookie() -> String {
     format!("k7.sid={TOKEN}")
 }
 
-/// A on its own, engine registered, switch on and door bound.
-async fn open_device(name: &str, id: &str, token: &'static str) -> (Device, SocketAddr, u16) {
-    let engine = fake_engine(Box::leak(id.to_string().into_boxed_str()), token).await;
+/// A on its own, engine registered, switch on and door bound; its engine gives `key` as the door's key.
+async fn open_device(name: &str, id: &str, key: &'static str) -> (Device, SocketAddr, u16) {
+    let (a, door, engine, _) = open_device_keyed(name, id, key).await;
+    (a, door, engine)
+}
+
+async fn open_device_keyed(
+    name: &str,
+    id: &str,
+    key: &str,
+) -> (Device, SocketAddr, u16, Arc<std::sync::Mutex<String>>) {
+    let held = Arc::new(std::sync::Mutex::new(key.to_string()));
+    let engine = fake_engine(Box::leak(id.to_string().into_boxed_str()), held.clone()).await;
     let a = device(name, "none").await;
-    register(&a, id, token, engine).await;
+    register(&a, id, ENGINE_TOKEN, engine).await;
     a.lan().set_forced(true);
     let door = a
         .door()
         .await
         .expect("the door is bound once the switch is on");
-    (a, door, engine)
+    (a, door, engine, held)
 }
 
 #[tokio::test]
@@ -228,6 +245,42 @@ async fn a_bad_token_or_a_public_peer_is_refused() {
 }
 
 #[tokio::test]
+async fn the_engines_token_never_opens_the_door_and_a_key_drawn_anew_shuts_the_old_one_out() {
+    let (_a, door, _, held) = open_device_keyed("key", "A1", "key-1").await;
+    let hello = |k: &'static str| async move {
+        send(door, "GET", "/lan/hello", &[("x-k7-engine", k)], "").await
+    };
+    assert_eq!(
+        hello(ENGINE_TOKEN).await.status,
+        401,
+        "the engine's token is not the door's key"
+    );
+    assert_eq!(hello("key-1").await.status, 200);
+    // The engine draws a new key (the LAN closed and opened, a device unpaired): the old one stops opening it.
+    *held.lock().unwrap() = "key-2".into();
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while hello("key-1").await.status != 401 {
+        assert!(
+            Instant::now() < deadline,
+            "the old key still opens the door"
+        );
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    assert_eq!(hello("key-2").await.status, 200);
+    // An engine whose LAN is closed gives no key, and an empty one opens nothing.
+    *held.lock().unwrap() = String::new();
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while hello("key-2").await.status != 401 {
+        assert!(
+            Instant::now() < deadline,
+            "a closed LAN still opens the door"
+        );
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    assert_eq!(hello("").await.status, 401);
+}
+
+#[tokio::test]
 async fn files_outside_the_served_project_and_every_open_are_refused() {
     let (a, door, _) = open_device("files", "A1", "tok-A").await;
     let h = |ws: &'static str| [("x-k7-engine", "tok-A"), ("x-studio-workspace", ws)];
@@ -254,6 +307,14 @@ async fn files_outside_the_served_project_and_every_open_are_refused() {
         ("POST", "/lan/files/open", "band"),
         ("POST", "/lan/files/engine/project", "band"),
         ("POST", "/lan/files/workspaces", "band"),
+        ("POST", "/lan/files/entry/delete", "band"),
+        ("POST", "/lan/files/rename", "band"),
+        ("POST", "/lan/files/move", "band"),
+        ("POST", "/lan/files/import", "band"),
+        ("POST", "/lan/files/verb-host/render", "band"),
+        ("GET", "/lan/files/history/page?workspace=other", "band"),
+        ("POST", "/lan/files/history/restore", "band"),
+        ("GET", "/lan/files/media?workspace=other&path=a.wav", "band"),
     ] {
         assert_eq!(
             send(door, m, p, &h(ws), "{}").await.status,
@@ -261,6 +322,18 @@ async fn files_outside_the_served_project_and_every_open_are_refused() {
             "{m} {p} {ws}"
         );
     }
+    let verb = |body: &'static str| async move {
+        send(door, "POST", "/lan/files/verb", &h("band"), body).await
+    };
+    assert_eq!(verb(r#"{"line":"play","at":"other.k7"}"#).await.status, 403);
+    assert_eq!(
+        verb(r#"{"line":"play","workspace":"other"}"#).await.status,
+        403
+    );
+    assert_eq!(verb("not json").await.status, 400);
+    // A route a surface calls passes the door: what answers is the file service, not the door's refusal.
+    let through = send(door, "GET", "/lan/files/revision", &h("band"), "").await;
+    assert_ne!(through.status, 403, "{}", through.body);
 }
 
 #[tokio::test]
@@ -391,7 +464,7 @@ async fn a_device_never_lists_itself_and_a_dead_peer_is_listed_unreached() {
         &format!("127.0.0.1:{}:{engine},127.0.0.1:1:1", door.port()),
     )
     .await;
-    register(&b, "A1", "tok-A", engine).await;
+    register(&b, "A1", ENGINE_TOKEN, engine).await;
     let h = [("cookie", cookie())];
     let peers = send(
         b.addr,
@@ -405,4 +478,31 @@ async fn a_device_never_lists_itself_and_a_dead_peer_is_listed_unreached() {
     let list = peers["peers"].as_array().unwrap();
     assert!(list.iter().all(|p| p["engineId"] != "A1"), "{peers}");
     assert!(list.iter().any(|p| p["reached"] == false), "{peers}");
+}
+
+#[test]
+fn a_verb_from_the_door_asks_again_only_what_the_door_lets_through() {
+    let mut h = hyper::HeaderMap::new();
+    h.insert("x-studio-workspace", "band".parse().unwrap());
+    let render = |h: &hyper::HeaderMap| {
+        super::reentered(
+            h,
+            &hyper::Method::POST,
+            "/verb-host/render",
+            &serde_json::Value::Null,
+        )
+    };
+    assert!(
+        render(&h).is_none(),
+        "the machine's own verb is not the door's"
+    );
+    h.insert(super::confine::LAN_DOOR, "1".parse().unwrap());
+    assert_eq!(render(&h).map(|r| r.status().as_u16()), Some(403));
+    let play = super::reentered(
+        &h,
+        &hyper::Method::POST,
+        "/verb-host/engine",
+        &serde_json::json!({}),
+    );
+    assert!(play.is_none());
 }

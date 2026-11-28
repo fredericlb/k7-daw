@@ -253,16 +253,24 @@ async fn the_first_real_message_binds_the_sockets_session_once() {
 #[tokio::test]
 async fn a_page_from_a_site_not_allowed_is_closed_at_its_handshake_and_heard_no_further() {
     let mut c = cfg();
-    c.allowed_origins = vec!["https://studio.example.org/".into()];
+    c.allowed_origins = vec![
+        "https://studio.example.org/".into(),
+        "http://127.0.0.1:18789".into(),
+    ];
     let s = Server::start(c);
-    let mut bad = Wire::connect(s.addr, Some("https://evil.example")).await;
-    bad.send(WHOAMI).await;
-    let frame = bad.closed_with().await.expect("a close frame");
-    assert_eq!(u16::from(frame.code), 1008);
-    assert_eq!(frame.reason.as_str(), "origin not allowed");
-    for ok in [
+    for refused in [
+        "https://evil.example",
         "http://localhost:5173",
         "https://app.k7.rocks",
+    ] {
+        let mut bad = Wire::connect(s.addr, Some(refused)).await;
+        bad.send(WHOAMI).await;
+        let frame = bad.closed_with().await.expect("a close frame");
+        assert_eq!(u16::from(frame.code), 1008, "{refused}");
+        assert_eq!(frame.reason.as_str(), "origin not allowed");
+    }
+    for ok in [
+        "http://localhost:18789",
         "https://studio.example.org",
         "ws://127.0.0.1:1",
     ] {

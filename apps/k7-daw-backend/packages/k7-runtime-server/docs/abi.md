@@ -20,6 +20,11 @@ functions one milestone of the plan needed, and an area an engine lacks is `NULL
   the plan's milestones run in parallel without conflicting in the ABI.
 - **`ffi.rs` mirrors the headers field for field**, and `tests/all/engine_abi.rs` holds every table's
   field names to its header, in order. A header changed without its mirror fails a test, not a call.
+- **The signatures and the layouts are held too** (`tests/all/engine_abi_layout.rs`): every function
+  pointer and callback of the headers against the Rust one, types spelled the Rust way; and every
+  struct's size, alignment, field offsets and field sizes as the system's C compiler lays them out from the headers,
+  by position, since a Rust name may differ (`ty` for `type`). It needs no bindgen: the test writes a
+  C file of `sizeof`/`offsetof` lines and runs it, on Unix.
 
 ## Append only, checked by `abi` and `size`
 

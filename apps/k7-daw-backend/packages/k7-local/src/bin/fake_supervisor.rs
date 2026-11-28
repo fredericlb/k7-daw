@@ -63,6 +63,8 @@ fn close_stdin() {
 }
 
 fn main() {
+    // Gone with the test, whatever mode it hangs in; its engine watches the same test.
+    let owner = k7_local::test_owner::exit_with_owner();
     let me = std::env::current_exe().unwrap_or_default();
     let stem = me.file_stem().map(|s| s.to_string_lossy().to_lowercase());
     if stem.as_deref() == Some("k7-runtime") {
@@ -99,7 +101,11 @@ fn main() {
             "engine" => {
                 // The engine keeps a copy of this stdout, as a real one may: the host must still see this process die.
                 let engine = std::env::var("K7_FAKE_ENGINE").unwrap_or_default();
-                match Command::new(engine)
+                let mut cmd = Command::new(engine);
+                if let Some(o) = owner {
+                    cmd.env(k7_local::test_owner::OWNER_VAR, o.to_string());
+                }
+                match cmd
                     .stdin(Stdio::null())
                     .stdout(Stdio::inherit())
                     .stderr(Stdio::null())

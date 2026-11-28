@@ -7,6 +7,8 @@ use std::path::PathBuf;
 pub struct Settings {
     /// This install's token, the cookie a page presents (`docs/sessions.md`): `K7_SESSION_TOKEN`, else the auth folder's file, read at `build`.
     pub session_token: String,
+    /// `K7_LAUNCH_SECRET`, drawn by a device's host per launch: set, the cookie comes from a signed launch link alone.
+    pub launch_secret: String,
     /// A device's backend: one local user, and nobody but this machine answered.
     pub local_user: bool,
     pub prefs_dir: PathBuf,
@@ -86,6 +88,7 @@ impl Settings {
         let files_front = get("K7_FILES").as_deref() == Some("front");
         Settings {
             session_token: get("K7_SESSION_TOKEN").unwrap_or_default(),
+            launch_secret: get("K7_LAUNCH_SECRET").unwrap_or_default(),
             local_user: get("STUDIO_LOCAL_USER").as_deref() == Some("1"),
             prefs_dir: get("STUDIO_PREFS_DIR")
                 .map(PathBuf::from)
@@ -136,7 +139,12 @@ impl Settings {
                 .filter_map(|k| raw(k).map(PathBuf::from))
                 .collect(),
             release: raw("K7_RELEASE").unwrap_or_else(|| env!("K7_VERSION").into()),
-            supervisor_env: env.iter().map(|(k, v)| (k.clone(), v.clone())).collect(),
+            // The launch secret stays in the front: the supervisor and the engine have no use for it.
+            supervisor_env: env
+                .iter()
+                .filter(|(k, _)| k.as_str() != "K7_LAUNCH_SECRET")
+                .map(|(k, v)| (k.clone(), v.clone()))
+                .collect(),
         }
     }
 }

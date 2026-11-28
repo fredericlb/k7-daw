@@ -4,6 +4,7 @@
 
 #[tokio::main]
 async fn main() {
+    k7_local::test_owner::exit_with_owner();
     if std::env::var("K7_ENGINE_TESTBED").as_deref() != Ok("1") {
         eprintln!("k7-engine-testbed: set K7_ENGINE_TESTBED=1; this binary carries test hooks");
         std::process::exit(2);

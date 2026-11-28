@@ -224,7 +224,8 @@ EOF
       K7_LAN_PEERS="127.0.0.1:$((front + 2)):$engine" K7_DEV_FRONTEND="http://127.0.0.1:$web" node scripts/dev-front.mjs
   fi
   # STUDIO_HOME and K7_SETTINGS_DIR: the engine finds its home through macOS, not HOME, and would share the Mac's ~/.k7 and Library/Studio.
-  start engine "$tree" env STUDIO_HOME="$home/.k7" K7_SETTINGS_DIR="$home/settings" dist/k7-runtime/k7-supervisor --config "$bed/engine.json"
+  # The web bed's page is Vite's, an origin the engine accepts only when it is named (apps/k7-daw-backend/packages/k7-runtime-server/docs/pairing.md).
+  start engine "$tree" env STUDIO_HOME="$home/.k7" K7_SETTINGS_DIR="$home/settings" K7_DEV_ORIGINS="http://127.0.0.1:$web" dist/k7-runtime/k7-supervisor --config "$bed/engine.json"
   set +m
 }
 for n in "${slots[@]}"; do bring_up "$n"; done

@@ -125,7 +125,18 @@ impl Running {
     }
 
     /// Blocks on the message loop until a quit, then stops the server; returns the process's exit code.
-    pub fn run(mut self) -> i32 {
+    pub fn run(self) -> i32 {
+        let (code, abandoned) = self.run_to_end();
+        if abandoned {
+            say!(
+                "[shutdown] background work still running — the engine is left allocated under it"
+            );
+        }
+        code
+    }
+
+    /// `run`, and whether a render or a plugin job outlived the grace: the host is then leaked, never freed under it.
+    pub fn run_to_end(mut self) -> (i32, bool) {
         self.host.run();
         // A render waiting on the loop that just stopped would hold the exit for good: told to stop, it abandons.
         self.host.engine().api().cancel_renders();
@@ -146,9 +157,26 @@ impl Running {
         {
             std::thread::sleep(Duration::from_millis(10));
         }
-        self.runtime.shutdown_timeout(SHUTDOWN_GRACE);
-        0
+        let abandoned = abandoned(&self.ctx);
+        let Running { host, runtime, .. } = self;
+        runtime.shutdown_timeout(SHUTDOWN_GRACE);
+        if abandoned {
+            std::mem::forget(host);
+        }
+        (0, abandoned)
     }
+}
+
+/// A render still running, or a plugin job the server let go of: both still reach the host.
+pub fn abandoned(ctx: &Ctx) -> bool {
+    ctx.machine
+        .rendering
+        .load(std::sync::atomic::Ordering::SeqCst)
+        || ctx
+            .plugins
+            .detached
+            .load(std::sync::atomic::Ordering::SeqCst)
+            > 0
 }
 
 fn millis_since_epoch() -> u128 {

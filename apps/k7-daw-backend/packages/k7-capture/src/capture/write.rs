@@ -38,15 +38,7 @@ impl LiveCapture {
                 if let Some(dir) = abs.parent() {
                     std::fs::create_dir_all(dir)?;
                 }
-                let name = abs
-                    .file_name()
-                    .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
-                let part = abs.with_file_name(format!(".{name}.k7-part"));
-                std::fs::write(&part, b)?;
-                if let Err(e) = k7_sync::fsx::rename_retrying(&part, &abs) {
-                    let _ = std::fs::remove_file(&part);
-                    return Err(e);
-                }
+                k7_sync::fsx::write_bytes_atomic(&abs, b)?;
             }
         }
         self.last_active = self.now();

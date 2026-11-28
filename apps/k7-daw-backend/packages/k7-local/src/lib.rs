@@ -8,6 +8,7 @@ pub mod host;
 pub mod pidfile;
 pub mod protocol;
 pub mod settings;
+pub mod test_owner;
 
 pub use engine::{LocalEngine, State};
 pub use host::Backoff;

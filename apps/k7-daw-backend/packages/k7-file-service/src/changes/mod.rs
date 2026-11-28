@@ -4,6 +4,7 @@
 
 pub mod commit;
 pub mod fresh;
+pub mod intent;
 pub mod jobs;
 pub mod landing;
 pub mod plan;

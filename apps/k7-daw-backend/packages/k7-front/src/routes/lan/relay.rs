@@ -1,5 +1,5 @@
 //! relay.rs — this device's page reaching another device's door: the HTTP routes streamed to the peer's door with
-//! its engine token added, and the engine socket carried byte for byte to the peer's engine. The page speaks to
+//! its door key added, and the engine socket carried byte for byte to the peer's engine. The page speaks to
 //! loopback only (Android refuses cleartext to anything else). What a reader gets wrong: the engine sees THIS
 //! device's LAN address, so its own trust rule decides, not the page's.
 
@@ -60,7 +60,7 @@ pub async fn files(
     through(state, id, format!("files/{rest}"), req).await
 }
 
-/// A request for `/lan/<sub>` at the peer's door, its token added and the page's credentials left behind.
+/// A request for `/lan/<sub>` at the peer's door, its door key added and the page's credentials left behind.
 async fn through(state: Arc<AppState>, id: String, sub: String, req: Request) -> Response {
     let signed = req.headers().clone();
     let Some(peer) = known(&state, &id, &signed).await else {
@@ -82,11 +82,11 @@ async fn through(state: Arc<AppState>, id: String, sub: String, req: Request) ->
     }
     let (Ok(host), Ok(token)) = (
         HeaderValue::from_str(&authority),
-        HeaderValue::from_str(&peer.token),
+        HeaderValue::from_str(&peer.key),
     ) else {
         return error(
             StatusCode::BAD_GATEWAY,
-            "this device's token is not a header",
+            "that device's door key is not a header",
         );
     };
     parts.headers.insert(HOST, host);
