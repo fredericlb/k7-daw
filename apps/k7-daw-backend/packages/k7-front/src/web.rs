@@ -150,7 +150,7 @@ pub fn request_host(headers: &HeaderMap, settings: &Settings) -> String {
         .to_string()
 }
 
-/// Whether `origin` may call with credentials, as `isAllowedOrigin` decides it.
+/// Whether `origin` may call with credentials: the host the browser asked for, or this front under another loopback name.
 pub fn is_allowed_origin(origin: &str, request_host: &str) -> bool {
     let Ok(u) = url::Url::parse(origin) else {
         return false;
@@ -165,10 +165,17 @@ pub fn is_allowed_origin(origin: &str, request_host: &str) -> bool {
         Some(p) => format!("{hostname}:{p}"),
         None => hostname.to_string(),
     };
-    if !request_host.is_empty() && host == request_host.to_ascii_lowercase() {
+    let asked = request_host.to_ascii_lowercase();
+    if !asked.is_empty() && host == asked {
         return true;
     }
+    // This front under another of the machine's names (`localhost` for `127.0.0.1`), its own port and no other.
+    let Some((asked_host, asked_port)) = asked.rsplit_once(':') else {
+        return false;
+    };
     is_loopback_hostname(hostname)
+        && is_loopback_hostname(asked_host)
+        && u.port_or_known_default().map(|p| p.to_string()).as_deref() == Some(asked_port)
 }
 
 /// Set on a file's answer, whose content type is the file's own and not a JSON answer's.
@@ -298,10 +305,20 @@ mod tests {
         assert!(!is_allowed_origin("https://evil.example", "app.k7.rocks"));
         assert!(!is_allowed_origin("null", "app.k7.rocks"));
         assert!(is_allowed_origin(
-            "http://127.0.0.1:5173",
+            "http://localhost:18789",
             "127.0.0.1:18789"
         ));
-        assert!(is_allowed_origin("http://[::1]:5173", "127.0.0.1:18789"));
+        assert!(is_allowed_origin("http://[::1]:18789", "127.0.0.1:18789"));
+        assert!(
+            !is_allowed_origin("http://127.0.0.1:5173", "127.0.0.1:18789"),
+            "another server on this machine is another site"
+        );
+        assert!(!is_allowed_origin("http://[::1]:5173", "127.0.0.1:18789"));
+        assert!(!is_allowed_origin(
+            "http://localhost:18789",
+            "studio.lan:18789"
+        ));
+        assert!(!is_allowed_origin("http://localhost", "127.0.0.1:18789"));
     }
 
     #[test]

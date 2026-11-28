@@ -373,8 +373,8 @@ fn a_paired_phone_survives_the_lan_closing() {
 fn a_page_from_another_site_is_refused_and_silenced() {
     let g = gate();
     assert!(!g.refuse_origin(1, None));
-    assert!(!g.refuse_origin(2, Some("http://127.0.0.1:5173")));
     assert!(!g.refuse_origin(3, Some("https://studio.example.org")));
+    assert!(g.refuse_origin(2, Some("http://127.0.0.1:5173")), "another server of this machine");
     assert!(g.refuse_origin(4, Some("https://evil.example")));
     assert!(g.is_refused(4) && !g.is_refused(1));
     assert!(g.forget_socket(4).is_empty());
