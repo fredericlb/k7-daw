@@ -389,6 +389,8 @@ export default function App({
   const stackView = useStore(shell, (s) => s.stackView);
   const lanesExpanded = useStore(shell, (s) => s.lanesExpanded);
   const automationShown = useStore(shell, (s) => s.automationShown);
+  // The panes' gestures, for the capsule, the rail and the picture window.
+  const graphCmds = useStore(shell, (s) => s.commands);
   // The PAGE asked for; null is the project's home page, resolved into `full` once the layout is known (docs/shell.md).
   const [chosen, setFull] = useState<Pane | null>(null);
   // A phone draws the pages from its hamburger rather than from the header's row. See docs/shell.md.
@@ -484,8 +486,9 @@ export default function App({
   // Every read of either is numbered as it starts; a slower, older answer is dropped (latestAnswer.ts).
   const askProject = useMemo(() => latestAnswer(setProject), []);
   const askWs = useMemo(() => latestAnswer(setWs), []);
-  // A screen's `lcd.sound` resolves `@project/…` against the project the tab has open.
-  setLcdSoundsProject(ws?.activeProject ?? null);
+  // A screen's `lcd.sound` resolves `@project/…` against the open project, told before any screen's effect draws.
+  const lcdProject = ws?.activeProject ?? null;
+  useLayoutEffect(() => setLcdSoundsProject(lcdProject), [lcdProject]);
   const [engineSync, setEngineSync] = useState<EngineSyncState | null>(null);
   // Copying, applying, warming: the engine does not hold a playable project yet, whatever its socket says; undefined until the first answer.
   const [engineLoad, setEngineLoad] = useState<
@@ -2873,7 +2876,6 @@ export default function App({
       : []),
   ];
   // The bar's capsule follows the pane: the lane views on the arrangement, the graph's on the Graph, none elsewhere.
-  const graphCmds = shell.getState().commands;
   const graphViewsOf = (): RailView[] =>
     !graphView
       ? []
@@ -3803,7 +3805,7 @@ export default function App({
                     // An armed lane opens the lens a `monitor: auto` camera wired to it names.
                     armed={videoArmed}
                     // A layer moved or resized in the frame — a command, so one journal entry and one Ctrl+Z.
-                    onRect={locked ? undefined : shell.getState().commands.rect}
+                    onRect={locked ? undefined : graphCmds.rect}
                   />
                 </PaneBoundary>
               </FloatingWindow>
