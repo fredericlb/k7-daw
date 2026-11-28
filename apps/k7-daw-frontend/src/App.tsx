@@ -133,12 +133,6 @@ import type { MidiControlApi } from "./hooks/useMidiControl";
 import { useNodePresets } from "./hooks/useNodePresets";
 import { useOutputRecording } from "./hooks/useOutputRecording";
 import { usePaneCallbacks } from "./hooks/usePaneCallbacks";
-import {
-  useActiveProjectFollow,
-  useProjectErrors,
-  useWarmWaveforms,
-} from "./hooks/usePolls";
-import { useProjectImport } from "./hooks/useProjectDialogs";
 import { useProjectDoc } from "./hooks/useProjectDoc";
 import {
   noteQuietRevision,
@@ -168,7 +162,7 @@ import { PaneVisible } from "./paneVisible";
 import { m } from "./paraglide/messages.js";
 import type { PendingNode } from "./pendingNode";
 import { resourceRows } from "./placeResource";
-import { setServiceProcesses, watchProcessEnds } from "./processes";
+import { watchProcessEnds } from "./processes";
 import { ENGINE_SETTINGS_ROUTE } from "./projects/api";
 import { UndoFlash } from "./shell/UndoFlash";
 import { flashStep } from "./shell/undoFlashStore";
@@ -239,6 +233,7 @@ import { useCommandRunner } from "./shell/useCommandRunner";
 import { type PendingWire, useGraphActions } from "./shell/useGraphActions";
 import { useKeyConditions } from "./shell/useKeyConditions";
 import { useMidiAndTakes } from "./shell/useMidiAndTakes";
+import { useProjectSession } from "./shell/useProjectSession";
 import { useProjectSurfaces } from "./shell/useProjectSurfaces";
 import { useShellPanes } from "./shell/useShellPanes";
 import { ViewCapsule } from "./shell/ViewCapsule";
@@ -1193,74 +1188,26 @@ export default function App({
     transport,
     ws,
   });
-  // Background polls: the project errors, the waveform prewarm.
-  const { projectErrors, diagnostics, formatTooNew } =
-    useProjectErrors(reloadKey);
-  const warm = useWarmWaveforms(audioKey, playing);
-
-  const openProject = useCallback(
-    async (path: string) => {
-      try {
-        const showWs = askWs();
-        const w = await api.open(path);
-        showWs(w);
-        setEngineLoad(w.engineLoad ?? null);
-        lastActive.current = w.activeProject;
-        pluginParamsStore.clear();
-        void api
-          .project()
-          .then(askProject())
-          .catch(() => {});
-        bumpReload();
-        setStatus(m["status.opened"]({ path: path === "." ? w.root : path }));
-        setFull(null);
-        // The layout the project that was open had — the doc effect above corrects it a moment later.
-      } catch (e) {
-        setStatus(
-          m["status.openFailed"]({ message: (e as Error).message }),
-          "error",
-        );
-      }
-    },
-    [bumpReload, pluginParamsStore, askWs, askProject],
-  );
-
-  // The import and delete dialogs register Escape here too, or the key that dismissed one would also close the graph slot behind it.
-  const imp = useProjectImport({ openProject, onStatus: setStatus });
-  usePopin(!!imp.importPath && !imp.importing, imp.cancelImport);
-
-  // Follow what happened under us: a project switch (another tab, the CLI), and a TAKE.
-  useActiveProjectFollow({
-    lastActiveRef: lastActive,
-    awaitingTake,
-    // Fast only with an engine up: with none the file service reports a wait that only a binding ends.
-    loading: engineReady && engineLoad !== null,
-    /** A recording landed: `setWs` carries the clip's name and the reload puts it on its lane — neither happened on its own. */
-    onTake: (w) => {
-      setAwaitingTake(false);
-      askWs()(w);
-      bumpReload();
-    },
-    onSync: setEngineSync,
-    onLoad: setEngineLoad,
-    onProcesses: setServiceProcesses,
-    onScan: (s) => {
-      // Said once, where errors are: a scan given up on leaves its unscanned plugins drawn missing.
-      if (s?.stalled) setStatus(m["pluginScan.stalled"](), "error");
-      setEngineScan(s);
-    },
-    onSwitch: (w) => {
-      askWs()(w);
-      // Another project's plugin values would show under a same-named module until a watch frame lands.
-      pluginParamsStore.clear();
-      void api
-        .project()
-        .then(askProject())
-        .catch(() => {});
-      bumpReload();
-    },
-  });
-
+  const { projectErrors, diagnostics, formatTooNew, warm, openProject, imp } =
+    useProjectSession({
+      askProject,
+      askWs,
+      audioKey,
+      awaitingTake,
+      bumpReload,
+      engineLoad,
+      engineReady,
+      lastActive,
+      playing,
+      pluginParamsStore,
+      reloadKey,
+      setAwaitingTake,
+      setEngineLoad,
+      setEngineScan,
+      setEngineSync,
+      setFull,
+      setStatus,
+    });
   /** Open a file in the editor pane, by path or by fuzzy name — returns what it settled on, and the reveal FOLLOWS the read (docs/shell.md). */
   const openInEditor = useCallback(
     (arg: string, reveal = true): string | null => {
