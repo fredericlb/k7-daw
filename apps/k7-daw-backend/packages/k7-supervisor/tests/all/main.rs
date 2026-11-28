@@ -10,6 +10,7 @@ mod audio_policy;
 mod blob_server;
 mod engine;
 mod engine_client;
+mod fakes;
 mod files;
 #[path = "../support/hub.rs"]
 mod hub;

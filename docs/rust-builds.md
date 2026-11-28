@@ -69,6 +69,7 @@ process, all of them at once, where `cargo test` runs the test binaries one afte
 | `file-churn` stays at one thread until two at a time is measured over three runs | the churn tests' time bounds assume they run alone |
 | `NEXTEST_TEST_THREADS` equal to `CARGO_BUILD_JOBS` (4 on Windows, 5 on macOS) | the agents are shared with the developer and the release builds |
 | `nextest.toml` gives the known load flakes `retries = 2`, and the agent gate reruns a failed test alone once more (`scripts/agent/rerun-failed.sh`, docs/agent-playbook.md) | a timed test that passes alone is a loaded Mac, not a regression; the list of retried tests shrinks as each is fixed |
+| every test fake that runs as a process of its own (`k7-fake-engine`, `k7-ws-engine`, `k7-fake-supervisor`, `k7-engine-testbed`) leaves when the test that started it is gone: it watches `$K7_TEST_OWNER_PID` when set, else its parent (`k7_local::test_owner`), and binds loopback unless told otherwise | a test killed or panicking left its fakes listening for days; the production engine never watches, since a new supervisor adopts it |
 | no `cargo test --doc` beside it | the workspace has no doctest; nextest does not run them, so a crate that adds one adds that line too |
 
 Installed by hand: on the Mac `brew install sccache cargo-nextest`; on Windows the official

@@ -99,6 +99,7 @@ pub fn main(mode: Mode) -> i32 {
                 file: file.clone(),
                 read_only: true,
                 fixed_port: *port,
+                ..Store::new(file.clone())
             };
             (store, Frames::silent(), true)
         }
