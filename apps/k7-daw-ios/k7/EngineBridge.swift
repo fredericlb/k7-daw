@@ -40,6 +40,8 @@ enum EngineBridge {
         setenv("STUDIO_ENGINE_ID", id, 1)
         setenv("STUDIO_ENGINE_TOKEN", token, 1)
         setenv("STUDIO_ENGINE_ALLOWED_ORIGINS", origins, 1)
+        // With a launch secret any other process is a stranger: loopback shows the token (k7-runtime-server/docs/pairing.md).
+        setenv("STUDIO_ENGINE_PAIR_LOOPBACK", BackendHost.launchSecret.isEmpty ? "0" : "1", 1)
         let mic = AVAudioApplication.shared.recordPermission == .granted
         startedWithMic = mic
         // iOS asks for the microphone as soon as inputs open: without it granted, outputs only (MicAccess.swift).

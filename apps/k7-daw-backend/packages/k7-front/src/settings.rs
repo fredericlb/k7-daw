@@ -139,12 +139,55 @@ impl Settings {
                 .filter_map(|k| raw(k).map(PathBuf::from))
                 .collect(),
             release: raw("K7_RELEASE").unwrap_or_else(|| env!("K7_VERSION").into()),
-            // The launch secret stays in the front: the supervisor and the engine have no use for it.
-            supervisor_env: env
-                .iter()
-                .filter(|(k, _)| k.as_str() != "K7_LAUNCH_SECRET")
-                .map(|(k, v)| (k.clone(), v.clone()))
-                .collect(),
+            supervisor_env: supervisor_env(env),
         }
+    }
+}
+
+/// The launch secret stays in the front; its engine is told only that loopback pairs (`k7-runtime-server/docs/pairing.md`).
+fn supervisor_env(env: &BTreeMap<String, String>) -> Vec<(String, String)> {
+    let secret = env
+        .get("K7_LAUNCH_SECRET")
+        .is_some_and(|s| !s.trim().is_empty());
+    let mut out: Vec<(String, String)> = env
+        .iter()
+        .filter(|(k, _)| k.as_str() != "K7_LAUNCH_SECRET")
+        .filter(|(k, _)| !secret || k.as_str() != "STUDIO_ENGINE_PAIR_LOOPBACK")
+        .map(|(k, v)| (k.clone(), v.clone()))
+        .collect();
+    if secret {
+        out.push(("STUDIO_ENGINE_PAIR_LOOPBACK".into(), "1".into()));
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn env_of(pairs: &[(&str, &str)]) -> Vec<(String, String)> {
+        let env: BTreeMap<String, String> = pairs
+            .iter()
+            .map(|(k, v)| (k.to_string(), v.to_string()))
+            .collect();
+        Settings::new(&env, 0).supervisor_env
+    }
+
+    #[test]
+    fn a_launch_secret_makes_the_engine_pair_loopback_and_is_never_passed_on() {
+        let with = env_of(&[
+            ("K7_LAUNCH_SECRET", "s"),
+            ("STUDIO_ENGINE_PAIR_LOOPBACK", "0"),
+        ]);
+        assert_eq!(
+            with,
+            [("STUDIO_ENGINE_PAIR_LOOPBACK".to_string(), "1".to_string())]
+        );
+        assert!(env_of(&[("K7_LAUNCH_SECRET", "")]).is_empty());
+        assert!(
+            env_of(&[("A", "b")])
+                .iter()
+                .all(|(k, _)| k != "STUDIO_ENGINE_PAIR_LOOPBACK")
+        );
     }
 }

@@ -140,7 +140,8 @@ impl Lan {
             .engine
             .as_ref()
             .and_then(|e| e.core.registry.local_entry())?;
-        let who = super::peers::whoami("127.0.0.1", entry.port as u16).await?;
+        // Shown the token: an engine that pairs loopback gives its door key to no other socket.
+        let who = super::peers::whoami("127.0.0.1", entry.port as u16, Some(&entry.token)).await?;
         let key = Some(who.key).filter(|k| !k.is_empty());
         *self.door_key.lock().unwrap_or_else(|p| p.into_inner()) =
             key.clone().map(|k| (Instant::now(), k));
