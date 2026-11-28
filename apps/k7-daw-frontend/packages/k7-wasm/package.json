@@ -54,7 +54,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "build:wasm": "node scripts/buildWasm.mjs",
-    "bench:outline": "tsx scripts/benchOutline.mts"
+    "bench:outline": "tsx scripts/benchOutline.mts",
+    "bench:module": "tsx scripts/benchModule.mts"
   },
   "engines": {
     "node": ">=22.3"
