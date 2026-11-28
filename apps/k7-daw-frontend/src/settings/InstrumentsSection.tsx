@@ -4,6 +4,7 @@
 
 import { Row } from "@studio/ui/row-group";
 import { m } from "../paraglide/messages.js";
+import { pressInstrument } from "./confirmRemoval";
 import {
   type DesktopEngineSnapshot,
   type InstrumentRow,
@@ -61,7 +62,7 @@ export function InstrumentsSection({
                 action && (
                   <Action
                     danger={action.label === "remove"}
-                    onClick={() => send(action.cmd, i.name)}
+                    onClick={() => void pressInstrument(i, send)}
                   >
                     {m[`engine.instrument.${action.label}`]()}
                   </Action>
