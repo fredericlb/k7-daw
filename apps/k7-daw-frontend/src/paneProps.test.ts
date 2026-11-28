@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 
 const here = import.meta.dirname;
 // The shell's JSX: the frame in App.tsx, the panes in their own file.
-const app = ["App.tsx", "shell/Panes.tsx"]
+const app = ["App.tsx", "shell/Panes.tsx", "shell/TimelinePane.tsx"]
   .map((f) => readFileSync(join(here, f), "utf8"))
   .join("\n");
 
