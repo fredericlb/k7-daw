@@ -37,7 +37,7 @@ impl AnalyseError {
     }
 }
 
-/// `decodeWithWasm`: `Open` when the decoder cannot open the file, so ffmpeg may still read it; `stop` is asked
+/// The crate's decode: `Open` when the decoder cannot open the file, so ffmpeg may still read it; `stop` is asked
 /// between blocks, each handed to `on_frames` as it is decoded.
 fn decode(
     source: &Path,
