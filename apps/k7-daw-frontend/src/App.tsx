@@ -144,24 +144,16 @@ import {
 import { useProjectImport } from "./hooks/useProjectDialogs";
 import { useProjectDoc } from "./hooks/useProjectDoc";
 import { useProjectTasks } from "./hooks/useProjectTasks";
-import {
-  SWITCHER_ORDER,
-  useRemoteHolds,
-  useRemoteTakeover,
-} from "./hooks/useRemoteHolds";
+import { SWITCHER_ORDER, useRemoteTakeover } from "./hooks/useRemoteHolds";
 import {
   noteQuietRevision,
   noteRevision,
   useRevision,
 } from "./hooks/useRevision";
 import { useShare } from "./hooks/useShare";
-import { useSurfaces } from "./hooks/useSurfaces";
 import { useTakeRecording } from "./hooks/useTakeRecording";
 import { useTimelineDrop } from "./hooks/useTimelineDrop";
 import { useTrackControls } from "./hooks/useTrackControls";
-import { useTurntableDeck } from "./hooks/useTurntableDeck";
-import { useVideoDoc } from "./hooks/useVideoDoc";
-import { useVideoEdits } from "./hooks/useVideoEdits";
 import { useVideoRecording } from "./hooks/useVideoRecording";
 import { useLocale } from "./i18n";
 import { effectiveKeys } from "./keys";
@@ -203,7 +195,6 @@ import { entityFile } from "@studio/k7-wasm/paths";
 import { cfg } from "@studio/project-shell/fileApi";
 import { Backdrop } from "@studio/ui/backdrop";
 import { placeSubject, placeWarnings, warningSentence } from "./engineWarnings";
-import { type FloatState, loadFloat, saveFloat } from "./floatingRect";
 import { lockSentence } from "./git/gitLock";
 import { lockedBy as mergeLockedBy } from "./git/gitState";
 import { projectTransport } from "./git/transports";
@@ -254,6 +245,7 @@ import { useCardProps } from "./shell/useCardProps";
 import { useCommandRunner } from "./shell/useCommandRunner";
 import { type PendingWire, useGraphActions } from "./shell/useGraphActions";
 import { useKeyConditions } from "./shell/useKeyConditions";
+import { useProjectSurfaces } from "./shell/useProjectSurfaces";
 import { ViewCapsule } from "./shell/ViewCapsule";
 import { PANE_META, VIEWPORT_META } from "./shellMeta";
 import { ShellContexts } from "./state/ShellContexts";
@@ -269,23 +261,16 @@ import type {
   RankedEngine,
   WebAutomationLane,
   WebGraph,
-  WebVideoTrack,
   WorkspaceInfo,
 } from "./types";
 import type { GraphSlot, LocalCtx } from "./ui/commands/context";
 import { runLocal } from "./ui/commands/dispatch";
 import { useIsMobile, usePortrait, useShellLayout } from "./useIsMobile";
 import { useViewRoute } from "./useViewRoute";
-import { videoSpans } from "./videoSpans";
 import type { WaveMode } from "./waveMode";
 
 /** One frozen empty list, so a builder with no live plugin does not get a new array per render. */
 const EMPTY_PRESETS: PresetInfo[] = [];
-
-/** The same, for a song with no picture — which is most of them. Keeps the timeline's row memo cold. */
-const EMPTY_VIDEO_TRACKS: WebVideoTrack[] = [];
-// One key for every song: where the picture's window sits is a habit of this screen (floatingRect.ts).
-const VIEWPORT_FLOAT_KEY = "k7.viewportWindow";
 
 // The two builders open on demand, and carry an editor and a language of their own: loaded then, not with the shell.
 const ModuleBuilder = lazy(() =>
@@ -824,102 +809,41 @@ export default function App({
   // The Android app holds its foreground service and the screen while this engine is busy (androidBusy.ts).
   useAndroidBusy(store);
 
-  // The special views this PROJECT declares (`surfaces/`), and the engine as a desk sees it — both cheap and unconditional.
-  const { surfaces } = useSurfaces(surfacesKey);
-  const masteringSurface = useMemo(
-    () =>
-      surfaces.find(
-        (s) => s.surface.type === "mastering" && s.surface.layout === "split",
-      ) ?? null,
-    [surfaces],
-  );
-  /** The project's ARRANGEMENT, if it declares one: a `split` surface of type `timeline`, false for a frame or two on open. */
-  const timelineSurface = useMemo(
-    () =>
-      surfaces.find(
-        (s) => s.surface.type === "timeline" && s.surface.layout === "split",
-      ) ?? null,
-    [surfaces],
-  );
-  const hasTimeline = !!timelineSurface;
-  /** The project's FRAME, if it declares one: the DECLARATION mounts it, not the document. */
-  const viewportSurface = useMemo(
-    () =>
-      surfaces.find(
-        (s) => s.surface.type === "viewport" && s.surface.layout === "floating",
-      ) ?? null,
-    [surfaces],
-  );
-  const hasViewport = !!viewportSurface;
-  // The frame's WINDOW — where it sits and whether it is up, per browser rather than per song (floatingRect.ts).
-  const [viewportFloat, setViewportFloat] = useState(() =>
-    loadFloat(VIEWPORT_FLOAT_KEY),
-  );
-  const viewportOpen = hasViewport && viewportFloat.open;
-  useEffect(
-    () => setPictureShown(viewportOpen),
-    [viewportOpen, setPictureShown],
-  );
-  const setViewportWindow = useCallback(
-    (next: (cur: FloatState) => Partial<FloatState>) =>
-      setViewportFloat((cur) => {
-        const merged = { ...cur, ...next(cur) };
-        saveFloat(VIEWPORT_FLOAT_KEY, merged);
-        return merged;
-      }),
-    [],
-  );
-  // The song's picture — fetched ONCE here, since the timeline draws its lanes and the viewport composites them.
   const {
-    doc: videoDoc,
-    error: videoError,
-    settled: videoSettled,
-    refresh: refreshVideoDoc,
-  } = useVideoDoc(reloadKey);
-  const videoTracks = videoDoc?.videoTracks ?? EMPTY_VIDEO_TRACKS;
-  // When each lane is showing a frame, so a picture cable knows to ripple — memoised, being a subscription's input (videoSpans.ts).
-  const videoLaneSpans = useMemo(() => videoSpans(videoDoc), [videoDoc]);
-  // Each picture clip ref → the media file it names; flattened here because only the COMPILER knows it.
-  const videoSources = useMemo(() => {
-    const out: Record<string, string> = {};
-    for (const t of videoTracks) for (const c of t.clips) out[c.id] = c.src;
-    return out;
-  }, [videoTracks]);
-
-  // Read by `onLaneToggle`, which must not re-bind every time the picture doc is refetched.
-  const videoTracksRef = useLatest(videoTracks);
-
-  // Commit a finished picture drag — hooks/useVideoEdits.ts, shared with the surface a second device draws.
-  const applyVideoEdit = useVideoEdits(
-    ws?.activeProject ?? ".",
+    surfaces,
+    masteringSurface,
+    hasTimeline,
+    hasViewport,
+    viewportFloat,
+    viewportOpen,
+    setViewportWindow,
+    videoDoc,
+    videoError,
+    videoSettled,
+    refreshVideoDoc,
+    videoTracks,
+    videoLaneSpans,
+    videoSources,
+    videoTracksRef,
+    applyVideoEdit,
+    turntablesSurface,
+    hasTurntables,
+    remote,
+    turntableDeck,
+  } = useProjectSurfaces({
     bumpReload,
-    setStatus,
-  );
-  /** The project's DESK, if it declares one: a `split` surface of type `turntables`, a pane in the column. */
-  const turntablesSurface = useMemo(
-    () =>
-      surfaces.find(
-        (s) => s.surface.type === "turntables" && s.surface.layout === "split",
-      ) ?? null,
-    [surfaces],
-  );
-  const hasTurntables = !!turntablesSurface;
-  /** The panes a remote shows of this project, which this device cannot open (docs/external.md, "The exclusion"). */
-  const remote = useRemoteHolds({
-    timeline: timelineSurface?.id ?? null,
-    turntables: turntablesSurface?.id ?? null,
-    viewport: viewportSurface?.id ?? null,
-  });
-
-  const turntableDeck = useTurntableDeck({
-    store,
-    engineRef,
     engineReady,
-    watchPluginParams,
-    pluginParamsStore,
+    engineRef,
     engineUrl,
+    pluginParamsStore,
+    reloadKey,
+    setPictureShown,
+    setStatus,
+    store,
+    surfacesKey,
+    watchPluginParams,
+    ws,
   });
-
   /** What the modules with NO plugin are set to, for the three screens that draw a graph — undefined when no surface realises one (docs/shell.md). */
   const offlineParams = hasTurntables ? turntableDeck.moduleParams : undefined;
 
