@@ -12,9 +12,12 @@ import {
   playheadAt,
 } from "@studio/engine-browser/playhead-clock";
 import { type EngineStore, useStoreState } from "@studio/engine-browser/store";
+import type { ProjectDoc } from "@studio/engine-protocol/project";
 import type { Deck, Playhead } from "@studio/k7-plugins/turntables/engine";
+import { latestWins } from "@studio/k7-plugins/turntables/latest-wins";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api";
+import { type ModuleParams, withModuleParam } from "../moduleParams";
 import type { EngineLink } from "./useEngineLink";
 
 /** The pieces of k7's engine link the desk needs, named one by one — which is also what says how little of that link a desk touches. */
@@ -86,16 +89,17 @@ export function useTurntableDeck({
   );
 
   /** What each `offline` module is set to, by module name — here rather than in the surface, whose SCREEN is unmounted when closed. */
-  const [moduleParams, setModuleParams] = useState<
-    Record<string, Record<string, number>>
-  >({});
+  const [moduleParams, setModuleParams] = useState<ModuleParams>({});
   const setModuleParam = useCallback(
     (module: string, name: string, value: number) =>
-      setModuleParams((m) => ({
-        ...m,
-        [module]: { ...m[module], [name]: value },
-      })),
+      setModuleParams((m) => withModuleParam(m, module, name, value)),
     [],
+  );
+
+  // A document replaces the last one whole: sent one at a time, the newest winning (latestWins.ts).
+  const [sendProject] = useState(() =>
+    // A failure is not said here: an unreachable service is what the shell is already saying, loudly.
+    latestWins((doc: ProjectDoc) => api.sendEngineProject(doc)),
   );
 
   return useMemo<Deck>(
@@ -110,11 +114,7 @@ export function useTurntableDeck({
       platters,
       engine: (engineRef.current ?? null) as EngineClient | null,
       /** Through the FILE SERVICE, the only thing that writes documents to k7's engine — fire-and-forget, a round trip belonging outside a crossfade. */
-      sendProject: (doc) => {
-        void api.sendEngineProject(doc).catch(() => {
-          // The service is unreachable — which the shell is already saying, loudly, in the places that watch it.
-        });
-      },
+      sendProject,
       params: pluginParamsStore,
       watchParams,
       moduleParams,
@@ -130,6 +130,7 @@ export function useTurntableDeck({
       watchParams,
       moduleParams,
       setModuleParam,
+      sendProject,
     ],
   );
 }

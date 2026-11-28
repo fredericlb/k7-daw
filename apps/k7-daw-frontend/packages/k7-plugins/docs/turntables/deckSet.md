@@ -83,3 +83,9 @@ the click and the analysis coming back, so `measured` must resolve its bindings 
 project as it is NOW. Hence the refs (`loadsRef`, `fadersRef`, `derived`) and every send going
 through `commitRef.current`: a ref is the same object at every render, so a stale caller reads
 what is true at the instant it calls.
+
+## The document and the cue sheet are written one at a time
+
+Both are whole replacements, so one write is in flight and only the newest of those asked for meanwhile
+follows it (`src/turntables/latestWins.ts`): two in flight can land in either order and leave the older
+one playing, or lose a cue.

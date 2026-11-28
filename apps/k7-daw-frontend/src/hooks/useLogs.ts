@@ -4,9 +4,10 @@
 // while closed is that lines written in between are skipped rather than backfilled — the
 // right trade for a live log you open to watch what happens NEXT.
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { api } from "../api";
 import type { LogLine } from "../components/LogsPanel";
+import { type LogStore, logStore } from "../logStore";
 import type { Panel } from "../routes";
 import { pollWhileVisible } from "../visiblePoll";
 
@@ -14,15 +15,16 @@ import { pollWhileVisible } from "../visiblePoll";
 export type SetStatus = (text: string, level?: "error") => void;
 
 export function useLogs(panel: Panel | null): {
-  logs: LogLine[];
+  /** Read by the panel itself: the shell holding the lines would re-render on every one. */
+  logs: LogStore;
+  /** How many lines are problems — what the shell's badge shows. */
+  logProblems: number;
   pushLog: (kind: LogLine["kind"], text: string) => void;
   clearLogs: () => void;
 } {
-  const [logs, setLogs] = useState<LogLine[]>([]);
-  const pushLog = useCallback((kind: LogLine["kind"], text: string) => {
-    setLogs((l) => [...l, { t: Date.now(), kind, text }].slice(-500));
-  }, []);
-  const clearLogs = useCallback(() => setLogs([]), []);
+  const [logs] = useState(logStore);
+  const logProblems = useSyncExternalStore(logs.subscribe, logs.problems);
+  const { push: pushLog, clear: clearLogs } = logs;
 
   useEffect(() => {
     if (panel !== "logs") return;
@@ -64,5 +66,5 @@ export function useLogs(panel: Panel | null): {
     };
   }, [pushLog, panel]);
 
-  return { logs, pushLog, clearLogs };
+  return { logs, logProblems, pushLog, clearLogs };
 }

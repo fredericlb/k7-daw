@@ -12,9 +12,11 @@ import {
   placeLine,
   takeId,
 } from "@studio/k7-wasm/intake";
+import { showToast } from "@studio/project-shell/toast";
 import { useUnsavedGuard } from "@studio/ui-editor/unsaved";
-import { type Lens, releaseLens } from "@studio/ui-eyes/camera";
+import { releaseLens } from "@studio/ui-eyes/camera";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { openCameraTake, takeSlot } from "../cameraTake";
 import { fileClip } from "../clipFiles";
 import { downloadBlob } from "../downloadBlob";
 import { m } from "../paraglide/messages.js";
@@ -56,6 +58,8 @@ export function useVideoRecording(opts: {
   const [recording, setRecording] = useState(false);
   // Guards the effect, which fires on every dependency change while one capture is already running.
   const activeRef = useRef(false);
+  // …and which take is the current one: a flag alone cannot tell a stopped take from the one started after it.
+  const [takes] = useState(takeSlot);
   const recRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   // What carries a remote lens beyond its tracks — its peer connection — let go with them.
@@ -107,37 +111,34 @@ export function useVideoRecording(opts: {
     [],
   );
 
+  /** A take that came to nothing: said, and the next change of the rolling state may try again. */
+  const giveUp = useCallback((message: string) => {
+    showToast({ message, variant: "error" });
+    activeRef.current = false;
+    setRecording(false);
+  }, []);
+
   const begin = useCallback(
     async (lane: string, label: string) => {
-      const { setStatus: say } = live.current;
+      const alive = takes.begin();
       // The label is opened as the lane's lens is: this machine's cameras, the machine's over the LAN, or the account's remote ones.
-      const lens: Lens = await lensOpener()(label);
-      const stream = lens.stream;
-      if (!stream) {
-        say(`no camera to record: ${lens.problem ?? "none opened"}`);
-        activeRef.current = false;
-        setRecording(false);
-        return;
-      }
-      if (lens.problem) say(lens.problem);
-      // Stopped while the camera was opening: a permission prompt outlives a short take.
-      if (!activeRef.current) {
-        releaseLens(lens);
-        return;
-      }
+      const opened = await openCameraTake({
+        openLens: () => lensOpener()(label),
+        // Chunks go to disk as they come (../takeSpool.ts): an hour of camera is gigabytes the tab need not hold.
+        record: recordToSpool,
+        alive,
+      });
+      if (!opened) return;
+      if ("kind" in opened)
+        return giveUp(
+          opened.kind === "none"
+            ? m["status.video.noCamera"]({ reason: opened.reason ?? "-" })
+            : m["status.video.cameraFailed"]({ message: opened.reason }),
+        );
+      const { lens, stream, recorder: rec, spool } = opened;
+      if (lens.problem) live.current.setStatus(lens.problem);
       streamRef.current = stream;
       closeRef.current = lens.close ?? null;
-      // Chunks go to disk as they come (../takeSpool.ts): an hour of camera is gigabytes the tab need not hold.
-      const spooled = await recordToSpool(
-        stream,
-        () => activeRef.current && streamRef.current === stream,
-      );
-      // …and stopped while the spool was opening: the lens is let go, if it is still this take's.
-      if (!spooled) {
-        if (streamRef.current === stream) release();
-        return;
-      }
-      const { recorder: rec, spool } = spooled;
       // This take's own state, in this closure: a stop and a quick re-record must not share a buffer or a stream.
       let take: { lane: string; at: number; from: number } | null = null;
       recRef.current = rec;
@@ -146,7 +147,8 @@ export function useVideoRecording(opts: {
         releaseLens(lens);
         if (streamRef.current === stream) streamRef.current = null;
         if (recRef.current === rec) recRef.current = null;
-        setRecording(false);
+        // An older take stopping late says nothing about the one now rolling.
+        if (!recRef.current) setRecording(false);
         // Read at the stop, when it has been measured: a remote frame arrives that long after it was shot.
         const lateSec = (lens.latencyMs?.() ?? 0) / 1000;
         const landed = take && { ...take, at: Math.max(0, take.at - lateSec) };
@@ -160,6 +162,12 @@ export function useVideoRecording(opts: {
             spool.discard();
             live.current.setStatus(m["status.video.emptyTake"]());
           })
+          .catch((e: Error) =>
+            showToast({
+              message: m["status.video.cameraFailed"]({ message: e.message }),
+              variant: "error",
+            }),
+          )
           .finally(() => setFiling((n) => n - 1));
       };
       rec.onstart = () => {
@@ -171,9 +179,25 @@ export function useVideoRecording(opts: {
         };
         setRecording(true);
       };
-      rec.start(1000); // a chunk a second, each on disk as it comes
+      rec.onerror = (e) => {
+        const message = (e as ErrorEvent).error?.message ?? e.type;
+        showToast({
+          message: m["status.video.cameraFailed"]({ message }),
+          variant: "error",
+        });
+      };
+      try {
+        rec.start(1000); // a chunk a second, each on disk as it comes
+      } catch (e) {
+        rec.onstop = null;
+        spool.discard();
+        release();
+        giveUp(
+          m["status.video.cameraFailed"]({ message: (e as Error).message }),
+        );
+      }
     },
-    [finish, release],
+    [finish, giveUp, release, takes],
   );
 
   const rolling = recordEnabled && playing && !!armed;
@@ -183,6 +207,7 @@ export function useVideoRecording(opts: {
       void begin(armed, camera ?? "");
     } else if (!rolling && activeRef.current) {
       activeRef.current = false;
+      takes.abandon();
       const rec = recRef.current;
       // `onstop` does the filing; with no recorder yet the lens is simply let go.
       if (rec && rec.state !== "inactive") rec.stop();
@@ -191,10 +216,17 @@ export function useVideoRecording(opts: {
         setRecording(false);
       }
     }
-  }, [rolling, armed, camera, begin, release]);
+  }, [rolling, armed, camera, begin, release, takes]);
 
-  // Leaving the app mid-take must not leave the lamp on.
-  useEffect(() => release, [release]);
+  // Leaving the app mid-take must not leave the lamp on, nor let a lens still opening start a take.
+  useEffect(
+    () => () => {
+      takes.abandon();
+      activeRef.current = false;
+      release();
+    },
+    [release, takes],
+  );
 
   // What a crash or a closed tab left mid-take is on disk: handed back once, as a download, then removed.
   useEffect(() => {

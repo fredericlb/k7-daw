@@ -150,8 +150,9 @@ which cameras there are — `matchCamera`, the lens's own rule rather than a res
   frame cannot scrub. `@studio/recorder`'s `withDuration` repairs the blob before it is
   uploaded — the header patch, and the whole-file fix only on a short take
   (`apps/k7-daw-frontend/packages/recorder/docs/recorder.md`).
-- **The lens is let go** on stop and on unmount. A stream left running keeps the indicator lit and
-  the device held until the tab closes.
+- **The lens is let go** on stop, on unmount, and on every take abandoned or failed while it was
+  opening (`src/cameraTake.ts`). A stream left running keeps the indicator lit and the device held
+  until the tab closes. Each take is numbered: a flag cannot tell a stopped take from the next one.
 
 - **The bytes are on disk while it records**, not in the tab. Each chunk goes to the origin's
   private file system as it arrives ([`../src/takeSpool.ts`](../src/takeSpool.ts)); an hour of

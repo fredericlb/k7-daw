@@ -1250,7 +1250,9 @@ unmounts the ROOT — so one fault in a pane nobody is looking at would take the
 mid-session. Each pane and panel therefore sits in a `PaneBoundary` ([`../src/PaneBoundary.tsx`](../src/PaneBoundary.tsx)):
 it draws a card saying which pane failed and a Retry, with the raw message folded under Details — it
 is for a bug report, not for the person reading the card — writes the fault to the Logs panel, and clears itself
-on the next reload, since new data is a new chance. One more wraps the whole tree in `appMain.tsx`,
+on the next reload, since new data is a new chance. What floats over the page — the transport bar, the
+command bar, each overlay (`shell/OverlayGuard.tsx`) — has a boundary of its own whose card floats too and
+offers Close, so one that throws does not take the engine link, the editor or a recording with it. One more wraps the whole tree in `appMain.tsx`,
 the last line before a white page. `createRoot`'s `onCaughtError` / `onUncaughtError` put every
 fault in the console with its component stack, and a promise nobody caught goes to the Logs panel.
 
@@ -1392,6 +1394,11 @@ renaming works, saving says it worked, a reload shows the catalogue's own names 
 `{"engineId": "…"}` alone. Widening `K7Prefs` is half of adding a preference. The router refuses a write
 it would have to shorten (`droppedKeys`, `apps/k7-daw-backend/packages/k7-front/src/routes/prefs.rs`), so an omission is a 400
 naming the field rather than a feature that quietly does not last the session.
+
+| choice | why |
+|---|---|
+| no write until the stored document has been read, and a failed read is asked again with a growing pause (`src/commandPrefsSync.ts`) | a Save over an unread document replaces the person's commands with the defaults; `patchPrefs` lets a read failure through for the same reason |
+| a write that fails keeps the change in the page and says so, with Retry | the person decides whether it is worth another try; silence would lose it at the next reload |
 
 ### A name is a SENTENCE, so there is one field per language
 

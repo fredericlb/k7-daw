@@ -67,7 +67,7 @@ import {
 } from "react";
 import { useStore } from "zustand";
 import { useAndroidBusy } from "./androidBusy";
-import { aiOrganize, api, engines, moduleStore } from "./api";
+import { aiOrganize, api, moduleStore } from "./api";
 import { go } from "./appNav";
 import { DECK_ICONS, STUDIO_ICONS } from "./chainsIcons";
 import { shownNamers } from "./clipNameWords";
@@ -93,7 +93,7 @@ import {
 import { FloatingWindow } from "./components/FloatingWindow";
 import { GraphPanel } from "./components/GraphPanel";
 import { HistoryPanel } from "./components/HistoryPanel";
-import { LogsPanel } from "./components/LogsPanel";
+import { LiveLogsPanel } from "./components/LiveLogsPanel";
 import { MasteringTab } from "./components/MasteringTab";
 import { MasterMeter, type MasterMeterHandle } from "./components/MasterMeter";
 import { MidiTakeRoll } from "./components/MidiTakeRoll";
@@ -126,6 +126,7 @@ import { fixedMaster, TARGET_DB, trimFor } from "./gainTrim";
 import type { ClipGridHandle } from "./gridCaret";
 import { firstTimeFor, givesChannel, hasAudibleInput } from "./headphonesHint";
 import { useCameras } from "./hooks/useCameras";
+import { useCommandCatalogue } from "./hooks/useCommandCatalogue";
 import { useCommandKeys } from "./hooks/useCommandKeys";
 import { useEditorDock } from "./hooks/useEditorDock";
 import { useEngineLink } from "./hooks/useEngineLink";
@@ -197,6 +198,7 @@ import {
 } from "./shellEquality";
 import { createStatusLine } from "./statusLine";
 import { eventIdOf, takesEventOf } from "./takes";
+import { toastFailure } from "./toastFailure";
 // The shell's BROWSER composition point: k7's builtin plugins register their pane drawers here (apps/k7-daw-frontend/packages/k7-sdk/docs/sdk.md).
 import "./plugins";
 import { entityFile, fileStem } from "@studio/k7-wasm/paths";
@@ -212,7 +214,7 @@ import { useLatest } from "./hooks/useLatest";
 import { useShaderParam } from "./hooks/useShaderParam";
 import { isTyping } from "./hooks/useWindowKey";
 import { latestAnswer } from "./latestAnswer";
-import { isProblemLine } from "./logProblems";
+import { flipMetronome } from "./metronomeToggle";
 import { guardSwipeBack } from "./noSwipeBack";
 import { PaneBoundary } from "./PaneBoundary";
 import { useAnyPopin, usePopin } from "./popins";
@@ -232,6 +234,7 @@ import { saveLabel } from "./saveLabel";
 import { useEngineLostToast, useProgressToast } from "./shell/engineToasts";
 import { FloatingBar } from "./shell/FloatingBar";
 import { GitShareRows, HeaderGit, unsavedCount } from "./shell/HeaderGit";
+import { PanelHost } from "./shell/PanelHost";
 import { PanelRail, type RailView } from "./shell/PanelRail";
 import {
   type HeaderPane,
@@ -243,7 +246,6 @@ import {
   DockFrame,
   PANEL_DEFS,
   PANEL_OF_DOCK,
-  PanelFrame,
   type PanelId,
   type RightPanel,
   shownPanel,
@@ -521,8 +523,7 @@ export default function App({
   }, [recPlaying, recRecordEnabled]);
   // The project's change token, read here so the whole tree shares the ONE refcounted poll (docs/plugins.md).
   const rev = useRevision();
-  const { logs, pushLog, clearLogs } = useLogs(panel);
-  const logProblems = useMemo(() => logs.filter(isProblemLine).length, [logs]);
+  const { logs, logProblems, pushLog, clearLogs } = useLogs(panel);
   // A pane that threw draws its own card (PaneBoundary); the log keeps what it said.
   const paneError = useCallback(
     (name: string, e: Error) => pushLog("error", `${name}: ${e.message}`),
@@ -759,23 +760,8 @@ export default function App({
   );
   // Live plugin params go to an EXTERNAL store: at ~20 Hz a top-level setState would re-render the app each frame.
   const pluginParamsStore = useRef(new PluginParamsStore()).current;
-  // The backend command catalogue (canonical name + trailing param names), for the step-by-step palette. Fetched once.
-  const [backendCmds, setBackendCmds] = useState<CommandInfo[]>([]);
-  /** What this person has made of the command catalogue — names, icons, order, in the ACCOUNT's preferences (commandPrefs.ts). */
-  const [commandPrefs, setCommandPrefs] = useState<CommandPrefs>({});
-  useEffect(() => {
-    void engines
-      .prefs()
-      .then((p: unknown) =>
-        setCommandPrefs((p as { commands?: CommandPrefs })?.commands ?? {}),
-      )
-      .catch(() => {}); // never saved any: the defaults are the catalogue's own
-  }, []);
-  // Optimistic and not awaited; ONE call per Save, because this state is the app's root.
-  const saveCommandPrefs = useCallback((next: CommandPrefs) => {
-    setCommandPrefs(next);
-    void engines.patchPrefs({ commands: next }).catch(() => {});
-  }, []);
+  // The command catalogue and this person's layer over it, both asked again until they answer (hooks/useCommandCatalogue.ts).
+  const { backendCmds, commandPrefs, saveCommandPrefs } = useCommandCatalogue();
   // The keymap as this person has it, computed once per prefs change — the key listener reads it on every press.
   const effKeys = useMemo(() => effectiveKeys(commandPrefs), [commandPrefs]);
   const lastActive = useRef<string | null>(null);
@@ -1179,24 +1165,23 @@ export default function App({
         ? graphSlot
         : null;
 
-  // The initial fetch: the project header, the workspace (opening its active project), and the command catalogue.
+  // The initial fetch: the project header and the workspace (opening its active project).
   useEffect(() => {
     void api
       .project()
       .then(askProject())
       .catch(() => {});
     const showWs = askWs();
-    void api.workspace().then((w) => {
-      showWs(w);
-      // The gate OPENED this project before mounting us (useGatePhase.ts), so the load it began is already here: a second open re-pushed the whole project.
-      setEngineLoad(w.engineLoad ?? null);
-      lastActive.current = w.activeProject;
-      if (!w.activeProject) fullscreen("editor");
-    });
-    void api
-      .commands()
-      .then(setBackendCmds)
-      .catch(() => {});
+    void api.workspace().then(
+      (w) => {
+        showWs(w);
+        // The gate OPENED this project before mounting us (useGatePhase.ts), so the load it began is already here: a second open re-pushed the whole project.
+        setEngineLoad(w.engineLoad ?? null);
+        lastActive.current = w.activeProject;
+        if (!w.activeProject) fullscreen("editor");
+      },
+      toastFailure((message) => m["status.workspaceFailed"]({ message })),
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -2856,10 +2841,8 @@ export default function App({
     },
   ];
   const metronomeIsOn = optMetronome ?? metronomeOn;
-  const toggleMetronome = () => {
-    setOptMetronome((cur) => !(cur ?? metronomeOn));
-    void runCommand("transport metronome");
-  };
+  const toggleMetronome = () =>
+    void flipMetronome(metronomeIsOn, setOptMetronome, runCommand);
   const laneViewsOf = (): RailView[] => [
     {
       id: "lanes",
@@ -2963,69 +2946,76 @@ export default function App({
     />
   );
   const bar = (
-    <FloatingBar
-      layout={layoutKind}
-      noOverview={isMobile && portrait}
-      railChevron={
-        isMobile ? (
-          <RailChevron
-            className="float pointer-events-auto h-14 items-center rounded-full p-1.5"
-            open={railOpen}
-            onToggle={() => setRailOpen((o) => !o)}
-            unsaved={gitWorkspace ? unsavedCount(gitHandle) : 0}
-            problems={problemCount}
-          />
-        ) : undefined
-      }
-      runCommand={runCommand}
-      onCommandBar={summonBar}
-      recInfo={recInfo}
-      clockSeconds={rulerSeconds}
-      onClock={() =>
-        shell.getState().setRulerSeconds(!shell.getState().rulerSeconds)
-      }
-      meter={masterMeter}
-      hidden={false}
-      rootRef={stripRef}
-      transport={
-        showTransport
-          ? {
-              playing,
-              transportWaiting,
-              recordWithoutArm,
-              transport,
-              noArrangement,
-              recordEnabled,
-              midiArmed,
-              openMidiInputs,
-              setStatus,
-              engineRef,
-              armForRecord,
-              loopOn: !!loopState?.on,
-              onLoop: toggleTransportLoop,
-              output: outputRecord ?? undefined,
-            }
-          : null
-      }
-      output={!showTransport && noArrangement ? outputRecord : null}
-      map={
-        noArrangement
-          ? null
-          : {
-              // Same map the timeline builds its rows from — a row it skipped would put every lane below it out.
-              automation: laneNodes.automation,
-              caret,
-              highlight: openItem,
-              onSeek: seek,
-            }
-      }
-      metronome={{
-        on: metronomeIsOn,
-        level: metronomeLevel,
-        onToggle: toggleMetronome,
-        onLevel: (v) => void runCommand(`transport metronome volume ${v}`),
-      }}
-    />
+    <PaneBoundary
+      floating
+      name="transport bar"
+      resetKey={reloadKey}
+      onError={paneError}
+    >
+      <FloatingBar
+        layout={layoutKind}
+        noOverview={isMobile && portrait}
+        railChevron={
+          isMobile ? (
+            <RailChevron
+              className="float pointer-events-auto h-14 items-center rounded-full p-1.5"
+              open={railOpen}
+              onToggle={() => setRailOpen((o) => !o)}
+              unsaved={gitWorkspace ? unsavedCount(gitHandle) : 0}
+              problems={problemCount}
+            />
+          ) : undefined
+        }
+        runCommand={runCommand}
+        onCommandBar={summonBar}
+        recInfo={recInfo}
+        clockSeconds={rulerSeconds}
+        onClock={() =>
+          shell.getState().setRulerSeconds(!shell.getState().rulerSeconds)
+        }
+        meter={masterMeter}
+        hidden={false}
+        rootRef={stripRef}
+        transport={
+          showTransport
+            ? {
+                playing,
+                transportWaiting,
+                recordWithoutArm,
+                transport,
+                noArrangement,
+                recordEnabled,
+                midiArmed,
+                openMidiInputs,
+                setStatus,
+                engineRef,
+                armForRecord,
+                loopOn: !!loopState?.on,
+                onLoop: toggleTransportLoop,
+                output: outputRecord ?? undefined,
+              }
+            : null
+        }
+        output={!showTransport && noArrangement ? outputRecord : null}
+        map={
+          noArrangement
+            ? null
+            : {
+                // Same map the timeline builds its rows from — a row it skipped would put every lane below it out.
+                automation: laneNodes.automation,
+                caret,
+                highlight: openItem,
+                onSeek: seek,
+              }
+        }
+        metronome={{
+          on: metronomeIsOn,
+          level: metronomeLevel,
+          onToggle: toggleMetronome,
+          onLevel: (v) => void runCommand(`transport metronome volume ${v}`),
+        }}
+      />
+    </PaneBoundary>
   );
   const header = (
     <ProjectHeader
@@ -3102,15 +3092,17 @@ export default function App({
         </PaneBoundary>
       )}
       {dockSlot?.kind === "midiTake" && liveTake && (
-        <MidiTakeRoll
-          take={liveTake}
-          trackName={recInfo.names[liveTake.lane] ?? liveTake.lane}
-          beatsPerBar={recInfo.beatsPerBar}
-          countInBeats={
-            recordEnabled ? recInfo.countIn * recInfo.beatsPerBar : 0
-          }
-          onStop={() => void runCommand("transport stop")}
-        />
+        <PaneBoundary name="midi take" resetKey={reloadKey} onError={paneError}>
+          <MidiTakeRoll
+            take={liveTake}
+            trackName={recInfo.names[liveTake.lane] ?? liveTake.lane}
+            beatsPerBar={recInfo.beatsPerBar}
+            countInBeats={
+              recordEnabled ? recInfo.countIn * recInfo.beatsPerBar : 0
+            }
+            onStop={() => void runCommand("transport stop")}
+          />
+        </PaneBoundary>
       )}
       {dockSlot?.kind === "recording" && (
         <PaneBoundary
@@ -3362,8 +3354,8 @@ export default function App({
       case "logs":
         return (
           <PaneBoundary name="logs" resetKey={reloadKey} onError={paneError}>
-            <LogsPanel
-              lines={logs}
+            <LiveLogsPanel
+              store={logs}
               warnings={placedSentences}
               onClear={() => void runCommand("ui logs clear")}
             />
@@ -3416,9 +3408,15 @@ export default function App({
       }
     : null;
   const panelHost = shownId ? (
-    <PanelFrame id={shownId} phone={isMobile} onClose={closeAnyPanel}>
+    <PanelHost
+      id={shownId}
+      phone={isMobile}
+      onClose={closeAnyPanel}
+      resetKey={reloadKey}
+      onError={paneError}
+    >
       {panelBody(shownId)}
-    </PanelFrame>
+    </PanelHost>
   ) : null;
   const dockHost = dock.open ? (
     <DockFrame
@@ -3814,17 +3812,25 @@ export default function App({
             {dockHost}
 
             {/* The command bar: a modal card over a scrim (docs/commandBar.md). */}
-            <FloatingCommandBar
-              ref={cmdRef}
-              open={paletteOpen}
-              onDismiss={closePalette}
-              pending={!!barPending}
-              commands={paletteCommands}
-              listArg={listArg}
-              onRun={(line) => void runCommand(line)}
-              onPending={setBarPending}
-              caret={caretAim}
-            />
+            <PaneBoundary
+              floating
+              name="command bar"
+              resetKey={paletteOpen}
+              onError={paneError}
+              onClose={closePalette}
+            >
+              <FloatingCommandBar
+                ref={cmdRef}
+                open={paletteOpen}
+                onDismiss={closePalette}
+                pending={!!barPending}
+                commands={paletteCommands}
+                listArg={listArg}
+                onRun={(line) => void runCommand(line)}
+                onPending={setBarPending}
+                caret={caretAim}
+              />
+            </PaneBoundary>
 
             {/* What Play is still waiting for, along the bottom — the project is drawn meanwhile (components/StartupBar.tsx). */}
             <StartupBar

@@ -18,9 +18,7 @@ import { LIBRARIES_DIR } from "@studio/k7-wasm/consts";
 import {
   allEntries,
   fileStem,
-  findUseRack,
   inActiveProject,
-  isAudioClipFile,
   isClipFile,
   isSeqFile,
   isTrackFile,
@@ -28,7 +26,6 @@ import {
   moduleBehind,
   norm,
   projectDir,
-  rackKeyOf,
   resolveGutterSource,
   textFiles,
   toProjectRelative,
@@ -65,13 +62,15 @@ import {
 } from "react";
 import { api } from "../api";
 import { chainOps, filterOps, processLine } from "../clipOps";
+import { dockPlan, gridOf } from "../dockPlan";
 import { useDiskSync } from "../hooks/useDiskSync";
 import { useDocPerRevision } from "../hooks/useDocPerRevision";
 import { type LibraryAssemblyRow, libraryOfPath } from "../libraryTree";
 import { m } from "../paraglide/messages.js";
+import { type PreviewStrip, previewStrips } from "../previewStrip";
 import { movedTheTree, movedTheVocabulary } from "../reloadScope";
 import { type EditFocus, keepIfSame } from "../shellEquality";
-import { rackSliceRanges, setSliceWindow } from "../sliceSymbols";
+import { setSliceWindow } from "../sliceSymbols";
 import { useShell, useVerbs } from "../state/shellStore";
 import type {
   Diagnostic,
@@ -119,13 +118,6 @@ export interface EditorHandle {
   /** Re-read the module LIBRARIES — on the handle, because the other writer of one is the module builder upstairs. */
   refreshLibraries: () => void;
 }
-
-/** The grid a clip's window is read and written on, defaulted rather than optional: an edge spelled in SECONDS needs no grid at all. */
-const gridOf = (p: WebProject | null | undefined) => ({
-  tempo: p?.tempo || 120,
-  num: p?.timeSigNumerator || 4,
-  den: p?.timeSigDenominator || 4,
-});
 
 // The hints before the first answer: every list empty, so completion offers nothing rather than failing.
 /** The placements a picture lane's text lists; none while it does not read. */
@@ -286,27 +278,18 @@ function EditorTabView({
     play?: PreviewReq;
   } | null>(null);
   // The last sound auditioned from a gutter ▶, docked under the editor until dismissed or the file changes.
-  const [preview, setPreview] = useState<{
-    project: WebProject;
-    clip: WebClip;
-    sliceRanges?: {
-      symbol: string;
-      from: number;
-      to: number;
-      hollow?: boolean;
-    }[];
-    // The request that opened it, kept so the strip's ▶ can play it again — a source preview's id is a PATH, not a clip name.
-    play: PreviewReq;
-  } | null>(null);
+  const [preview, setPreview] = useState<PreviewStrip | null>(null);
+  const [strips] = useState(() => previewStrips(setPreview));
 
   // Point the minimap at the open file's entity: a clip or sequence highlights a clip, a track file a track.
+  const minimapPath = file && !file.binary ? file.path : null;
   useEffect(() => {
-    const p = norm(file?.path ?? "");
+    const p = norm(minimapPath ?? "");
     const stem = fileStem(p);
     const item: MinimapItem | null =
       // A file of ANOTHER project in this workspace points at nothing here: the minimap draws the
       // one the engine holds, and its ids are that project's — @studio/k7-wasm/paths.
-      !file || file.binary || !inActiveProject(p, activeProject)
+      !minimapPath || !inActiveProject(p, activeProject)
         ? null
         : isClipFile(p) || isSeqFile(p)
           ? { kind: "clip", id: stem }
@@ -314,67 +297,21 @@ function EditorTabView({
             ? { kind: "track", id: stem }
             : null;
     onOpenItem(item);
-  }, [file, onOpenItem, activeProject]);
+  }, [minimapPath, onOpenItem, activeProject]);
 
-  // A new file — drop the previous preview so a stale waveform doesn't linger.
+  // A new file — drop the previous preview, and whatever is still being read for it.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the path IS the signal.
   useEffect(() => {
-    setPreview(null);
-  }, [file?.path]);
+    strips.close();
+  }, [file?.path, strips]);
 
   // One compile per change token: the effect below re-runs on every keystroke, and the doc does not move with one.
   const projectDoc = useDocPerRevision();
 
   // Audition from a gutter ▶: play it AND fetch a waveform to dock. Playback happens regardless of the fetch.
   const previewSound = useCallback(
-    async (req: PreviewReq) => {
-      try {
-        const proj = await projectDoc();
-        const root = (hints.projectRoot || "").replace(/[\\/]+$/, "");
-        // ALREADY-absolute stays untouched: prefixing the root onto one built a path nothing could ever stat.
-        const abs = (rel: string) =>
-          !root || /^([A-Za-z]:[\\/]|[\\/])/.test(rel)
-            ? rel
-            : [root, ...rel.split(/[\\/]/)].filter(Boolean).join("/");
-        const base = (rel: string) => rel.split(/[\\/]/).pop() || rel;
-        if (req.kind === "clip") {
-          setPreview({
-            project: proj,
-            play: req,
-            clip: {
-              id: req.clip,
-              type: "audio",
-              name: req.clip,
-              start: 0,
-              length: 0,
-              notes: [],
-            },
-          });
-        } else {
-          const id = abs(req.source);
-          const clip: WebClip = {
-            id,
-            type: "audio",
-            name: base(req.source),
-            start: 0,
-            length: 0,
-            notes: [],
-          };
-          setPreview({
-            project: proj,
-            clip,
-            // The RESOLVED request — `handlePreview` rewrites a rack's relative source before playing it, and the raw one would miss.
-            play: req,
-            sliceRanges:
-              req.kind === "slice"
-                ? [{ symbol: "▶", from: req.from, to: req.to }]
-                : undefined,
-          });
-        }
-      } catch {
-        /* the sound still played; only the waveform preview is unavailable */
-      }
-    },
-    [hints.projectRoot, projectDoc],
+    (req: PreviewReq) => strips.open(req, projectDoc, hints.projectRoot || ""),
+    [hints.projectRoot, projectDoc, strips],
   );
 
   // A gutter ▶ handler with a STABLE identity: an inline arrow would reconfigure CodeMirror on every keystroke.
@@ -429,165 +366,114 @@ function EditorTabView({
     [setStatus],
   );
 
+  // The text's derived reads trail the keystroke: one deferred parse per field, never one per character in the render.
+  const readFile = useDeferredValue(file);
+  const plan = useMemo(
+    () => dockPlan(readFile, hints, activeProject, popin),
+    [readFile, hints, activeProject, popin],
+  );
+  const planKey = JSON.stringify(plan);
+  const planRef = useRef(plan);
+  planRef.current = plan;
+  const contentRef = useRef("");
+  contentRef.current = readFile && !readFile.binary ? readFile.content : "";
+
   // Feed the shared Editor panel the SOURCE behind the open file, so the bottom pane shows what you're looking at.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the plan's key and the reload counter are the signals; the plan itself is read through a ref.
   useEffect(() => {
     if (!active) return;
-    if (!file || file.binary) {
-      onEditTarget(null);
-      setAudioClip(null);
-      return;
-    }
-    const p = norm(file.path);
+    const plan = planRef.current;
     let cancelled = false;
-    const stem = fileStem(p);
-
-    // Same rule as the minimap: a clip of another project would be looked up in THIS project's
-    // compiled doc, and answer with the wrong thing or with nothing at all.
-    if (!inActiveProject(p, activeProject)) {
+    const nothing = () => {
       setAudioClip(null);
       onEditTarget(null);
-      return;
-    }
-
-    if (isSeqFile(p)) {
-      // A sequence driving a SLICE rack docks that rack's source waveform, with each symbol's [from,to] drawn on it.
-      const useRack = findUseRack(file.content);
-      const rack = useRack ? hints.racks[useRack] : undefined;
-      if (rack && rack.rackType === "slice" && rack.source) {
-        const source = rack.source;
-        const ranges = rackSliceRanges(rack.symbols);
-        void projectDoc()
-          .then((proj) => {
-            if (cancelled) return;
-            const clip: WebClip = {
-              id: source,
-              type: "audio",
-              name: source,
-              start: 0,
-              length: 0,
-              notes: [],
-            };
-            // The rack's shared SOURCE, whole: a slice rack's windows belong to its symbols, and the file itself declares none.
-            setAudioClip({
-              project: proj,
-              clip,
-              sliceRanges: ranges,
-              play: { kind: "source", source },
-            });
-            onEditTarget(null);
-          })
-          .catch(() => {
-            if (!cancelled) {
-              setAudioClip(null);
-              onEditTarget({ kind: "seq", path: p });
-            }
-          });
-        return () => {
-          cancelled = true;
-        };
-      }
-      // Otherwise: notes are inline in the sequence file — name it, and a keystroke leaves the shell still.
-      setAudioClip(null);
-      onEditTarget({ kind: "seq", path: p });
-      return;
-    }
-
-    if (isClipFile(p)) {
-      // The clip as the engine sees it. A placed clip keeps its real start/length; an unplaced one previews at bar 1.
-      const audio = isAudioClipFile(file.content);
+    };
+    /** The compiled document, then what to dock off it; a document that cannot be read docks nothing. */
+    const withDoc = (
+      dock: (proj: WebProject) => void,
+      failed: () => void = nothing,
+    ) => {
       void projectDoc()
         .then((proj) => {
-          if (cancelled) return;
-          const placed = proj.tracks
-            .flatMap((t) => t.clips)
-            .find((c) => c.id === stem);
-          const clip: WebClip | null =
-            placed ??
-            (audio
-              ? {
-                  id: stem,
-                  type: "audio",
-                  name: stem,
-                  start: 0,
-                  length: 0,
-                  notes: [],
-                }
-              : null); // a video clip (or no source) — no waveform to show
-          if (clip && clip.type === "audio") {
-            // Audio docks in THIS pane, not the shared panel, and `whole`: the file you have open IS the material.
-            setAudioClip({
-              project: proj,
-              clip,
-              whole: true,
-              // The CLIP, not its source: the file's own `from`/`to` are what ▶ must honour, and the service resolves them from this id.
-              play: { kind: "clip", clip: clip.id },
-              // Editable: this buffer IS the clip file, so the band's edges are handles even when it trims nothing.
-              sliceRanges: clipWindowBand(file.content, gridOf(proj), true),
-            });
-            onEditTarget(null);
-          } else if (clip) {
-            // A MIDI clip placed on a track → its piano roll in the bottom panel.
-            setAudioClip(null);
-            onEditTarget({ kind: "clip", project: proj, clip });
-          } else {
-            setAudioClip(null);
-            onEditTarget(null);
-          }
+          if (!cancelled) dock(proj);
         })
         .catch(() => {
-          if (!cancelled) {
-            setAudioClip(null);
-            onEditTarget(null);
-          }
+          if (!cancelled) failed();
         });
-      return () => {
-        cancelled = true;
-      };
-    }
+    };
+    const audio = (id: string, name = id): WebClip => ({
+      id,
+      type: "audio",
+      name,
+      start: 0,
+      length: 0,
+      notes: [],
+    });
 
-    /** A SLICE RACK docks the SOURCE waveform with every symbol's window in its own colour (sliceSymbols.ts); `rackKeyOf` answers for both spellings. */
-    const nodeKey = rackKeyOf(p);
-    const nodeRack = nodeKey ? hints.racks[nodeKey] : undefined;
-    if (nodeRack?.rackType === "slice" && nodeRack.source) {
-      // In the popin SPLIT the module pane docks this same picture, and the module's is the editable one — once is enough.
-      if (popin && moduleBehind(file.content, hints, p) != null) {
-        setAudioClip(null);
-        onEditTarget(null);
-        return;
-      }
-      const source = nodeRack.source;
-      const ranges = rackSliceRanges(nodeRack.symbols);
-      void projectDoc()
-        .then((proj) => {
-          if (cancelled) return;
+    if (plan.kind === "rackSeq") {
+      const { path, source, ranges } = plan;
+      withDoc(
+        (project) => {
+          // The rack's shared SOURCE, whole: a slice rack's windows belong to its symbols, and the file itself declares none.
           setAudioClip({
-            project: proj,
-            clip: {
-              id: source,
-              type: "audio",
-              name: source,
-              start: 0,
-              length: 0,
-              notes: [],
-            },
+            project,
+            clip: audio(source),
             sliceRanges: ranges,
+            play: { kind: "source", source },
           });
           onEditTarget(null);
-        })
-        .catch(() => {
-          if (!cancelled) {
-            setAudioClip(null);
-            onEditTarget(null);
-          }
+        },
+        () => {
+          setAudioClip(null);
+          onEditTarget({ kind: "seq", path });
+        },
+      );
+    } else if (plan.kind === "seq") {
+      // Notes are inline in the sequence file — name it, and a keystroke leaves the shell still.
+      setAudioClip(null);
+      onEditTarget({ kind: "seq", path: plan.path });
+    } else if (plan.kind === "clip") {
+      // The clip as the engine sees it. A placed clip keeps its real start/length; an unplaced one previews at bar 1.
+      withDoc((project) => {
+        const placed = project.tracks
+          .flatMap((t) => t.clips)
+          .find((c) => c.id === plan.stem);
+        // A video clip (or no source) has no waveform to show.
+        const clip = placed ?? (plan.audio ? audio(plan.stem) : null);
+        if (!clip) return nothing();
+        if (clip.type !== "audio") {
+          // A MIDI clip placed on a track → its piano roll in the bottom panel.
+          setAudioClip(null);
+          onEditTarget({ kind: "clip", project, clip });
+          return;
+        }
+        // Audio docks in THIS pane, not the shared panel, and `whole`: the file you have open IS the material.
+        setAudioClip({
+          project,
+          clip,
+          whole: true,
+          // The CLIP, not its source: the file's own `from`/`to` are what ▶ must honour, and the service resolves them from this id.
+          play: { kind: "clip", clip: clip.id },
+          // Editable: this buffer IS the clip file, so the band's edges are handles even when it trims nothing.
+          sliceRanges: clipWindowBand(
+            contentRef.current,
+            gridOf(project),
+            true,
+          ),
         });
-      return () => {
-        cancelled = true;
-      };
-    }
-
-    setAudioClip(null);
-    onEditTarget(null);
-  }, [active, file, hints, onEditTarget, popin, projectDoc]);
+        onEditTarget(null);
+      });
+    } else if (plan.kind === "rack") {
+      const { source, ranges } = plan;
+      withDoc((project) => {
+        setAudioClip({ project, clip: audio(source), sliceRanges: ranges });
+        onEditTarget(null);
+      });
+    } else nothing();
+    return () => {
+      cancelled = true;
+    };
+  }, [active, planKey, reloadKey, onEditTarget, projectDoc]);
 
   /** The LIBRARIES — asked when they can have MOVED rather than when anything moved: on mount, and by the two acts that write there. */
   const refreshLibraries = useCallback(async () => {
@@ -1166,8 +1052,7 @@ function EditorTabView({
     [fileDiagnostics, autosave.issues],
   );
 
-  // The buffer's derived reads (slices, input, channels) trail the keystroke: deferred, one parse, gated by what the text can hold.
-  const readFile = useDeferredValue(file);
+  // The buffer's derived reads (slices, input, channels) are of the deferred text: one parse, gated by what the text can hold.
   const reads = useMemo(
     () =>
       !readFile || readFile.binary
@@ -1213,16 +1098,25 @@ function EditorTabView({
 
   const editable = !!file && !file.binary;
   // The grid tabs only make sense on a sequence file (they show its notes).
-  const isSeq = !!file && isSeqFile(file.path);
+  const isSeq = useMemo(() => !!filePath && isSeqFile(filePath), [filePath]);
   // Which grid is showing, or null for the text — everything else falls back to the editor without the tabs deciding.
   const grid =
     popin && isSeq && editable && !locked && tab !== "text" ? tab : null;
 
   /** The MODULE behind the open file when the popin shows an INSTANCE — read from the BUFFER and resolved as a ctrl-click does (moduleBehind.ts). */
-  const moduleSide =
-    popin && file && !file.binary && !grid
-      ? moduleBehind(file.content, hints, file.path)
-      : null;
+  const instance = useMemo(() => {
+    if (!popin || !readFile || readFile.binary) return null;
+    const side = moduleBehind(readFile.content, hints, readFile.path);
+    return side == null
+      ? null
+      : {
+          of: readFile.path,
+          side,
+          ref: readScalarField(readFile.content, "extends") ?? "",
+        };
+  }, [popin, readFile, hints]);
+  // The deferred text may still be the previous file's for a frame: its module is not this one's.
+  const moduleSide = !grid && instance?.of === file?.path ? instance : null;
 
   // Whether the docked slicer's drags have anything of THIS buffer's to write: the symbols must live in the open file.
   const canSliceEdit = editable && reads.slices && !locked;
@@ -1248,8 +1142,8 @@ function EditorTabView({
   );
   /** A CLIP file's own band is draggable too, by the same machinery — one overlay, one gesture, told apart by the band's symbol. */
   const canWindowEdit = useMemo(
-    () => !locked && !!file && !file.binary && isClipFile(file.path),
-    [file, locked],
+    () => !locked && !!minimapPath && isClipFile(minimapPath),
+    [minimapPath, locked],
   );
 
   const treeBody = (
@@ -1442,7 +1336,7 @@ function EditorTabView({
                     readOnly={locked}
                     audioClip={audioClip}
                     preview={preview}
-                    onClosePreview={() => setPreview(null)}
+                    onClosePreview={strips.close}
                     onChange={(v) => {
                       if (file) setFile({ ...file, content: v });
                     }}
@@ -1483,11 +1377,9 @@ function EditorTabView({
                 {/* The instance's MODULE, editable beside it and keyed by path, so extending something else builds a fresh buffer. */}
                 {moduleSide && (
                   <ModuleSidePane
-                    key={moduleSide}
-                    path={moduleSide}
-                    refName={
-                      readScalarField(file?.content ?? "", "extends") ?? ""
-                    }
+                    key={moduleSide.side}
+                    path={moduleSide.side}
+                    refName={moduleSide.ref}
                     hints={hints}
                     vimMode={vimMode}
                     setStatus={setStatus}
