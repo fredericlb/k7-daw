@@ -21,7 +21,7 @@ object BackendHost {
     const val ORIGIN = "http://127.0.0.1:$PORT"
     /** What every process that derives a loopback address is told — the backend, the supervisor, the pages. */
     const val PORTS_SPEC = "k7=$PORT"
-    /** k7's first page: the page asks `/auth/me` for its token itself (apps/k7-daw-backend/docs/sessions.md). */
+    /** k7's first page; a view opens it through `LaunchLink.home()` (apps/k7-daw-backend/docs/sessions.md). */
     const val HOME = "$ORIGIN/"
 
     private var app: Context? = null
@@ -252,6 +252,8 @@ object BackendHost {
         out["K7_FRONTEND_DIST"] = File(dirs.bundle, "apps/k7-daw-frontend/dist").absolutePath
         // The user's own CAs for the front's outbound calls (a paired server, the hunt) (docs/android.md).
         TrustedCas.file(context).takeIf { it.isFile }?.let { out["K7_EXTRA_CA_CERTS"] = it.absolutePath }
+        // The cookie through this app's launch link alone (LaunchLink.kt).
+        LaunchLink.secret.takeIf { it.isNotEmpty() }?.let { out["K7_LAUNCH_SECRET"] = it }
         return out
     }
 

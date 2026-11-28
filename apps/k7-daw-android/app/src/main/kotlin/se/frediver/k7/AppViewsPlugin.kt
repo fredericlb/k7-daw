@@ -189,7 +189,7 @@ class AppViewsPlugin : Plugin() {
         val v = view ?: create().also { view = it }
         downloads.inject(v, Uri.parse(BackendHost.ORIGIN))
         // k7 opens as the local user, as the desktop window does.
-        if (!loaded) v.loadUrl(BackendHost.HOME)
+        if (!loaded) v.loadUrl(LaunchLink.home())
         loaded = true
         v.visibility = View.VISIBLE
         visible = true
@@ -226,7 +226,7 @@ class AppViewsPlugin : Plugin() {
         // Once in a while at most: a local sign-in that keeps failing must not reload forever.
         if (now - localSignInAt < LOCAL_SIGN_IN_GAP_MS) return
         localSignInAt = now
-        view?.loadUrl(BackendHost.HOME)
+        view?.loadUrl(LaunchLink.home())
     }
 
     private fun place() {
