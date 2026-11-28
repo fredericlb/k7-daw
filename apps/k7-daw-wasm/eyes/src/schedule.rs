@@ -4,6 +4,7 @@
 use crate::js_min;
 use crate::scene::SceneClip;
 use serde::Serialize;
+use std::cmp::Ordering;
 
 /// A value that climbs (or falls) from 0 to 1 across `len` seconds from `start`, held at the ends.
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -14,20 +15,10 @@ pub struct Ramp {
     pub rising: bool,
 }
 
-fn clamp01(v: f64) -> f64 {
-    if v < 0.0 {
-        0.0
-    } else if v > 1.0 {
-        1.0
-    } else {
-        v
-    }
-}
-
 impl Ramp {
     /// The ramp's value at `t`, in 0..1.
     pub fn at(&self, t: f64) -> f64 {
-        let v = clamp01((t - self.start) / self.len);
+        let v = ((t - self.start) / self.len).clamp(0.0, 1.0);
         if self.rising { v } else { 1.0 - v }
     }
 }
@@ -103,7 +94,8 @@ fn end_of(clips: &[SceneClip], i: usize) -> f64 {
 /// Every clip active at `t` in file order, half-open; a lane has two decoders, so the two on TOP win.
 fn actives(clips: &[SceneClip], ends: &[f64], t: f64) -> Vec<usize> {
     let mut out: Vec<usize> = (0..clips.len())
-        .filter(|&i| !(t < clips[i].start) && t < ends[i])
+        // A NaN start counts as begun, as in the page's rule.
+        .filter(|&i| t.partial_cmp(&clips[i].start) != Some(Ordering::Less) && t < ends[i])
         .collect();
     if out.len() > 2 {
         out = out.split_off(out.len() - 2);
@@ -124,7 +116,7 @@ fn leaving(clips: &[SceneClip], ends: &[f64], i: usize, t: f64) -> Option<Stretc
     }
     let len = js_min(fade.over, ends[i] - clips[i].start);
     let from = ends[i] - len;
-    if !(len > 0.0) || t < from {
+    if len <= 0.0 || len.is_nan() || t < from {
         return None;
     }
     let presence = Ramp {

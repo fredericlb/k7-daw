@@ -27,7 +27,7 @@
     "lint:fix": "biome check --write .",
     "lint:bytes": "node scripts/check-source-bytes.mjs",
     "lint:docs": "node scripts/check-doc-links.mjs",
-    "lint:locks": "node scripts/check-cargo-locks.mjs",
+    "lint:locks": "node --test scripts/agent/crates.test.mjs && node scripts/check-cargo-locks.mjs",
     "lint:rustfmt": "bash scripts/lint-rustfmt.sh",
     "lint:comments": "node scripts/check-comments.mjs",
     "lint:version": "node scripts/check-version.mjs",

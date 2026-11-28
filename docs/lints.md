@@ -27,7 +27,7 @@ workspace with its own `Cargo.lock` over the same dependencies. A crate added to
 desktop app's behind: the desktop app's next build resolves the new crate afresh, so a release ships versions no lock
 chose, and the Windows checkout is left with a `Cargo.lock` nobody committed. `cargo metadata --locked`
 resolves without compiling, so it needs neither tauri's system libraries nor a build: `check:changed` runs
-`lint:locks` when a branch touches a `Cargo.toml` or `Cargo.lock` of one of these workspaces or of the browser's crates below. Where cargo is
+`lint:locks` when a branch touches any `Cargo.toml` or `Cargo.lock`. Where cargo is
 not on the PATH the script says so and passes.
 
 The same script holds a deny-list (`scripts/cargoLockDeny.mjs`) over every lock: a crate pinned there fails the check
@@ -35,9 +35,11 @@ whatever depends on it. An entry carries `enabled`, so a list can name a crate b
 flips it by changing one constant, and `scripts/check-cargo-locks.test.mjs` proves an enabled entry refuses a
 lock that pins it (`scripts/fixtures/locks/`). `ci:local` runs it beside `lint:docs`.
 
-The browser's crates, `apps/k7-daw-wasm/song-schema`, `apps/k7-daw-wasm/k7-wasm` and the compiler's `apps/k7-daw-wasm/song`,
-are held the same way, each its own workspace with its own lock (`apps/k7-daw-wasm/song-schema/docs/wasmBoundary.md`,
-`apps/k7-daw-wasm/song/docs/rustCompiler.md`).
+Every workspace is held the same way, and none is listed by hand: `scripts/agent/crates.mjs` reads the tracked
+`Cargo.toml` files, and each one outside the backend's `members` is a workspace with its own lock
+(`apps/k7-daw-wasm/song-schema/docs/wasmBoundary.md`, `apps/k7-daw-wasm/song/docs/rustCompiler.md`).
+`lint:rustfmt`, `mac-checks.sh`, `win-clippy.sh` and `areas.mjs` read the same list, and
+`scripts/agent/crates.test.mjs` (run by `gate.sh` and `lint:locks`) fails on a crate that no check covers.
 
 ## `lint:docs` — a page that points at nothing
 
