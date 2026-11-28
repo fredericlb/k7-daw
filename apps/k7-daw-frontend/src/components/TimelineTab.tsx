@@ -106,6 +106,7 @@ import type { ResourceDropEvent } from "../hooks/useTimelineDrop";
 import { useVideoDrag } from "../hooks/useVideoDrag";
 import { isTyping } from "../hooks/useWindowKey";
 import { laneMixOf } from "../laneMix";
+import { togglePicked } from "../lanePick";
 import { cursorOf } from "../modeIcons";
 import { m } from "../paraglide/messages.js";
 import { useEscapeLayer } from "../popins";
@@ -961,6 +962,13 @@ function TimelineTabView({
 
   // The lanes shift-clicked together, by track id — what the right-click offers to group (docs/timeline.md).
   const [picked, setPicked] = useState<string[]>([]);
+  // Select mode, a finger's Shift: while it is on, a tap on a track's name picks the lane or drops it.
+  const [picking, setPicking] = useState(false);
+  const togglePicking = useCallback(() => {
+    setPicking((on) => !on);
+    setPicked([]);
+  }, []);
+  useEscapeLayer(active && picking, togglePicking);
   // Click a header: the row itself is selected, and a live rectangle is dropped, or a click would leave two selections drawn.
   const selectRow = useCallback((row: Row) => {
     setSel(null);
@@ -972,17 +980,15 @@ function TimelineTabView({
     (row: Row) => {
       if (row.kind !== "track") return selectRow(row);
       const id = row.track.id;
-      const anchor = caret.row.startsWith("track:")
-        ? caret.row.slice("track:".length)
-        : null;
+      const anchor =
+        !picking && caret.row.startsWith("track:")
+          ? caret.row.slice("track:".length)
+          : null;
       setSel(null);
-      setPicked((cur) => {
-        const base = cur.length || !anchor || anchor === id ? cur : [anchor];
-        return base.includes(id) ? base.filter((x) => x !== id) : [...base, id];
-      });
+      setPicked((cur) => togglePicked(cur, id, anchor));
       setCaret({ row: rowKey(row), beat: LABEL });
     },
-    [selectRow, caret.row],
+    [selectRow, caret.row, picking],
   );
 
   // Double-click a header: the shell points its other panes at the row. Nothing is written.
@@ -1048,12 +1054,12 @@ function TimelineTabView({
       // Swallowed after a drag: the same press cannot both move the lane and select it.
       onClick: (e: React.MouseEvent) => {
         if (rowMoved.current) return;
-        if (e.shiftKey) pickRow(row);
+        if (e.shiftKey || picking) pickRow(row);
         else selectRow(row);
       },
       onDoubleClick: () => focusRow(row),
     }),
-    [selectRow, pickRow, focusRow, beginRowDrag],
+    [selectRow, pickRow, picking, focusRow, beginRowDrag],
   );
 
   // How a lane READS: muted, its group muted, or soloed away — mirroring withGroupMix and the engine's solo rule (laneMix.ts).
@@ -2457,6 +2463,8 @@ function TimelineTabView({
                 {/* The tool, left of "+ lane"; a host with no tool line (a second device) draws the pointer alone. */}
                 {onToolLine && (
                   <ToolMenu
+                    picking={picking}
+                    onPicking={togglePicking}
                     tool={tool}
                     onTool={(t) => {
                       setTool(t);

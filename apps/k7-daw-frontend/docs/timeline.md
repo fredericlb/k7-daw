@@ -377,6 +377,10 @@ The gutter — the name column, on all three kinds of row — is the row's handl
   rectangle: the rectangle is a span of time over adjacent rows, and grouping is about lanes
   whether or not they are adjacent. Right-click one of the picked lanes and its menu opens on
   **Group the N tracks** (`track group`, `src/contextMenu.ts`).
+- **Select several tracks**, in the tool menu at the timeline's corner, is the same pick without a
+  Shift key: while it is on, a tap on a track's name picks the lane or drops it (with no anchor, since
+  only the lanes tapped are meant), a held press on a picked one opens the menu with **Group the N
+  tracks**, and Escape or the same row leaves the mode.
 - **double-click** points the *other* panes at the row: the editor opens its file and the
   chains canvas frames the chains it feeds. Nothing is written, and the timeline keeps the
   keyboard — your hands are still on the arrangement.

@@ -53,6 +53,7 @@ import {
   readOnlyPaths,
   rootOf,
 } from "../libraryTree";
+import { moveToAction } from "../moveTo";
 import { m } from "../paraglide/messages.js";
 import { TrackIcon } from "../trackIcons";
 import type { FileNode } from "../types";
@@ -364,6 +365,14 @@ export function FileTree({
           if (name !== t.name) onRenameLibraryEntry?.(t.path, name);
         },
       },
+      moveToAction({
+        root: rootDir,
+        when: (t) =>
+          !!onMoveLibraryModule &&
+          libraryEntry(t) &&
+          !!lib?.modules.has(t.path),
+        move: (path, to) => onMoveLibraryModule?.(path, to),
+      }),
       {
         key: "delete-library-entry",
         label: m["project.delete"](),
@@ -382,6 +391,8 @@ export function FileTree({
     onCreateModule,
     onRenameLibraryEntry,
     onDeleteLibraryEntry,
+    onMoveLibraryModule,
+    rootDir,
   ]);
 
   const menuEnabled = !!onRename && !!onDelete;
@@ -478,6 +489,11 @@ export function FileTree({
         if (name !== t.name) onRename?.(t.path, name);
       },
     },
+    moveToAction({
+      root: rootDir,
+      when: (t) => !!onMove && !t.root && !isShared(t.path),
+      move: (path, to) => onMove?.(path, to),
+    }),
     {
       key: "delete",
       label: m["project.delete"](),

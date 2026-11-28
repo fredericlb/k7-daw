@@ -3467,6 +3467,7 @@ export default function App({
                         : undefined
                 }
                 onCommandBar={isMobile || portrait ? summonBar : undefined}
+                onHelp={() => void runCommand("ui help")}
                 bottom={isMobile ? 12 + stripH + 8 : undefined}
                 share={headerPanels.find((p) => p.id === "export")}
                 unsaved={gitWorkspace ? unsavedCount(gitHandle) : 0}

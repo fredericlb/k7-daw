@@ -5,6 +5,7 @@ import { Badge } from "@studio/ui/badge";
 import { Button } from "@studio/ui/button";
 import { Capsule, CapsuleButton, CapsuleDivider } from "@studio/ui/capsule";
 import {
+  CircleQuestionMark,
   LogOut,
   type LucideIcon,
   Settings,
@@ -14,6 +15,7 @@ import { m } from "../paraglide/messages.js";
 import { summonChord } from "./modKey";
 import { PanelButton } from "./PanelButton";
 import type { HeaderPane, HeaderPanel } from "./ProjectHeader";
+import { useRailHint } from "./railHint";
 
 /** A view option of the pane, on a phone's rail (its lane views, its graph's fit): a switch, or an action. */
 export interface RailView {
@@ -39,6 +41,7 @@ export function PanelRail({
   closeHref,
   onCommandBar,
   bottom,
+  onHelp,
 }: {
   /** The pane's view options on a phone, which has no view capsule; above the panes. */
   views?: RailView[];
@@ -58,121 +61,130 @@ export function PanelRail({
   closeHref: string;
   /** The command bar's button, above git's, where the floating row is short of room (a tablet in portrait). */
   onCommandBar?: () => void;
+  /** Opens the documentation and the command reference, above Settings. */
+  onHelp: () => void;
 }) {
+  const hint = useRailHint();
   return (
-    <Capsule
-      aria-label={m["shell.panels"]()}
-      aria-orientation="vertical"
-      style={bottom === undefined ? undefined : { bottom }}
-      className="float absolute right-4 bottom-[calc(var(--k7-float-bottom)+var(--k7-float-h)+8px)] z-(--k7-z-bar) h-auto max-h-[calc(100%-var(--k7-float-bottom)-var(--k7-float-h)-24px)] flex-col gap-1.5 overflow-x-hidden overflow-y-auto p-1 [scrollbar-width:none] desk:h-auto [&::-webkit-scrollbar]:hidden"
-    >
-      {/* Read from the chevron up: Export nearest it, Close at the top. */}
-      {/* A link (the projects list is another page) drawn as the rail's buttons. */}
-      <Button
-        asChild
-        variant="ghost"
-        size="icon"
-        className="[&_svg]:size-5 desk:[&_svg]:size-[18px]"
+    <>
+      <Capsule
+        {...hint.handlers}
+        aria-label={m["shell.panels"]()}
+        aria-orientation="vertical"
+        style={bottom === undefined ? undefined : { bottom }}
+        className="float absolute right-4 bottom-[calc(var(--k7-float-bottom)+var(--k7-float-h)+8px)] z-(--k7-z-bar) h-auto max-h-[calc(100%-var(--k7-float-bottom)-var(--k7-float-h)-24px)] flex-col gap-1.5 overflow-x-hidden overflow-y-auto p-1 [scrollbar-width:none] desk:h-auto [&::-webkit-scrollbar]:hidden"
       >
-        <a
-          href={closeHref}
-          aria-label={m["shell.close"]()}
-          title={m["shell.close"]()}
+        {/* Read from the chevron up: Export nearest it, Close at the top. */}
+        {/* A link (the projects list is another page) drawn as the rail's buttons. */}
+        <Button
+          asChild
+          variant="ghost"
+          size="icon"
+          className="[&_svg]:size-5 desk:[&_svg]:size-[18px]"
         >
-          <LogOut />
-        </a>
-      </Button>
-      <CapsuleButton
-        size="icon"
-        pressed={settingsPressed}
-        aria-label={m["settings.menu"]()}
-        title={m["settings.menu"]()}
-        onClick={onSettings}
-      >
-        <Settings />
-      </CapsuleButton>
-      <CapsuleDivider className="mx-0 my-0.5 h-px w-5" />
-      {[...panels].reverse().map((p) => (
-        <PanelButton key={p.id} panel={p} size="icon" />
-      ))}
-      <CapsuleDivider className="mx-0 my-0.5 h-px w-5" />
-      {views && views.length > 0 && (
-        <>
-          <div
-            role="group"
-            aria-label={m["shell.laneViews"]()}
-            className="flex flex-col gap-1.5"
-          >
-            {views.map((v) => (
-              <CapsuleButton
-                key={v.id}
-                size="icon"
-                pressed={v.action ? undefined : v.on}
-                aria-label={v.label}
-                title={v.label}
-                onClick={v.onPress}
-              >
-                <v.icon />
-              </CapsuleButton>
-            ))}
-          </div>
-          <CapsuleDivider className="mx-0 my-0.5 h-px w-5" />
-        </>
-      )}
-      <div
-        role="group"
-        aria-label={m["shell.pane"]()}
-        className="flex flex-col gap-1.5"
-      >
-        {[...panes].reverse().map((p) => (
-          <CapsuleButton
-            key={p.id}
-            size="icon"
-            pressed={pane === p.id}
-            disabled={!!p.blocked}
-            disabledReason={p.blocked}
-            aria-label={p.label}
-            title={
-              p.blocked ?? (p.shortcut ? `${p.label} (${p.shortcut})` : p.label)
-            }
-            onClick={() => onPane(p.id)}
-          >
-            <p.icon />
-          </CapsuleButton>
+          <a href={closeHref} aria-label={m["shell.close"]()}>
+            <LogOut />
+          </a>
+        </Button>
+        <CapsuleButton
+          size="icon"
+          aria-label={m["help.menu"]()}
+          onClick={onHelp}
+        >
+          <CircleQuestionMark />
+        </CapsuleButton>
+        <CapsuleButton
+          size="icon"
+          pressed={settingsPressed}
+          aria-label={m["settings.menu"]()}
+          onClick={onSettings}
+        >
+          <Settings />
+        </CapsuleButton>
+        <CapsuleDivider className="mx-0 my-0.5 h-px w-5" />
+        {[...panels].reverse().map((p) => (
+          <PanelButton key={p.id} panel={p} size="icon" hinted />
         ))}
-      </div>
-      {onCommandBar && (
-        <>
-          <CapsuleDivider className="mx-0 my-0.5 h-px w-5" />
-          <CapsuleButton
-            size="icon"
-            aria-label={m["shell.commandBar"]()}
-            title={m["shell.commandBar.tip"]({
-              name: m["commandBar.list"](),
-              keys: summonChord(),
-            })}
-            onClick={onCommandBar}
-          >
-            <SquareTerminal />
-          </CapsuleButton>
-        </>
-      )}
-      {share && (
-        <>
-          <CapsuleDivider className="mx-0 my-0.5 h-px w-5" />
-          <PanelButton panel={share} size="icon">
-            {unsaved > 0 && (
-              <Badge
-                variant="count-sm"
-                aria-hidden
-                className="pointer-events-none absolute -top-1.5 -right-1.5"
-              >
-                {unsaved}
-              </Badge>
-            )}
-          </PanelButton>
-        </>
-      )}
-    </Capsule>
+        <CapsuleDivider className="mx-0 my-0.5 h-px w-5" />
+        {views && views.length > 0 && (
+          <>
+            <div
+              role="group"
+              aria-label={m["shell.laneViews"]()}
+              className="flex flex-col gap-1.5"
+            >
+              {views.map((v) => (
+                <CapsuleButton
+                  key={v.id}
+                  size="icon"
+                  pressed={v.action ? undefined : v.on}
+                  aria-label={v.label}
+                  onClick={v.onPress}
+                >
+                  <v.icon />
+                </CapsuleButton>
+              ))}
+            </div>
+            <CapsuleDivider className="mx-0 my-0.5 h-px w-5" />
+          </>
+        )}
+        <div
+          role="group"
+          aria-label={m["shell.pane"]()}
+          className="flex flex-col gap-1.5"
+        >
+          {[...panes].reverse().map((p) => (
+            <CapsuleButton
+              key={p.id}
+              size="icon"
+              pressed={pane === p.id}
+              disabled={!!p.blocked}
+              disabledReason={p.blocked}
+              aria-label={p.label}
+              data-hint={
+                p.blocked ??
+                (p.shortcut ? `${p.label} (${p.shortcut})` : p.label)
+              }
+              onClick={() => onPane(p.id)}
+            >
+              <p.icon />
+            </CapsuleButton>
+          ))}
+        </div>
+        {onCommandBar && (
+          <>
+            <CapsuleDivider className="mx-0 my-0.5 h-px w-5" />
+            <CapsuleButton
+              size="icon"
+              aria-label={m["shell.commandBar"]()}
+              data-hint={m["shell.commandBar.tip"]({
+                name: m["commandBar.list"](),
+                keys: summonChord(),
+              })}
+              onClick={onCommandBar}
+            >
+              <SquareTerminal />
+            </CapsuleButton>
+          </>
+        )}
+        {share && (
+          <>
+            <CapsuleDivider className="mx-0 my-0.5 h-px w-5" />
+            <PanelButton panel={share} size="icon" hinted>
+              {unsaved > 0 && (
+                <Badge
+                  variant="count-sm"
+                  aria-hidden
+                  className="pointer-events-none absolute -top-1.5 -right-1.5"
+                >
+                  {unsaved}
+                </Badge>
+              )}
+            </PanelButton>
+          </>
+        )}
+      </Capsule>
+      {hint.bubble}
+    </>
   );
 }
