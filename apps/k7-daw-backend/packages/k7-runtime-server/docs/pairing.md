@@ -23,7 +23,7 @@ The engine learns it from the supervisor, not from its environment: a `lan-open`
 supervisor's own loopback socket, sent each time the engine comes up and each time the switch moves.
 An engine nobody has told keeps the LAN **closed** — one started by hand, or by an older supervisor —
 which is the side to fail on. Closing it drops at once every socket the open LAN let in
-(`lanTrusted`): a phone that was driving must pair before it drives again. A message, rather than a
+(`lanTrusted`) and draws a new door key: a phone that was driving must pair before it drives again. A message, rather than a
 variable read at start, because a phone's engine cannot restart without the app's process doing so.
 
 Open is a choice made for the room the product is for, and a café's Wi-Fi is what the switch is for.
@@ -54,18 +54,16 @@ Allowed:
   under the desktop app. A browser always sends one, so a page cannot pass for one of these;
 - a `ws://` or `wss://` origin, which a browser never sends: some native WebSocket clients send
   one by default;
-- loopback pages, any port or none, on `http` or `https`: `127.0.0.1`, `localhost`, `[::1]` — a
-  page on the desktop app's backend, a dev server, the phone app's shell page (`https://localhost`) and its studio
-  views (`http://127.0.0.1:<port>`);
-- `https://k7.rocks` and `https://<sub>.k7.rocks` — the app, its dev instance, the docs — on the default port only;
 - every origin listed in `STUDIO_ENGINE_ALLOWED_ORIGINS`, comma-separated and matched exactly
-  (scheme, host and port). The supervisor sets it to the origins of the studios this machine is
-  listed at, so a self-hosted studio's pages reach its engine; a studio added after the engine
-  started counts from the engine's next start.
+  (scheme, host and port), and a loopback one of them under another of the machine's names
+  (`localhost`, `127.0.0.1`, `[::1]`, same scheme and port). The supervisor sets the list to the origins of the
+  fronts this machine is listed at (the desktop app's `http://127.0.0.1:18789`, a phone's own front, a dev
+  session's or a bed's front), then the dev pages `K7_DEV_ORIGINS` names in its own environment (a Vite that
+  serves the page on another port); a front added after the engine started counts from the engine's next start.
 
-Not allowed: every other site, `null` (a sandboxed frame, a `file:` page) and anything that does not
-parse as an origin. What is left to trust is what the machine itself serves on loopback, which is
-the machine already.
+Not allowed: every other site, `k7.rocks` included (it serves documentation, never the app), every other
+port of the machine (another local server's page is another site), `null` (a sandboxed frame, a `file:`
+page) and anything that does not parse as an origin.
 
 On a phone the engine is started by the app rather than spawned, and the supervisor's start frame
 carries the same list as `origins`, which `EngineBridge.kt` exports as `STUDIO_ENGINE_ALLOWED_ORIGINS`
@@ -75,8 +73,8 @@ before it starts the engine.
 
 With the LAN closed, or from a public address: three things, and every other message is answered `{type:"error", code:"unpaired"}`:
 
-- `whoami` (or `hello`) — answered with the id and `needsPairing: true`, and **never the token**. A
-  probe still learns an engine is there and that it wants pairing.
+- `whoami` (or `hello`) — answered with the id and `needsPairing: true`, and never the token nor the
+  door key. A probe still learns an engine is there and that it wants pairing.
 - `pair-request` — the request the musician approves.
 - `pair` — a key, from a device already paired.
 
@@ -110,15 +108,27 @@ engine's own token in `engine-id.json`: whatever can read that folder owns the m
 Compared in constant time. The file is readable by its owner only, and written aside and renamed, so a crash mid-write unpairs nobody;
 an unreadable one pairs nobody, and the next approval rewrites it.
 
-**Revoking** removes the key and closes that device's live connections: an unpaired phone must not
-keep driving until it happens to reconnect. The device forgets a key the engine refuses, so it shows
+**Revoking** removes the key, closes that device's live connections and draws a new door key: an
+unpaired phone must not keep driving until it happens to reconnect, nor keep a key to the LAN door. The device forgets a key the engine refuses, so it shows
 "pair this device" again rather than failing in a loop.
 
-**The engine's token pairs too.** The registry holds it, and its relay may dial the engine over the
-LAN when the server is not on the engine's machine; it shows the token as its key, compared in
-constant time like a device's (`same_key`). A paired device
-also learns the token, from `whoami` — it could pair with it as well, which grants nothing it does not
-already have.
+**The engine's token stays on the machine.** `whoami` gives it to a loopback socket alone, and `pair`
+takes it from a loopback socket alone (`same_key`, in constant time). The token is permanent and opens the
+machine's own file service, so a peer that once learned it would keep that access through an unpair or a
+close of the LAN; no peer off the machine ever needs it. A relay that dials an engine on another machine
+gets in by that engine's own rule (its open LAN), not by the token.
+
+## The door's key
+
+What another device's front shows at this device's LAN door (`apps/k7-daw-backend/docs/lan.md`) is the
+**door key**: 32 random bytes the gate holds in memory, given in `whoami` as `lanKey` to every trusted socket
+while the LAN is open, and to nobody while it is closed. The gate draws it anew when the LAN closes and when
+a device is unpaired, so a key read before either opens nothing after it. This device's front reads the
+current key from its own engine over loopback and asks again every second.
+
+A key per open LAN rather than per device: the door serves only while the LAN is open, and then every
+private peer is trusted by the open LAN anyway, so a per-device key would buy nothing a fresh draw at each
+close does not.
 
 ## What this does not do
 

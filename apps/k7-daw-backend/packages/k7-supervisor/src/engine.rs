@@ -52,10 +52,22 @@ pub struct StartAsk {
     pub lan: bool,
 }
 
-/// The origins of the studios this machine is listed at, comma-separated and deduplicated.
+/// The origins of the studios this machine is listed at, then `K7_DEV_ORIGINS`' dev pages, comma-separated and deduplicated.
 pub fn allowed_origins(registry_urls: &[String]) -> String {
+    let dev = std::env::var("K7_DEV_ORIGINS").unwrap_or_default();
+    origins_of(
+        registry_urls
+            .iter()
+            .map(String::as_str)
+            .chain(dev.split(',')),
+    )
+}
+
+/// Each http(s) address's origin, once.
+fn origins_of<'a>(urls: impl Iterator<Item = &'a str>) -> String {
     let mut seen: Vec<String> = Vec::new();
-    for r in registry_urls {
+    for r in urls {
+        let r = r.trim();
         let Ok(u) = url::Url::parse(r) else { continue };
         if !matches!(u.scheme(), "http" | "https") {
             continue;

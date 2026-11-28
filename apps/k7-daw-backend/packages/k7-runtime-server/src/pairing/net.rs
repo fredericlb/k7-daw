@@ -1,5 +1,5 @@
 //! net.rs — what an address or an origin says about a peer: the machine itself, its own network, a page
-//! the engine may serve. Pure functions, ported from Pairing.cpp's free functions with its tests.
+//! the engine may serve: the fronts it is listed at, and no other site nor port. Pure functions, ported from Pairing.cpp's free functions with its tests.
 //! What a reader gets wrong: relayed traffic reaches the engine from loopback, so "local" is the peer
 //! address alone (`docs/pairing.md`).
 
@@ -62,10 +62,31 @@ fn normal_origin(origin: &str) -> String {
         .to_string()
 }
 
-/// Whether a socket whose handshake carries `Origin: origin` may be served: loopback, k7.rocks, or one of `extra`.
+/// A loopback page's `(scheme, port)`, `localhost`, `127.0.0.1` and `[::1]` being one machine; None for any other origin.
+fn loopback_page(o: &str) -> Option<(&str, &str)> {
+    let (scheme, rest) = o.split_once("://")?;
+    if scheme != "http" && scheme != "https" {
+        return None;
+    }
+    let bracketed = rest.starts_with('[');
+    let port_at = rest
+        .rfind(':')
+        .filter(|&i| !bracketed || rest.find(']').is_some_and(|c| i > c));
+    let (host, port) = match port_at {
+        Some(i) => (&rest[..i], &rest[i + 1..]),
+        None => (rest, if scheme == "https" { "443" } else { "80" }),
+    };
+    if port.is_empty() || !port.bytes().all(|c| c.is_ascii_digit()) {
+        return None;
+    }
+    matches!(host, "127.0.0.1" | "localhost" | "[::1]").then_some((scheme, port))
+}
+
+/// Whether a socket whose handshake carries `Origin: origin` may be served: one of `extra`, or the same loopback
+/// page under another of the machine's names (`docs/pairing.md`).
 pub fn origin_allowed(origin: &str, extra: &[String]) -> bool {
     let o = normal_origin(origin);
-    let Some((scheme, rest)) = o.split_once("://") else {
+    let Some((scheme, _)) = o.split_once("://") else {
         return false;
     };
     // A browser never sends a ws: origin, so this is a native client.
@@ -75,37 +96,12 @@ pub fn origin_allowed(origin: &str, extra: &[String]) -> bool {
     if extra.iter().any(|e| normal_origin(e) == o) {
         return true;
     }
-    if scheme != "http" && scheme != "https" {
-        return false;
-    }
-    let bracketed = rest.starts_with('[');
-    let port_at = rest
-        .rfind(':')
-        .filter(|&i| !bracketed || rest.find(']').is_some_and(|c| i > c));
-    let (host, port) = match port_at {
-        Some(i) => (&rest[..i], Some(&rest[i + 1..])),
-        None => (rest, None),
-    };
-    if port.is_some_and(|p| p.is_empty() || !p.bytes().all(|c| c.is_ascii_digit())) {
-        return false;
-    }
-    if host == "127.0.0.1" || host == "localhost" || host == "[::1]" {
-        return true;
-    }
-    if scheme != "https" || port.is_some() {
-        return false;
-    }
-    if host == "k7.rocks" {
-        return true;
-    }
-    let Some(sub) = host.strip_suffix(".k7.rocks") else {
+    let Some(page) = loopback_page(&o) else {
         return false;
     };
-    // Only letters, digits, dots and dashes before the apex, so nothing like `user@` passes for a subdomain.
-    !sub.is_empty()
-        && host
-            .bytes()
-            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'.' || c == b'-')
+    extra
+        .iter()
+        .any(|e| loopback_page(&normal_origin(e)) == Some(page))
 }
 
 /// `STUDIO_ENGINE_ALLOWED_ORIGINS`: comma-separated origins, trimmed, lower-cased, a trailing slash dropped.

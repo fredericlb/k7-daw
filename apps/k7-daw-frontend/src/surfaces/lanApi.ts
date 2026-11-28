@@ -1,10 +1,10 @@
 // lanApi.ts — this device's own front, asked about the other devices on the network. Every call is to loopback:
-// the front relays to a peer's door and holds its token, which the page never sees (apps/k7-daw-backend/docs/lan.md).
+// the front relays to a peer's door and holds its door key, which the page never sees (apps/k7-daw-backend/docs/lan.md).
 
 import type { LanPeer } from "@studio/web-protocol";
 
-/** The door's version this build speaks; raised with the backend's `API` whenever a file route a surface uses changes shape. */
-export const LAN_API = 1;
+/** The door's version this build speaks; raised with the backend's `API` whenever a file route a surface uses or the door's credential changes. */
+export const LAN_API = 2;
 
 /** A device found on the network, as the relay resolved it: GENERATED from the Rust `PeerView`. */
 export type { LanPeer };

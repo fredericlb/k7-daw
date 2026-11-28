@@ -78,43 +78,46 @@ fn private_is_the_lan_and_nothing_else() {
 
 #[test]
 fn only_the_studio_origins_open_a_socket() {
-    let none: Vec<String> = Vec::new();
+    let fronts =
+        parse_origins("http://127.0.0.1:18789,https://studio.example.org/,http://studio.lan:8080");
+    assert_eq!(fronts.len(), 3);
     for ok in [
         "http://127.0.0.1:18789",
-        "http://localhost:5173",
-        "http://[::1]:8080",
-        "https://localhost",
-        "https://app.k7.rocks",
-        "https://app.priv.k7.rocks",
-        "https://docs.k7.rocks",
-        "HTTPS://APP.K7.ROCKS/",
+        "http://localhost:18789",
+        "http://[::1]:18789/",
+        "https://studio.example.org",
+        "http://studio.lan:8080",
         "ws://127.0.0.1:8765",
         "wss://192.168.1.5:8765",
     ] {
-        assert!(origin_allowed(ok, &none), "{ok}");
+        assert!(origin_allowed(ok, &fronts), "{ok}");
     }
     for bad in [
+        "http://localhost:5173",
+        "http://127.0.0.1:18790",
+        "https://127.0.0.1:18789",
+        "https://localhost",
+        "http://localhost",
+        "https://k7.rocks",
+        "https://app.k7.rocks",
+        "https://docs.k7.rocks",
         "https://evil.example",
-        "https://k7.rocks.evil.example",
-        "https://evilk7.rocks",
-        "http://app.k7.rocks",
-        "https://app.k7.rocks:8443",
-        "https://user@k7.rocks",
-        "https://st0.app",
+        "http://studio.lan:8081",
         "null",
         "",
         "file://",
-        "http://127.0.0.1.evil.example",
+        "http://127.0.0.1.evil.example:18789",
         "http://localhost:abc",
         "http://[::1]x",
     ] {
-        assert!(!origin_allowed(bad, &none), "{bad}");
+        assert!(!origin_allowed(bad, &fronts), "{bad}");
     }
-    let extra = parse_origins(" https://studio.example.org/ ,http://studio.lan:8080,, ");
-    assert_eq!(extra.len(), 2);
-    assert!(origin_allowed("https://studio.example.org", &extra));
-    assert!(origin_allowed("http://studio.lan:8080", &extra));
-    assert!(!origin_allowed("http://studio.lan:8081", &extra));
+    let none: Vec<String> = Vec::new();
+    assert!(
+        !origin_allowed("http://127.0.0.1:18789", &none),
+        "a loopback page is a listed front's, or nothing"
+    );
+    assert!(origin_allowed("ws://127.0.0.1:1", &none));
 }
 
 #[test]

@@ -23,9 +23,10 @@ pub struct Config {
 }
 
 /// What the routes read of the environment a host hands the front.
-pub const ENV_KEYS: [&str; 38] = [
+pub const ENV_KEYS: [&str; 39] = [
     "K7_EXTRA_CA_CERTS",
     "K7_SESSION_TOKEN",
+    "K7_LAUNCH_SECRET",
     "STUDIO_LOCAL_USER",
     "STUDIO_PREFS_DIR",
     "STUDIO_AUTH_DIR",

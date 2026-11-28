@@ -28,8 +28,8 @@ use tokio::sync::{oneshot, watch};
 use crate::AppState;
 use crate::settings::Settings;
 
-/// The door's version: raised whenever a file route the surface uses changes shape, since peers must agree on it.
-pub const API: u32 = 1;
+/// The door's version: raised whenever a file route the surface uses or the door's credential changes (`lanApi.ts` too).
+pub const API: u32 = 2;
 /// How often the door's binding and the advertisement follow the switch and the engine.
 const TICK: Duration = Duration::from_millis(500);
 /// A failed bind is asked again after this long, not every tick.
@@ -57,6 +57,8 @@ pub struct Lan {
     door: Mutex<Option<Bound>>,
     door_addr: watch::Sender<Option<SocketAddr>>,
     served: Mutex<Option<(Instant, Option<door::ServedInfo>)>>,
+    /// The door's key as this device's engine last gave it, and when.
+    pub(crate) door_key: Mutex<Option<(Instant, String)>>,
     rebind_at: Mutex<Option<Instant>>,
 }
 
@@ -77,6 +79,7 @@ impl Lan {
             door: Mutex::new(None),
             door_addr: watch::channel(None).0,
             served: Mutex::new(None),
+            door_key: Mutex::new(None),
             rebind_at: Mutex::new(None),
         }))
     }
@@ -228,6 +231,7 @@ impl Lan {
             let _ = b.stop.send(());
             eprintln!("k7-front: the LAN door is closed ({})", b.addr);
         }
+        *self.door_key.lock().unwrap_or_else(|p| p.into_inner()) = None;
         self.door_addr.send_replace(None);
     }
 
@@ -243,6 +247,23 @@ impl Lan {
             d.advertise(None);
         }
     }
+}
+
+/// A route a verb asks again, refused when the verb came through the door and the door would refuse it.
+pub(crate) fn reentered(
+    headers: &hyper::HeaderMap,
+    method: &hyper::Method,
+    target: &str,
+    body: &serde_json::Value,
+) -> Option<axum::response::Response> {
+    if !headers.contains_key(confine::LAN_DOOR) {
+        return None;
+    }
+    let ws = headers
+        .get("x-studio-workspace")
+        .and_then(|v| v.to_str().ok());
+    let why = confine::reentered_refusal(method, target, ws, body)?;
+    Some(crate::web::error(hyper::StatusCode::FORBIDDEN, why))
 }
 
 pub(crate) fn now_ms() -> u64 {
