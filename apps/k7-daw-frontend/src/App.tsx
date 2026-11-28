@@ -12,52 +12,23 @@ import {
   useHeldState,
   useStoreState,
 } from "@studio/engine-browser/store";
-import type { PresetInfo } from "@studio/engine-protocol";
 import {
   OutputPicture,
   preloadOutputPicture,
   ViewportTab,
 } from "@studio/k7-plugins/video";
 import type { MaybeClipboard } from "@studio/k7-wasm/clipboard";
-import { type PendingEdit, pendingOf } from "@studio/k7-wasm/edit";
-// The leaf with no `node:fs` in it — a browser may ask what a path names without dragging the loader in.
-import { moduleKeyFromPath } from "@studio/k7-wasm/module";
 import { resolveEditorFile } from "@studio/k7-wasm/paths";
-import { beatsToPosition, parsePosition } from "@studio/k7-wasm/timecode";
 import type { ReferenceTrack } from "@studio/k7-wasm/types";
-import { orderCommands, prefsView, stepSentence } from "@studio/k7-wasm/ui";
-import { askConfirm } from "@studio/project-shell/ask";
+import { orderCommands, prefsView } from "@studio/k7-wasm/ui";
 import { projectsUrl } from "@studio/project-shell/launch";
-import type { CommandJournal } from "@studio/project-shell/project";
 import { onToast, showToast } from "@studio/project-shell/toast";
 import { type HistoryDeps, runRedo, runUndo } from "@studio/project-shell/undo";
-import { Choice } from "@studio/ui/choice";
-import { DockHint, DockStatus } from "@studio/ui/editor-dock";
-import {
-  AudioLines,
-  Columns3,
-  Disc3,
-  FileCode,
-  Image,
-  Maximize,
-  Network,
-  Rows3,
-  Spline,
-  Workflow,
-  X,
-} from "@studio/ui/icons";
-import { cn } from "@studio/ui/lib/utils";
 import { LcdSoundsContext, SongClockProvider } from "@studio/ui-chains-react";
-import { ModulePreview } from "@studio/ui-chains-react/module-preview";
 import { flushAutosaves } from "@studio/ui-editor/autosave-buffers";
 import type { BuilderPane } from "@studio/ui-module-builder";
-import { useElementSize } from "@studio/ui-timeline/measure";
 import { setUpdateBusy } from "@studio/vite-config/register";
-import { useQueryClient } from "@tanstack/react-query";
 import {
-  lazy,
-  type ReactNode,
-  Suspense,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -67,126 +38,53 @@ import {
 } from "react";
 import { useStore } from "zustand";
 import { useAndroidBusy } from "./androidBusy";
-import { aiOrganize, api, moduleStore } from "./api";
+import { aiOrganize, api } from "./api";
 import { go } from "./appNav";
-import { DECK_ICONS, STUDIO_ICONS } from "./chainsIcons";
-import { shownNamers } from "./clipNameWords";
-import type { CommandPrefs } from "./commandPrefs";
 import type { AudioClipHandle } from "./components/AudioClipPanel";
-import { AudioClipPanel } from "./components/AudioClipPanel";
-import { BenchSaveButton } from "./components/BenchSaveButton";
-import { ChainsBuilder } from "./components/ChainsBuilder";
-import { ChainsTab } from "./components/ChainsTab";
-import { ClipView } from "./components/ClipView";
 import type {
   CommandBarHandle,
   CommandPending,
   PaletteCommand,
 } from "./components/CommandBar";
 import { DemoBanner } from "./components/DemoBanner";
-import { type EditorHandle, EditorTab } from "./components/EditorTab";
-import { syncRunning } from "./components/EngineSyncFailedDialog";
+import type { EditorHandle } from "./components/EditorTab";
 import {
   FloatingCommandBar,
   useSummonKey,
 } from "./components/FloatingCommandBar";
 import { FloatingWindow } from "./components/FloatingWindow";
-import { GraphPanel } from "./components/GraphPanel";
-import { HistoryPanel } from "./components/HistoryPanel";
-import { LiveLogsPanel } from "./components/LiveLogsPanel";
-import { MasteringTab } from "./components/MasteringTab";
 import { MasterMeter, type MasterMeterHandle } from "./components/MasterMeter";
-import { MidiTakeRoll } from "./components/MidiTakeRoll";
 import type { MinimapItem } from "./components/Minimap";
 import type { RollHandle } from "./components/PianoRoll";
-import { PlaylistsPanel } from "./components/PlaylistsPanel";
-import { RackBuilder } from "./components/RackBuilder";
 import { ReferenceBar } from "./components/ReferenceBar";
-import { ReferencesPanel } from "./components/ReferencesPanel";
-import { ResourcesPanel } from "./components/ResourcesPanel";
-import { SeqGridPane } from "./components/SeqGridPane";
-import { SETTINGS_TABS, SettingsPanel } from "./components/SettingsPanel";
-import { SharePanel } from "./components/SharePanel";
-import { projectLoading, StartupBar } from "./components/StartupBar";
-import { SurfaceTab } from "./components/SurfaceTab";
-import { TagsPanel } from "./components/TagsPanel";
-import type { PanelTakes } from "./components/TakesView";
-import { TasksPanel } from "./components/TasksPanel";
-import { type TimelineHandle, TimelineTab } from "./components/TimelineTab";
-import { TrackModulesPane } from "./components/TrackModulesPane";
-import {
-  contextMenu,
-  type MenuCtx,
-  type MenuItem,
-  type NodeMenuTarget,
-  nodeMenu,
-  withAmbient,
-} from "./contextMenu";
+import { SETTINGS_TABS } from "./components/SettingsPanel";
+import { StartupBar } from "./components/StartupBar";
+import type { TimelineHandle } from "./components/TimelineTab";
 import { fixedMaster, TARGET_DB, trimFor } from "./gainTrim";
 import type { ClipGridHandle } from "./gridCaret";
-import { firstTimeFor, givesChannel, hasAudibleInput } from "./headphonesHint";
 import { useCameras } from "./hooks/useCameras";
 import { useCommandCatalogue } from "./hooks/useCommandCatalogue";
 import { useCommandKeys } from "./hooks/useCommandKeys";
 import { useEditorDock } from "./hooks/useEditorDock";
 import { useEngineLink } from "./hooks/useEngineLink";
 import { useInputDevices } from "./hooks/useInputDevices";
-import { useInstrumentStatus } from "./hooks/useInstrumentStatus";
 import { type SetStatus, useLogs } from "./hooks/useLogs";
 import type { MidiControlApi } from "./hooks/useMidiControl";
-import { useMidiRecording } from "./hooks/useMidiRecording";
 import { useNodePresets } from "./hooks/useNodePresets";
 import { useOutputRecording } from "./hooks/useOutputRecording";
 import { usePaneCallbacks } from "./hooks/usePaneCallbacks";
-import {
-  useActiveProjectFollow,
-  useProjectErrors,
-  useWarmWaveforms,
-} from "./hooks/usePolls";
-import { useProjectImport } from "./hooks/useProjectDialogs";
-import { useProjectDoc } from "./hooks/useProjectDoc";
-import { useProjectTasks } from "./hooks/useProjectTasks";
-import {
-  SWITCHER_ORDER,
-  useRemoteHolds,
-  useRemoteTakeover,
-} from "./hooks/useRemoteHolds";
-import {
-  noteQuietRevision,
-  noteRevision,
-  useRevision,
-} from "./hooks/useRevision";
+import { noteRevision, useRevision } from "./hooks/useRevision";
 import { useShare } from "./hooks/useShare";
-import { useSurfaces } from "./hooks/useSurfaces";
-import { useTakeRecording } from "./hooks/useTakeRecording";
 import { useTimelineDrop } from "./hooks/useTimelineDrop";
 import { useTrackControls } from "./hooks/useTrackControls";
-import { useTurntableDeck } from "./hooks/useTurntableDeck";
-import { useVideoDoc } from "./hooks/useVideoDoc";
-import { useVideoEdits } from "./hooks/useVideoEdits";
 import { useVideoRecording } from "./hooks/useVideoRecording";
 import { useLocale } from "./i18n";
-import { type ConditionCtx, effectiveKeys } from "./keys";
-import {
-  refreshLcdSounds,
-  setLcdSoundsProject,
-  shellSounds,
-  touchesSounds,
-} from "./lcdSounds";
-import { libraryModuleRef } from "./libraryTree";
-import { confirmMenuItem } from "./menuConfirm";
-import { menuTarget } from "./menuTitle";
-import { midiInDeviceFor, midiInLanes, midiInPlayed } from "./midiIn";
-import { BuilderWords } from "./moduleBuilderLabels";
-import { MultiTap } from "./multiTap";
-import { chainRefFromCreate, wireCommand } from "./nodeInsert";
+import { effectiveKeys } from "./keys";
+import { refreshLcdSounds, shellSounds, touchesSounds } from "./lcdSounds";
 import { noteSpans } from "./noteSpans";
 import { buildPaletteCommands, commandNameOf, makeListArg } from "./palette";
-import { PaneVisible } from "./paneVisible";
 import { m } from "./paraglide/messages.js";
 import type { PendingNode } from "./pendingNode";
-import { resourceRows } from "./placeResource";
-import { setServiceProcesses, watchProcessEnds } from "./processes";
 import { ENGINE_SETTINGS_ROUTE } from "./projects/api";
 import { UndoFlash } from "./shell/UndoFlash";
 import { flashStep } from "./shell/undoFlashStore";
@@ -198,108 +96,77 @@ import {
   sameMinimapItem,
 } from "./shellEquality";
 import { createStatusLine } from "./statusLine";
-import { eventIdOf, takesEventOf } from "./takes";
 import { toastFailure } from "./toastFailure";
 // The shell's BROWSER composition point: k7's builtin plugins register their pane drawers here (apps/k7-daw-frontend/packages/k7-sdk/docs/sdk.md).
 import "./plugins";
-import { entityFile, fileStem } from "@studio/k7-wasm/paths";
 import { cfg } from "@studio/project-shell/fileApi";
 import { Backdrop } from "@studio/ui/backdrop";
-import { placeSubject, placeWarnings, warningSentence } from "./engineWarnings";
-import { type FloatState, loadFloat, saveFloat } from "./floatingRect";
 import { lockSentence } from "./git/gitLock";
 import { lockedBy as mergeLockedBy } from "./git/gitState";
 import { projectTransport } from "./git/transports";
 import { useGitState } from "./git/useGitState";
 import { useLatest } from "./hooks/useLatest";
 import { useShaderParam } from "./hooks/useShaderParam";
-import { isTyping } from "./hooks/useWindowKey";
-import { latestAnswer } from "./latestAnswer";
-import { flipMetronome } from "./metronomeToggle";
 import { guardSwipeBack } from "./noSwipeBack";
 import { PaneBoundary } from "./PaneBoundary";
 import { useAnyPopin, usePopin } from "./popins";
 import { SHELL_SCOPE } from "./queries/client";
-import { graphQuery, seedGraph, useGraph } from "./queries/graph";
-import { rememberCommand } from "./recentCommands";
+import { seedGraph } from "./queries/graph";
 import {
   movedTheAudio,
   movedTheChains,
   movedTheSurfaces,
   useScopedKey,
 } from "./reloadScope";
-import { type RollMode, rollCondition } from "./rollMode";
-import { type Pane, type Panel, viewPanes } from "./routes";
-import { pictureRowId, placementOf, type RowKey, type RowTarget } from "./rows";
-import { saveLabel } from "./saveLabel";
+import type { RollMode } from "./rollMode";
+import type { Pane, Panel } from "./routes";
+import type { RowKey } from "./rows";
+import { DockBody } from "./shell/DockBody";
 import { useEngineLostToast, useProgressToast } from "./shell/engineToasts";
-import { FloatingBar } from "./shell/FloatingBar";
-import { GitShareRows, HeaderGit, unsavedCount } from "./shell/HeaderGit";
+import { unsavedCount } from "./shell/HeaderGit";
 import { PanelHost } from "./shell/PanelHost";
-import { PanelRail, type RailView } from "./shell/PanelRail";
-import {
-  type HeaderPane,
-  type HeaderPanel,
-  ProjectHeader,
-} from "./shell/ProjectHeader";
-import {
-  DOCK_OF_PANEL,
-  DockFrame,
-  PANEL_DEFS,
-  PANEL_OF_DOCK,
-  type PanelId,
-  type RightPanel,
-  shownPanel,
-  TOOLBAR_PANELS,
-} from "./shell/panels";
-import { RailChevron } from "./shell/RailChevron";
+import { PanelRail } from "./shell/PanelRail";
+import { Panes } from "./shell/Panes";
+import { DOCK_OF_PANEL, DockFrame, PANEL_OF_DOCK } from "./shell/panels";
+import { RightPanelBody } from "./shell/RightPanelBody";
+import { ShellBar } from "./shell/ShellBar";
+import { ShellHeader } from "./shell/ShellHeader";
 import { ShellOverlays } from "./shell/ShellOverlays";
+import { shellLayoutVars } from "./shell/shellLayoutVars";
+import { useBuilderElements } from "./shell/useBuilderElements";
+import { useBuilderPlugin } from "./shell/useBuilderPlugin";
+import { useCardProps } from "./shell/useCardProps";
+import { useCommandRunner } from "./shell/useCommandRunner";
 import { type PendingWire, useGraphActions } from "./shell/useGraphActions";
+import { useKeyConditions } from "./shell/useKeyConditions";
+import { useMidiAndTakes } from "./shell/useMidiAndTakes";
+import { useProjectReads } from "./shell/useProjectReads";
+import { useProjectSession } from "./shell/useProjectSession";
+import { useProjectSurfaces } from "./shell/useProjectSurfaces";
+import { useRailPanels } from "./shell/useRailPanels";
+import { useRecordingSlot } from "./shell/useRecordingSlot";
+import { useRowFocus } from "./shell/useRowFocus";
+import { useShellMenus } from "./shell/useShellMenus";
+import { useShellPanes } from "./shell/useShellPanes";
+import { useSongDoc } from "./shell/useSongDoc";
+import { useTransportState } from "./shell/useTransportState";
+import { useUndoKeys } from "./shell/useUndoKeys";
 import { ViewCapsule } from "./shell/ViewCapsule";
-import { PANE_META, VIEWPORT_META } from "./shellMeta";
+import { VIEWPORT_META } from "./shellMeta";
 import { ShellContexts } from "./state/ShellContexts";
 import { createShellStore, type ShellVerbs } from "./state/shellStore";
-import { modeCondition, type TimelineMode } from "./timelineMode";
+import type { TimelineMode } from "./timelineMode";
 import type { Tool } from "./timelineTools";
-import type {
-  CommandInfo,
-  EngineLoadPhase,
-  EngineScanState,
-  EngineSyncState,
-  ProjectInfo,
-  RankedEngine,
-  WebAutomationLane,
-  WebGraph,
-  WebVideoTrack,
-  WorkspaceInfo,
-} from "./types";
+import type { RankedEngine, WebAutomationLane, WebGraph } from "./types";
 import type { GraphSlot, LocalCtx } from "./ui/commands/context";
 import { runLocal } from "./ui/commands/dispatch";
 import { useIsMobile, usePortrait, useShellLayout } from "./useIsMobile";
 import { useViewRoute } from "./useViewRoute";
-import { videoSpans } from "./videoSpans";
-import { type WaveMode, waveCondition } from "./waveMode";
-
-/** One frozen empty list, so a builder with no live plugin does not get a new array per render. */
-const EMPTY_PRESETS: PresetInfo[] = [];
-
-/** The same, for a song with no picture — which is most of them. Keeps the timeline's row memo cold. */
-const EMPTY_VIDEO_TRACKS: WebVideoTrack[] = [];
-// One key for every song: where the picture's window sits is a habit of this screen (floatingRect.ts).
-const VIEWPORT_FLOAT_KEY = "k7.viewportWindow";
-
-// The two builders open on demand, and carry an editor and a language of their own: loaded then, not with the shell.
-const ModuleBuilder = lazy(() =>
-  import("@studio/ui-module-builder").then((mod) => ({
-    default: mod.ModuleBuilder,
-  })),
-);
+import type { WaveMode } from "./waveMode";
 
 /** The shot a new video project is scaffolded with (apps/k7-daw-wasm/song-edit/src/scaffold.rs) — a picture holding only it is untouched. */
 const SCAFFOLD_SAMPLE = /(^|\/)clips\/sample\.mp4$/;
 
-/** How long a second Ctrl+Z has, once the text pane's own history is spent, to reach the project journal. */
-const JOURNAL_ARM_MS = 3000;
 const openEngineSettingsPage = () => void go(ENGINE_SETTINGS_ROUTE);
 
 export default function App({
@@ -389,6 +256,8 @@ export default function App({
   const stackView = useStore(shell, (s) => s.stackView);
   const lanesExpanded = useStore(shell, (s) => s.lanesExpanded);
   const automationShown = useStore(shell, (s) => s.automationShown);
+  // The panes' gestures, for the capsule, the rail and the picture window.
+  const graphCmds = useStore(shell, (s) => s.commands);
   // The PAGE asked for; null is the project's home page, resolved into `full` once the layout is known (docs/shell.md).
   const [chosen, setFull] = useState<Pane | null>(null);
   // A phone draws the pages from its hamburger rather than from the header's row. See docs/shell.md.
@@ -430,11 +299,6 @@ export default function App({
   }, [builderOpen, aiEnabled]);
   // A sideways swipe nothing scrolls must not go Back out of the project (noSwipeBack.ts).
   useEffect(guardSwipeBack, []);
-  /** The LIVE plugin behind the builder's module, matched on the chain step's NAME — see docs/moduleBuilder.md. */
-  const [builderPlugin, setBuilderPlugin] = useState<{
-    module: string;
-    pluginId: string;
-  } | null>(null);
   const [editTarget, setEditTarget] = useState<EditFocus | null>(null);
 
   // What the editor has open (a clip/track), for the minimap's highlight ring.
@@ -479,26 +343,18 @@ export default function App({
         : null,
     [caret],
   );
-  const [project, setProject] = useState<ProjectInfo | null>(null);
-  const [ws, setWs] = useState<WorkspaceInfo | null>(null);
-  // Every read of either is numbered as it starts; a slower, older answer is dropped (latestAnswer.ts).
-  const askProject = useMemo(() => latestAnswer(setProject), []);
-  const askWs = useMemo(() => latestAnswer(setWs), []);
-  // A screen's `lcd.sound` resolves `@project/…` against the project the tab has open.
-  setLcdSoundsProject(ws?.activeProject ?? null);
-  const [engineSync, setEngineSync] = useState<EngineSyncState | null>(null);
-  // Copying, applying, warming: the engine does not hold a playable project yet, whatever its socket says; undefined until the first answer.
-  const [engineLoad, setEngineLoad] = useState<
-    EngineLoadPhase | null | undefined
-  >(undefined);
-  // The engine's plugin scan this load waits for, or the one it went on without (apps/k7-daw-backend/docs/file-engine.md).
-  const [engineScan, setEngineScan] = useState<EngineScanState | null>(null);
-
-  // The song's own name in the tab, over the folder `appMain` named it from (docs/tabs.md).
-  const tabName = project?.name;
-  useEffect(() => {
-    if (tabName) document.title = tabName;
-  }, [tabName]);
+  const {
+    project,
+    ws,
+    askProject,
+    askWs,
+    engineSync,
+    setEngineSync,
+    engineLoad,
+    setEngineLoad,
+    engineScan,
+    setEngineScan,
+  } = useProjectReads();
   // The take this tab has dismissed: the server names the last one for ever, so this is what shows the review ONCE.
   const [reviewedTake, setReviewedTake] = useState<string | null>(null);
   /** Where the take now rolling STARTED, in beats — one source for two surfaces, read at the `rolling` edge rather than subscribed. */
@@ -663,35 +519,24 @@ export default function App({
     automation: {},
   });
 
-  // A take rolling (record enabled AND playing) shows it in the event panel, one-way: it STAYS when the take ends, only the × closes it.
-  const rolling = recordEnabled && playing;
-  // A MIDI take rolling, from either record: the browser captures the armed lane whether or not the engine records.
-  const midiRolling = playing && (midiRecord || recordEnabled) && !!midiArmed;
-  /** A take just stopped and the file service has not said so yet — the poll quickens until it does, or gives up after 15 s. */
-  const [awaitingTake, setAwaitingTake] = useState(false);
-  const wasRolling = useRef(false);
-  useEffect(() => {
-    const ended = wasRolling.current && !rolling;
-    wasRolling.current = rolling;
-    if (!ended) return;
-    setAwaitingTake(true);
-    const id = setTimeout(() => setAwaitingTake(false), 15000);
-    return () => clearTimeout(id);
-  }, [rolling]);
-  /** Record is on and nothing is armed — no audio lane, no MIDI lane, no picture lane — so rolling would capture nothing. */
-  const recordWithoutArm =
-    (recordEnabled || midiRecord) && !armed.length && !midiArmed && !videoArmed;
-  // …read by the command path through a ref, so the transport callbacks are not rebuilt on every arm.
-  const recordWithoutArmRef = useLatest(recordWithoutArm);
-  // A take of the takes view is drawn THERE, so the record panel must not take its slot; set by useTakeRecording below.
-  const takeActiveRef = useRef(false);
-  // An audio take shows its envelope; a take of a MIDI lane alone shows its notes instead.
-  const takeSlot = armed.length || !midiRolling ? "recording" : "midiTake";
-  useEffect(() => {
-    if ((!rolling && !midiRolling) || takeActiveRef.current) return;
-    setGraphSlot((s) => (s?.kind === takeSlot ? s : { kind: takeSlot }));
-    setPanel("event");
-  }, [rolling, midiRolling, takeSlot]);
+  const {
+    rolling,
+    midiRolling,
+    awaitingTake,
+    setAwaitingTake,
+    recordWithoutArm,
+    recordWithoutArmRef,
+    takeActiveRef,
+  } = useRecordingSlot({
+    armed,
+    midiArmed,
+    midiRecord,
+    playing,
+    recordEnabled,
+    setGraphSlot,
+    setPanel,
+    videoArmed,
+  });
   const timelineRef = useRef<TimelineHandle>(null);
   /** The clip pane's caret — the timeline handle's three verbs on whichever grid the pane draws (gridCaret.ts). */
   const clipGridRef = useRef<ClipGridHandle>(null);
@@ -725,8 +570,6 @@ export default function App({
       ),
     [setUndoConfirm],
   );
-  // When a Ctrl+Z last met the end of the text pane's history: the next one, soon after, goes to the journal.
-  const journalArmedAt = useRef(0);
   // What a toast says a step was — `describeStep` below, which needs the catalogue declared further down.
   const stepText = useRef((label: string) => label);
   const historyDeps = useMemo<HistoryDeps>(
@@ -822,102 +665,41 @@ export default function App({
   // The Android app holds its foreground service and the screen while this engine is busy (androidBusy.ts).
   useAndroidBusy(store);
 
-  // The special views this PROJECT declares (`surfaces/`), and the engine as a desk sees it — both cheap and unconditional.
-  const { surfaces } = useSurfaces(surfacesKey);
-  const masteringSurface = useMemo(
-    () =>
-      surfaces.find(
-        (s) => s.surface.type === "mastering" && s.surface.layout === "split",
-      ) ?? null,
-    [surfaces],
-  );
-  /** The project's ARRANGEMENT, if it declares one: a `split` surface of type `timeline`, false for a frame or two on open. */
-  const timelineSurface = useMemo(
-    () =>
-      surfaces.find(
-        (s) => s.surface.type === "timeline" && s.surface.layout === "split",
-      ) ?? null,
-    [surfaces],
-  );
-  const hasTimeline = !!timelineSurface;
-  /** The project's FRAME, if it declares one: the DECLARATION mounts it, not the document. */
-  const viewportSurface = useMemo(
-    () =>
-      surfaces.find(
-        (s) => s.surface.type === "viewport" && s.surface.layout === "floating",
-      ) ?? null,
-    [surfaces],
-  );
-  const hasViewport = !!viewportSurface;
-  // The frame's WINDOW — where it sits and whether it is up, per browser rather than per song (floatingRect.ts).
-  const [viewportFloat, setViewportFloat] = useState(() =>
-    loadFloat(VIEWPORT_FLOAT_KEY),
-  );
-  const viewportOpen = hasViewport && viewportFloat.open;
-  useEffect(
-    () => setPictureShown(viewportOpen),
-    [viewportOpen, setPictureShown],
-  );
-  const setViewportWindow = useCallback(
-    (next: (cur: FloatState) => Partial<FloatState>) =>
-      setViewportFloat((cur) => {
-        const merged = { ...cur, ...next(cur) };
-        saveFloat(VIEWPORT_FLOAT_KEY, merged);
-        return merged;
-      }),
-    [],
-  );
-  // The song's picture — fetched ONCE here, since the timeline draws its lanes and the viewport composites them.
   const {
-    doc: videoDoc,
-    error: videoError,
-    settled: videoSettled,
-    refresh: refreshVideoDoc,
-  } = useVideoDoc(reloadKey);
-  const videoTracks = videoDoc?.videoTracks ?? EMPTY_VIDEO_TRACKS;
-  // When each lane is showing a frame, so a picture cable knows to ripple — memoised, being a subscription's input (videoSpans.ts).
-  const videoLaneSpans = useMemo(() => videoSpans(videoDoc), [videoDoc]);
-  // Each picture clip ref → the media file it names; flattened here because only the COMPILER knows it.
-  const videoSources = useMemo(() => {
-    const out: Record<string, string> = {};
-    for (const t of videoTracks) for (const c of t.clips) out[c.id] = c.src;
-    return out;
-  }, [videoTracks]);
-
-  // Read by `onLaneToggle`, which must not re-bind every time the picture doc is refetched.
-  const videoTracksRef = useLatest(videoTracks);
-
-  // Commit a finished picture drag — hooks/useVideoEdits.ts, shared with the surface a second device draws.
-  const applyVideoEdit = useVideoEdits(
-    ws?.activeProject ?? ".",
+    surfaces,
+    masteringSurface,
+    hasTimeline,
+    hasViewport,
+    viewportFloat,
+    viewportOpen,
+    setViewportWindow,
+    videoDoc,
+    videoError,
+    videoSettled,
+    refreshVideoDoc,
+    videoTracks,
+    videoLaneSpans,
+    videoSources,
+    videoTracksRef,
+    applyVideoEdit,
+    turntablesSurface,
+    hasTurntables,
+    remote,
+    turntableDeck,
+  } = useProjectSurfaces({
     bumpReload,
-    setStatus,
-  );
-  /** The project's DESK, if it declares one: a `split` surface of type `turntables`, a pane in the column. */
-  const turntablesSurface = useMemo(
-    () =>
-      surfaces.find(
-        (s) => s.surface.type === "turntables" && s.surface.layout === "split",
-      ) ?? null,
-    [surfaces],
-  );
-  const hasTurntables = !!turntablesSurface;
-  /** The panes a remote shows of this project, which this device cannot open (docs/external.md, "The exclusion"). */
-  const remote = useRemoteHolds({
-    timeline: timelineSurface?.id ?? null,
-    turntables: turntablesSurface?.id ?? null,
-    viewport: viewportSurface?.id ?? null,
-  });
-
-  const turntableDeck = useTurntableDeck({
-    store,
-    engineRef,
     engineReady,
-    watchPluginParams,
-    pluginParamsStore,
+    engineRef,
     engineUrl,
+    pluginParamsStore,
+    reloadKey,
+    setPictureShown,
+    setStatus,
+    store,
+    surfacesKey,
+    watchPluginParams,
+    ws,
   });
-
   /** What the modules with NO plugin are set to, for the three screens that draw a graph — undefined when no surface realises one (docs/shell.md). */
   const offlineParams = hasTurntables ? turntableDeck.moduleParams : undefined;
 
@@ -970,199 +752,56 @@ export default function App({
     }
   }, [vimMode]);
 
-  // The second pane of the current view and the ring `tab` walks — the layout's own list, the editor excluded (`viewPanes` in routes.ts).
-  const layout = useMemo(
-    () =>
-      viewPanes({
-        timeline: hasTimeline,
-        turntables: hasTurntables,
-      }),
-    [hasTimeline, hasTurntables],
-  );
-  const ringPanes = layout.ring;
-  /** The page a project opens on: its arrangement when it declares one, else the first pane it does (docs/shell.md). */
-  const homePane: Pane = ringPanes.includes("timeline")
-    ? "timeline"
-    : ringPanes[0];
-  /** The ONE page on screen — never null: there is no split, a second view being the bottom panel's job. */
-  const full: Pane =
-    chosen && layout.fullscreen.includes(chosen) ? chosen : homePane;
-
-  // Whether there is an arrangement on screen — the SURFACE's answer, and now the only one.
-  const noArrangement = !hasTimeline;
-
-  // The popin IS the active pane while it is up: the pane underneath must not also answer the keys.
-  const activePane = editorPopin ? "editor" : full;
-  const visible = useCallback((p: Pane) => full === p, [full]);
-
-  /** Is the chains pane off screen? ONE answer, read by the class that hides it and by the `active` it is handed. */
-  const chainsOffScreen = full !== "chains";
-  /** Is ANY view of the graph on screen? Only then does a command bring a graph back (docs/shell.md, "A graph only when one is on screen"). */
-  const graphOnScreen =
-    !chainsOffScreen || (dock.open && dock.occupant !== "events");
-  const graphOnScreenRef = useLatest(graphOnScreen);
-
-  const timelineVisible = visible("timeline");
-  /** The DESK alone on screen: the transport then drives nothing visible — docs/shell.md. */
-  const deskOnly = visible("turntables") && !timelineVisible && !viewportOpen;
-  // The bar's buttons, absent where there is nothing to address; its minimap, only for an ARRANGEMENT (docs/shell.md, "The project bar").
-  const showTransport = (!noArrangement || hasTurntables) && !deskOnly;
-  // The bar itself is always there, its left slot being the way home; over the editor popin it floats above it.
-  const barFloating = editorPopin;
-
-  /** How tall the floating bar is, so the popin can stop ABOVE it — measured, since the bar's row depends on what it holds. */
-  const stripRef = useRef<HTMLDivElement | null>(null);
-  const stripH = useElementSize(stripRef, [barFloating]).h;
-
-  const focusOn = useCallback(
-    (p: Pane) => {
-      if (p === focusPane) return;
-      setFocusPane(p);
-      setEditTarget(null);
-    },
-    [focusPane],
-  );
-
-  /** Give one pane the whole screen — the ONE road there, and the point where a layout without that pane refuses out loud. */
-  const fullscreen = useCallback(
-    (p: Pane) => {
-      const taken = remote.reasonOf(p);
-      if (taken) {
-        setStatus(taken);
-        return;
-      }
-      if (!layout.fullscreen.includes(p)) {
-        setStatus(
-          m["status.noSuchSurface"]({
-            surface: PANE_META[p].label.toLowerCase(),
-          }),
-        );
-        return;
-      }
-      // Another page closes the bottom panel: it was open on what the PAGE showed, and is about something else now.
-      if (p !== full) setPanel(null);
-      setFull(p);
-      focusOn(p);
-    },
-    [focusOn, layout, full, remote.reasonOf],
-  );
-  const switcherOrder = useMemo(
-    () => SWITCHER_ORDER.filter((p) => layout.fullscreen.includes(p)),
-    [layout],
-  );
-  useRemoteTakeover({
-    inUse: remote.inUse,
+  const {
+    ringPanes,
+    homePane,
     full,
-    order: switcherOrder,
-    moveTo: fullscreen,
+    noArrangement,
+    activePane,
+    visible,
+    chainsOffScreen,
+    graphOnScreenRef,
+    showTransport,
+    stripRef,
+    stripH,
+    focusOn,
+    fullscreen,
+    backToArrangement,
+    noteBuilderDirty,
+    openModuleBuilder,
+    closeModuleBuilder,
+    paneProps,
+    togglePanel,
+    openEvent,
+    closeEvent,
+    closeDock,
+    dockSlot,
+    shownSlot,
+  } = useShellPanes({
+    builder,
+    chosen,
+    dock,
+    editorPopin,
+    focusPane,
+    graphSlot,
+    hasTimeline,
+    hasTurntables,
+    locked,
+    lockedSay,
+    remote,
+    setBuilder,
+    setDockOpen,
+    setEditTarget,
+    setFocusPane,
+    setFull,
+    setGraphSlot,
+    setPanel,
+    setSidePanel,
+    setStatus,
+    setViewportWindow,
+    showDock,
     viewportOpen,
-    closeViewport: useCallback(
-      () => setViewportWindow(() => ({ open: false })),
-      [setViewportWindow],
-    ),
   });
-
-  const backToArrangement = useCallback(
-    () => fullscreen("timeline"),
-    [fullscreen],
-  );
-  // The layout before the module builder took the editor fullscreen — put back when it closes; undefined = nothing to restore.
-  const beforeBuilder = useRef<Pane | null | undefined>(undefined);
-  // Whether the open module has unsaved edits: the tree beside the builder can swap it for another.
-  const builderDirty = useRef(false);
-  const noteBuilderDirty = useCallback((d: boolean) => {
-    builderDirty.current = d;
-  }, []);
-  /** Open the module builder BESIDE the file tree: the editor fullscreened, where the tree is drawn (docs/moduleBuilder.md). */
-  const openModuleBuilder = useCallback(
-    async (path: string, pane: BuilderPane) => {
-      // A reader's builder could only fail at Save: it does not open.
-      if (locked) return setStatus(lockedSay());
-      // Another module while this one holds unsaved edits: the same question the builder's own Back asks.
-      if (builder && builder.path !== path && builderDirty.current) {
-        const agreed = await askConfirm({
-          title: m["leave.module.title"](),
-          body: m["leave.module.body"](),
-          confirmLabel: m["common.confirm"](),
-          cancelLabel: m["common.cancel"](),
-          danger: true,
-        });
-        if (!agreed) return;
-      }
-      // A layout with no editor to fullscreen would hide the builder inside a hidden pane: open nothing.
-      if (full !== "editor" && !layout.fullscreen.includes("editor")) {
-        setStatus(m["status.noEditorForBuilder"]());
-        return;
-      }
-      builderDirty.current = false;
-      setBuilder({ path, pane });
-      if (full === "editor") return;
-      if (beforeBuilder.current === undefined) beforeBuilder.current = chosen;
-      fullscreen("editor");
-    },
-    [builder, chosen, full, fullscreen, layout, locked, lockedSay],
-  );
-  const closeModuleBuilder = useCallback(() => {
-    builderDirty.current = false;
-    setBuilder(null);
-    const back = beforeBuilder.current;
-    beforeBuilder.current = undefined;
-    if (back !== undefined) setFull(back);
-  }, []);
-
-  const paneProps = (p: Pane) => ({
-    onPointerDown: () => focusOn(p),
-  });
-
-  // The keys follow the page: one pane on screen is the one that owns them.
-  useEffect(() => {
-    if (focusPane !== full) setFocusPane(full);
-  }, [full, focusPane]);
-
-  // Pressing the occupant on show closes the dock; any other switches it (docs/shell.md).
-  const togglePanel = useCallback(
-    (p: Panel) => {
-      if (p === "logs")
-        return setSidePanel((cur) => (cur === "logs" ? null : "logs"));
-      const want = DOCK_OF_PANEL[p];
-      if (dock.open && dock.occupant === want) setDockOpen(false);
-      else showDock(want);
-    },
-    [dock.open, dock.occupant, setDockOpen, showDock],
-  );
-  /** Put something in the slot and show it: the `event` panel is the one place the slot is drawn. */
-  const openEvent = useCallback(
-    (slot: NonNullable<typeof graphSlot>) => {
-      setGraphSlot(slot);
-      // A lane's signal path is the chain's; every other occupant is the Events'.
-      showDock(slot.kind === "trackModules" ? "chain" : "events");
-    },
-    [showDock],
-  );
-  /** The occupant's ✕ and Escape: the event is let go, and the dock that drew it goes with it. */
-  const closeEvent = useCallback(() => {
-    setGraphSlot(null);
-    setDockOpen(false);
-  }, [setDockOpen]);
-  /** The dock's own Close: the dock goes and so does the slot it drew, but the Mixer drew none. */
-  const closeDock = useCallback(() => {
-    setDockOpen(false);
-    if (dock.occupant !== "mixer") setGraphSlot(null);
-  }, [setDockOpen, dock.occupant]);
-  // The editor survives a lane's chain taking the slot, and comes back when the dock returns to the Events.
-  const dockOccupant = useRef<GraphSlot | null>(null);
-  if (graphSlot?.kind !== "trackModules") dockOccupant.current = graphSlot;
-  const dockSlot =
-    graphSlot?.kind === "trackModules" ? dockOccupant.current : graphSlot;
-  /** The slot as it is on SCREEN — what the keys and the footer's badges may act on, a hidden occupant's clip being nobody's target. */
-  const shownSlot = !dock.open
-    ? null
-    : dock.occupant === "events"
-      ? dockSlot
-      : dock.occupant === "chain" && graphSlot?.kind === "trackModules"
-        ? graphSlot
-        : null;
-
   // The initial fetch: the project header and the workspace (opening its active project).
   useEffect(() => {
     void api
@@ -1183,140 +822,41 @@ export default function App({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // The compiled doc's slice of shell state (track order, mixer, the strudel gate), refetched on reloadKey.
   const {
     trackOrder,
     metronomeOn,
     metronomeLevel,
     recInfo,
     docTracks,
-    doc: projectDoc,
+    projectDoc,
     mixerStrips,
     midiSeqRef,
-  } = useProjectDoc(SHELL_SCOPE, reloadKey, {
-    // If the currently-armed track lost its sequence, disarm it.
-    onMidiSeqs: (seqs) =>
-      setMidiArmed((cur) =>
-        cur && !seqs[cur] && !midiLanesRef.current.has(cur) ? null : cur,
-      ),
-  });
-  // A module whose sampled instrument is not on the engine's machine is drawn in error, like one the engine refused.
-  const instrumentWarnings = useInstrumentStatus(
-    engineRef,
+    nodeWarnings,
+    placed,
+    placedSentences,
+    docRef,
+    landedMidiRef,
+    setPendingGroups,
+    pendingSeq,
+    pendingEdits,
+    landedRef,
+    songClock,
+    optMetronome,
+    setOptMetronome,
+    quietCommandFiles,
+    quietCommand,
+  } = useSongDoc({
     connected,
-    projectDoc,
+    engineRef,
+    engineWarnings,
+    inProjectRef,
+    midiLanesRef,
+    openEvent,
     pushLog,
+    reloadKey,
+    setMidiArmed,
     setStatus,
-  );
-  // Every module warning as a sentence: the card's badge reads it, and the ones naming this project's tracks and modules are counted.
-  const nodeWarnings = useMemo(
-    () => ({
-      ...Object.fromEntries(
-        Object.entries(engineWarnings).map(([subject, message]) => [
-          subject,
-          warningSentence({ subject, message }),
-        ]),
-      ),
-      ...instrumentWarnings,
-    }),
-    [engineWarnings, instrumentWarnings],
-  );
-  const placed = useMemo(
-    () => placeWarnings(nodeWarnings, projectDoc),
-    [nodeWarnings, projectDoc],
-  );
-  // The in-place warnings as sentences — what the Logs panel lists under Problems, and the header counts with `placed.count`.
-  const placedSentences = useMemo(
-    () =>
-      Object.entries(nodeWarnings)
-        .filter(([subject]) => placeSubject(subject, projectDoc) !== null)
-        .map(([, sentence]) => sentence),
-    [nodeWarnings, projectDoc],
-  );
-  // What one-shot commands are doing to the lanes, shown at once until the document agrees (pendingEdits.ts).
-  const docRef = useLatest(projectDoc);
-  inProjectRef.current = (subject) =>
-    placeSubject(subject, docRef.current) !== null;
-  // A MIDI take that made a new clip, and the lane's clips before it: the one not among them opens once the document shows it.
-  const landedMidiRef = useRef<{ track: string; before: Set<string> } | null>(
-    null,
-  );
-  useEffect(() => {
-    const landed = landedMidiRef.current;
-    if (!landed || !projectDoc) return;
-    const clip = projectDoc.tracks
-      .find((t) => t.id === landed.track)
-      ?.clips.find((c) => c.type === "midi" && !landed.before.has(c.id));
-    if (!clip) return;
-    landedMidiRef.current = null;
-    openEvent({
-      kind: "clip",
-      target: { kind: "clip", project: projectDoc, clip, track: landed.track },
-    });
-  }, [projectDoc, openEvent]);
-  const [pendingGroups, setPendingGroups] = useState<
-    { id: number; edits: PendingEdit[] }[]
-  >([]);
-  const pendingSeq = useRef(0);
-  const pendingEdits = useMemo(
-    () => pendingGroups.flatMap((g) => g.edits),
-    [pendingGroups],
-  );
-  // …the groups whose command LANDED: the next document has them done, so it is what lets them go.
-  const landedRef = useRef(new Set<number>());
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the document's IDENTITY is the signal — a fresh one is the truth.
-  useEffect(() => {
-    if (!landedRef.current.size) return;
-    const landed = landedRef.current;
-    landedRef.current = new Set();
-    setPendingGroups((g) => g.filter((x) => !landed.has(x.id)));
-  }, [projectDoc]);
-  // Its tempo and time signature as one stable value: every curve card below reads it through context.
-  const songClock = useMemo(
-    () => ({
-      tempo: recInfo.tempo,
-      num: recInfo.beatsPerBar,
-      den: recInfo.beatUnit,
-    }),
-    [recInfo.tempo, recInfo.beatsPerBar, recInfo.beatUnit],
-  );
-  /** The metronome, optimistically: the click flips the icon, the command follows, and the DOC decides — the mute/solo rule (hooks/useTrackControls.ts). */
-  const [optMetronome, setOptMetronome] = useState<boolean | null>(null);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the doc's IDENTITY is the signal — a fresh one takes the override back, whatever it says.
-  useEffect(() => setOptMetronome(null), [projectDoc]);
-
-  // Mixer / graph edits run the same backend commands but must NOT bump reloadKey, and ask for no graph (`want: []`) — docs/shell.md.
-  const quietCommandFiles = useCallback(
-    async (line: string, journal?: CommandJournal) => {
-      pushLog("cmd", `› ${line}`);
-      try {
-        const { output, changed, rev, revBefore } = await api.command(line, {
-          want: [],
-          journal,
-        });
-        // Adopted quietly when nothing else moved since — then the tick does not turn a knob into a wave of re-reads.
-        if (rev) noteQuietRevision(rev, revBefore);
-        if (output.length) setStatus(output.join("  ·  "));
-        for (const o of output) pushLog("info", o);
-        // What it wrote, for a caller that reloads after it; a quiet command itself reloads nothing.
-        return changed;
-      } catch (e) {
-        setStatus(
-          m["status.commandFailed"]({ message: (e as Error).message }),
-          "error",
-        );
-        return undefined;
-      }
-    },
-    [pushLog],
-  );
-  // The same, for the many callers that only fire it.
-  const quietCommand = useCallback(
-    async (line: string, journal?: CommandJournal) =>
-      void (await quietCommandFiles(line, journal)),
-    [quietCommandFiles],
-  );
-
+  });
   /** The header fader: the song's OUTPUT level, which is the OUT node's `Volume`, written quietly (docs/masterMeter.md). */
   const setMaster = useCallback(
     (db: number) =>
@@ -1384,187 +924,57 @@ export default function App({
       local: locked,
     });
 
-  // The shell's own read of the graph moves only when a reload could have moved the CHAINS: the key in force when one last did.
-  const chainsAt = useRef({ chains: chainsKey, key: reloadKey });
-  if (chainsAt.current.chains !== chainsKey)
-    chainsAt.current = { chains: chainsKey, key: reloadKey };
-  const { graph: shellGraph } = useGraph(SHELL_SCOPE, chainsAt.current.key);
-  // The lanes a midi-in node feeds, off that graph: they arm even while they hold no sequence.
-  const midiLanes = useMemo(
-    () => (shellGraph ? midiInLanes(shellGraph) : midiLanesRef.current),
-    [shellGraph],
-  );
-  midiLanesRef.current = midiLanes;
-  // The armed lane's MIDI device: the midi-in node wired to it, read off the graph — apps/k7-daw-wasm/song/docs/midiIn.md.
-  const midiInAny = useMemo(
-    () =>
-      !!shellGraph &&
-      Object.values(shellGraph.chains)
-        .flatMap((c) => c.use)
-        .some((st) => st.device !== undefined),
-    [shellGraph],
-  );
-  // The instruments a keyboard is wired straight into, played live with no lane armed (apps/k7-daw-wasm/song/docs/midiIn.md).
-  const midiPlayed = useMemo(
-    () => (shellGraph ? midiInPlayed(shellGraph) : []),
-    [shellGraph],
-  );
-  const midiIn = useMemo(
-    () => ({
-      any: midiInAny,
-      device:
-        shellGraph && midiArmed ? midiInDeviceFor(shellGraph, midiArmed) : null,
-    }),
-    [midiInAny, shellGraph, midiArmed],
-  );
-  // `runCommand` is defined below and calls THIS, so a local command reaches it through a ref rather than a closure.
-  const runCommandRef = useRef<
-    (
-      line: string,
-      outcome?: { ok: boolean },
-      journal?: CommandJournal,
-    ) => Promise<void>
-  >(async () => {});
-  // The takes view's record button: a take INTO the open event rather than onto its lane (song docs/takes.md).
-  const takes = useTakeRecording({
-    store,
-    engine: () => engineRef.current ?? null,
-    runCommand: (line) => runCommandRef.current(line),
-    playing: recPlaying,
-    transport,
-    seek,
+  const {
+    shellGraph,
+    runCommandRef,
+    takes,
+    projectTasks,
+    openMidiInputs,
+    liveTake,
+    midiDevices,
+  } = useMidiAndTakes({
+    bumpReload,
+    chainsKey,
+    docRef,
+    engineRef,
+    landedMidiRef,
     midiArmed,
+    midiLanesRef,
     midiRecord,
-    setMidiRecord,
-    num: projectDoc?.timeSigNumerator ?? 4,
-    den: projectDoc?.timeSigDenominator ?? 4,
-    tempo: recInfo.tempo,
-    projectPath: ws?.activeProject ?? ".",
-    onLanded: () => bumpReload(),
-  });
-  takeActiveRef.current = takes.active;
-  // The open project's tasks — the timeline flags those with a timecode in its ruler.
-  const projectTasks = useProjectTasks(ws?.activeProject ?? null);
-  // Web MIDI capture, driven by the MIDI record + play + a MIDI-armed track, and the device picker's data.
-  const { midiInputs, openMidiInputs, liveTake } = useMidiRecording({
-    store,
-    tempo: recInfo.tempo,
-    // Either record captures the MIDI-armed lane: the main one is what a take is, the MIDI one a browser-only take.
-    midiRecordEnabled: midiRecord || recRecordEnabled,
-    playing: recPlaying,
-    midiArmed,
+    projectDoc,
     quietCommand,
-    midiDevice: midiIn.device,
-    onNoMidiIn: (track) =>
-      showToast({ message: m["midi.noMidiIn"]({ track }), variant: "error" }),
-    takeTarget: takes.midiTarget,
-    onTakePass: (t, pass) =>
-      void runCommandRef.current(
-        `event take midi ${t.track} ${t.at} ${JSON.stringify(pass)}`,
-      ),
-    onLiveMidi: (track, data) => {
-      engineRef.current?.liveMidi(track, data);
-    },
-    played: midiPlayed,
-    // A take of no notes lands nothing: the live roll it was drawn on goes with it.
-    onEmptyTake: () => setGraphSlot((s) => (s?.kind === "midiTake" ? null : s)),
-    onLanded: (lane) => {
-      // The take's clip opens in the event panel, as an audio take opens its review.
-      landedMidiRef.current = {
-        track: lane,
-        before: new Set(
-          docRef.current?.tracks
-            .find((t) => t.id === lane)
-            ?.clips.map((c) => c.id) ?? [],
-        ),
-      };
-      bumpReload();
-    },
+    recInfo,
+    recPlaying,
+    recRecordEnabled,
+    reloadKey,
+    seek,
+    setGraphSlot,
+    setMidiRecord,
+    store,
+    takeActiveRef,
+    transport,
+    ws,
   });
-  // A project with a midi-in node asks for MIDI access at once, and again on each press of a dropdown — apps/k7-daw-wasm/song/docs/midiIn.md.
-  useEffect(() => {
-    if (!midiIn.any) return;
-    void openMidiInputs();
-    const onDown = (e: PointerEvent) => {
-      if (e.target instanceof Element && e.target.closest("select"))
-        void openMidiInputs();
-    };
-    document.addEventListener("pointerdown", onDown, true);
-    return () => document.removeEventListener("pointerdown", onDown, true);
-  }, [midiIn.any, openMidiInputs]);
-  const midiDevices = useMemo(
-    () => midiInputs.map((d) => d.name),
-    [midiInputs],
-  );
-
-  // Background polls: the project errors, the waveform prewarm.
-  const { projectErrors, diagnostics, formatTooNew } =
-    useProjectErrors(reloadKey);
-  const warm = useWarmWaveforms(audioKey, playing);
-
-  const openProject = useCallback(
-    async (path: string) => {
-      try {
-        const showWs = askWs();
-        const w = await api.open(path);
-        showWs(w);
-        setEngineLoad(w.engineLoad ?? null);
-        lastActive.current = w.activeProject;
-        pluginParamsStore.clear();
-        void api
-          .project()
-          .then(askProject())
-          .catch(() => {});
-        bumpReload();
-        setStatus(m["status.opened"]({ path: path === "." ? w.root : path }));
-        setFull(null);
-        // The layout the project that was open had — the doc effect above corrects it a moment later.
-      } catch (e) {
-        setStatus(
-          m["status.openFailed"]({ message: (e as Error).message }),
-          "error",
-        );
-      }
-    },
-    [bumpReload, pluginParamsStore, askWs, askProject],
-  );
-
-  // The import and delete dialogs register Escape here too, or the key that dismissed one would also close the graph slot behind it.
-  const imp = useProjectImport({ openProject, onStatus: setStatus });
-  usePopin(!!imp.importPath && !imp.importing, imp.cancelImport);
-
-  // Follow what happened under us: a project switch (another tab, the CLI), and a TAKE.
-  useActiveProjectFollow({
-    lastActiveRef: lastActive,
-    awaitingTake,
-    // Fast only with an engine up: with none the file service reports a wait that only a binding ends.
-    loading: engineReady && engineLoad !== null,
-    /** A recording landed: `setWs` carries the clip's name and the reload puts it on its lane — neither happened on its own. */
-    onTake: (w) => {
-      setAwaitingTake(false);
-      askWs()(w);
-      bumpReload();
-    },
-    onSync: setEngineSync,
-    onLoad: setEngineLoad,
-    onProcesses: setServiceProcesses,
-    onScan: (s) => {
-      // Said once, where errors are: a scan given up on leaves its unscanned plugins drawn missing.
-      if (s?.stalled) setStatus(m["pluginScan.stalled"](), "error");
-      setEngineScan(s);
-    },
-    onSwitch: (w) => {
-      askWs()(w);
-      // Another project's plugin values would show under a same-named module until a watch frame lands.
-      pluginParamsStore.clear();
-      void api
-        .project()
-        .then(askProject())
-        .catch(() => {});
-      bumpReload();
-    },
-  });
-
+  const { projectErrors, diagnostics, formatTooNew, warm, openProject, imp } =
+    useProjectSession({
+      askProject,
+      askWs,
+      audioKey,
+      awaitingTake,
+      bumpReload,
+      engineLoad,
+      engineReady,
+      lastActive,
+      playing,
+      pluginParamsStore,
+      reloadKey,
+      setAwaitingTake,
+      setEngineLoad,
+      setEngineScan,
+      setEngineSync,
+      setFull,
+      setStatus,
+    });
   /** Open a file in the editor pane, by path or by fuzzy name — returns what it settled on, and the reveal FOLLOWS the read (docs/shell.md). */
   const openInEditor = useCallback(
     (arg: string, reveal = true): string | null => {
@@ -1763,118 +1173,30 @@ export default function App({
     [],
   );
 
-  // The arrow a module is being created on while the command RUNS — the narrower window the canvas draws a placeholder for.
-  const [insertingAt, setInsertingAt] = useState<PendingNode | null>(null);
-  // The graph a writing command handed back goes into the cache, drawn instead of fetched (queries/graph.ts).
-  const queryClient = useQueryClient();
-  // The open project, for the headphones hint, which says itself once per project (headphonesHint.ts).
-  const activeProjectRef = useRef<string | null>(null);
-  activeProjectRef.current = ws?.activeProject ?? null;
-  const warnHeadphones = useCallback(() => {
-    const p = activeProjectRef.current;
-    if (!p || !firstTimeFor(p)) return;
-    showToast({ message: m["live.headphones"](), duration: 0 });
-  }, []);
-  // …and on opening a project whose input is ALREADY audible: one graph read per project, not per poll.
-  useEffect(() => {
-    const p = ws?.activeProject;
-    if (!p) return;
-    let live = true;
-    void queryClient
-      .fetchQuery(graphQuery(SHELL_SCOPE, reloadKeyRef.current))
-      .then((g) => live && hasAudibleInput(g) && warnHeadphones())
-      .catch(() => {});
-    return () => {
-      live = false;
-    };
-  }, [ws?.activeProject, warnHeadphones, queryClient]);
-  // Every command comes through here; `outcome`, when given, is told whether the line WENT THROUGH, and `journal` how it is undone.
-  const runCommand = useCallback(
-    async (
-      line: string,
-      outcome?: { ok: boolean },
-      journal?: CommandJournal,
-    ): Promise<void> => {
-      if (!line.trim()) return;
-      // A pending MIDI learn waits for a control OR the next command, whichever comes first — see docs/midi.md.
-      if (chainsMidiRef.current?.learning) chainsMidiRef.current.cancelLearn();
-      const s = line.trim();
-      pushLog("cmd", `› ${s}`);
-      // A live input given a channel is heard at once: say headphones before the speakers find the mic (headphonesHint.ts).
-      if (givesChannel(s)) warnHeadphones();
-      // Here rather than in the bar, because EVERY command passes here; through a ref, so a rebuilt catalogue does not rebuild this.
-      rememberCommand(commandNameOf(s, paletteRef.current));
-      if (runLocalCommand(s)) return;
-      // CONSUMED, not just read: only the command that follows the pick is an insert, or a later one draws on that stale arrow.
-      const willInsert = pendingInsert.current;
-      pendingInsert.current = null;
-      if (willInsert) setInsertingAt(willInsert);
-      // …and where the node that line creates should GO, consumed the same way: it belongs to THIS line and no later one.
-      const wire = pendingWire.current;
-      pendingWire.current = null;
-      const madeRef = wire ? chainRefFromCreate(s) : null;
-      // A one-shot line shows what it does NOW; a refusal takes it back, the next document makes it true.
-      const doc = docRef.current;
-      const edits = doc
-        ? pendingOf(s, doc.timeSigNumerator, doc.timeSigDenominator)
-        : [];
-      const groupId = ++pendingSeq.current;
-      if (edits.length) setPendingGroups((g) => [...g, { id: groupId, edits }]);
-      const settle = (ok: boolean) => {
-        if (!edits.length) return;
-        if (ok) landedRef.current.add(groupId);
-        else setPendingGroups((g) => g.filter((x) => x.id !== groupId));
-      };
-      try {
-        // The graph only when a view of it is on screen: a hidden ChainsTab asks for it when it is shown again.
-        const send = () =>
-          api.command(s, {
-            want: graphOnScreenRef.current ? ["graph"] : [],
-            journal,
-          });
-        const { output, refused, graph, rev, changed } = await send();
-        // A refusal is neither a success nor a failure, so it gets its own channel rather than being recorded as the first.
-        const said = output.length
-          ? output.join("  ·  ")
-          : m["status.ran"]({ line: s });
-        if (refused) setRefusal(said);
-        else setStatus(said);
-        // What a command said ("copied 1 event(s)") is a toast; the bare "Ran: …" echo is not worth one, nor a `quiet:` command's success.
-        // A command that went through is seen in what changed; only a refusal is a toast (docs/toast.md).
-        if (output.length && refused)
-          showToast({ message: said, variant: "warning" });
-        settle(!refused);
-        for (const o of output) pushLog(refused ? "refused" : "info", o);
-        // The graph the service built while we waited — the answer for the reload below, so for the NEXT key.
-        if (graph)
-          seedGraph(queryClient, SHELL_SCOPE, reloadKeyRef.current + 1, graph);
-        // The token this command produced, adopted BEFORE the reload it pairs with, so the `/revision` tick does not redo it — see `RevisionPoller.note`.
-        if (rev) noteRevision(rev);
-        /** …and the reload, carrying the files this command wrote — `undefined`, from a service that could not diff, still means everything. */
-        reloadWith(changed);
-        // The picker's second half, folded into the first's undo step (docs/chainsGraph.md) — never after a refusal, which it would bury.
-        const after =
-          !refused && madeRef && wire
-            ? wireCommand(madeRef, wire.at, wire.spawn)
-            : null;
-        if (after) await runCommandRef.current(after, undefined, "join");
-        // The one reorganizing verb: the graph hosts drop their held positions with the same reload that drops the pins.
-        if (s === "graph organize") setOrganizeKey((k) => k + 1);
-        if (outcome) outcome.ok = !refused;
-      } catch (e) {
-        settle(false);
-        setStatus(
-          m["status.commandFailed"]({ message: (e as Error).message }),
-          "error",
-        );
-      } finally {
-        // The placeholder comes down in the same update that carries the new graph, so the two swap in one frame.
-        if (willInsert) setInsertingAt(null);
-      }
-    },
-    [pushLog, runLocalCommand, warnHeadphones, queryClient],
-  );
-  runCommandRef.current = runCommand;
+  // A `+` click asks WHICH module before writing anything; picking pre-writes a command. See docs/shell.md.
+  const pendingInsert = useRef<PendingNode | null>(null);
+  // Where the node a CREATING line is about to make should be wired: an arrow or nowhere, plus the world point clicked (see onModulePick).
+  const pendingWire = useRef<PendingWire | null>(null);
+  const { insertingAt, queryClient, runCommand } = useCommandRunner({
+    chainsMidiRef,
+    docRef,
+    graphOnScreenRef,
+    landedRef,
+    paletteRef,
+    pendingInsert,
+    pendingSeq,
+    pendingWire,
+    pushLog,
+    reloadKeyRef,
+    reloadWith,
+    runCommandRef,
+    runLocalCommand,
+    setOrganizeKey,
+    setPendingGroups,
+    setRefusal,
+    setStatus,
+    ws,
+  });
   // A node's preset dropdown: the list, the save and the update, each a `node preset` verb — apps/k7-daw-wasm/song/docs/userPresets.md.
   const {
     presetNames,
@@ -1988,146 +1310,42 @@ export default function App({
     if (recordsPicture) preloadOutputPicture();
   }, [recordsPicture]);
 
-  // --- following a track across the panes ------------------------------------------
-
-  // A double-click on a timeline header says 'this one' to the whole shell; the nonce is what makes the SAME track re-frame.
-  const [graphFocus, setGraphFocus] = useState<{
-    id: string;
-    nonce: number;
-  } | null>(null);
-  const focusNonce = useRef(0);
-  // What the status line said about the file, so the canvas's answer is added to it rather than replacing it.
-  const focusLine = useRef("");
-  // Read through a ref: `openInEditor` follows fullscreen and focus, and the panels this is handed to are memoised.
-  const openInEditorRef = useLatest(openInEditor);
-  const focusRowInPanes = useCallback(
-    (target: RowTarget) => {
-      // Named, not fuzzy-matched: a lane lives in `nodes/`, or in a chain project's `tracks/` (apps/k7-daw-wasm/song/docs/chainFiles.md).
-      const files = editorRef.current?.files() ?? [];
-      const file =
-        entityFile(files, "nodes", target.id) ??
-        entityFile(files, "tracks", target.id);
-      const path = file && openInEditorRef.current(file, false);
-      focusLine.current = `${target.id} — ${path ?? m["status.noNodesFile"]()}`;
-      setStatus(focusLine.current);
-      focusNonce.current += 1;
-      setGraphFocus({ id: target.id, nonce: focusNonce.current });
-      // …and the lane's modules, side by side, in the event panel; the framing above still happens — a picture lane's too.
-      if (target.kind === "track" || target.kind === "video")
-        openEvent({ kind: "trackModules", trackId: target.id });
-    },
-    [openEvent],
-  );
-  // The canvas reports what the framing found: a track wired to nothing has to say so, or the double-click reads as a miss.
-  const reportFramed = useCallback((chains: number) => {
-    setStatus(
-      chains
-        ? chains > 1
-          ? m["status.framedMany"]({ line: focusLine.current, count: chains })
-          : m["status.framedOne"]({ line: focusLine.current })
-        : m["status.framedNone"]({ line: focusLine.current }),
-    );
-  }, []);
-
-  // What the entry under the pointer DOES, borrowing the status line while the menu is open — see ContextMenu.tsx's `onHint`.
-  const setMenuHint = statusStore.hint;
-  // Read through a ref: the graph's insert callbacks are built on this one, and the chains pane is memoised.
-  const paletteOpenRef = useLatest(paletteOpen);
-  const prewriteCommand = useCallback(
-    (text: string) => {
-      // An open bar is written into; a hidden one is opened, and the effect below writes once it is mounted.
-      if (paletteOpenRef.current) cmdRef.current?.prewrite(text);
-      else {
-        pendingPrewrite.current = text;
-        setPaletteOpen(true);
-      }
-    },
-    [paletteOpenRef],
-  );
-  useEffect(() => {
-    if (paletteOpen && pendingPrewrite.current != null) {
-      cmdRef.current?.prewrite(pendingPrewrite.current);
-      pendingPrewrite.current = null;
-    }
-  }, [paletteOpen]);
-  /** A pick from the right-click menu: the bar is a form for COLLECTING arguments, so an entry with nothing left to collect just runs. */
-  const pickMenuItem = useCallback(
-    async (item: MenuItem) => {
-      if (item.place) return void onDropResource(item.place);
-      if (!item.complete) return prewriteCommand(item.command);
-      // The catalogue's few `confirm:` entries ask first (menuConfirm.ts).
-      if (await confirmMenuItem(item)) void runCommandRef.current(item.command);
-    },
-    [prewriteCommand, onDropResource],
-  );
-  // The catalogue in a ref: the menu reads it at open time, and a dependency would rebuild every pane's onContextMenu.
-  const cmdCatalogue = useRef<CommandInfo[]>([]);
-  cmdCatalogue.current = backendCmds;
-  // …and the prefs beside it: the handler below has empty deps, so reading the state directly would pin the first render's.
-  const cmdPrefs = useRef<CommandPrefs>({});
-  cmdPrefs.current = commandPrefs;
-  // …and the language, for the third time: the entries' descriptions are resolved when the menu opens.
-  const cmdLocale = useRef(locale);
-  cmdLocale.current = locale;
-  const caretTcRef = useLatest(caret?.tc ?? null);
-  const openContextMenu = useCallback(
-    (ctx: MenuCtx, x: number, y: number) => {
-      const items = contextMenu(
-        withAmbient(ctx),
-        cmdCatalogue.current,
-        cmdPrefs.current,
-        cmdLocale.current,
-      );
-      const names = shownNamers(docRef.current?.tracks ?? []);
-      if (items.length)
-        setMenu({ items, target: menuTarget(ctx, names), x, y });
-      // The lane's resources join the menu when they arrive, if it is still that menu (placeResource.ts).
-      if (ctx.kind === "track" || ctx.kind === "picture-lane")
-        void resourceRows(ctx, caretTcRef.current).then((rows) => {
-          const open = shell.getState().menu;
-          if (rows.length && open && open.items === items)
-            setMenu({ ...open, items: [...items, ...rows] });
-        });
-    },
-    [setMenu, docRef, shell],
-  );
-  // A journal step as a sentence and its subject, for the undo toast and the history panel (`stepSentence` in `@studio/k7-wasm/ui`).
-  const describeStep = useCallback(
-    (label: string) =>
-      stepSentence(
-        label,
-        cmdCatalogue.current,
-        cmdLocale.current,
-        shownNamers(docRef.current?.tracks ?? []),
-      ),
-    [docRef],
-  );
-  stepText.current = describeStep;
-  // What the store's verbs call, read at call time so a pane's first effect already reaches these.
-  shellVerbs.current = {
+  const { graphFocus, focusRowInPanes, reportFramed } = useRowFocus({
+    editorRef,
+    openEvent,
+    openInEditor,
     setStatus,
-    runCommand,
+  });
+  const {
+    setMenuHint,
+    paletteOpenRef,
+    prewriteCommand,
+    pickMenuItem,
+    describeStep,
+    openNodeMenu,
+  } = useShellMenus({
+    backendCmds,
+    caret,
+    cmdRef,
+    commandPrefs,
+    docRef,
+    engineRef,
+    locale,
+    onDropResource,
+    paletteOpen,
+    pendingPrewrite,
     quietCommand,
-    openContextMenu,
+    runCommand,
+    runCommandRef,
     seek,
-    setLoop: (start, end, enabled) =>
-      engineRef.current?.loop(start, end, enabled),
-  };
-  /** A lane's gutter badge on the timeline — the same ContextMenu the right-click uses, over `nodeMenu`'s rows (contextMenu.ts). */
-  const openNodeMenu = useCallback(
-    (n: NodeMenuTarget, at: { x: number; y: number }) => {
-      const items = nodeMenu(n);
-      const target = n.module
-        ? { entity: "node" as const, name: n.module }
-        : null;
-      if (items.length) setMenu({ items, target, x: at.x, y: at.y });
-    },
-    [setMenu],
-  );
-  // A `+` click asks WHICH module before writing anything; picking pre-writes a command. See docs/shell.md.
-  const pendingInsert = useRef<PendingNode | null>(null);
-  // Where the node a CREATING line is about to make should be wired: an arrow or nowhere, plus the world point clicked (see onModulePick).
-  const pendingWire = useRef<PendingWire | null>(null);
+    setMenu,
+    setPaletteOpen,
+    setStatus,
+    shell,
+    shellVerbs,
+    statusStore,
+    stepText,
+  });
   // The graph's insert, asset and tap callbacks, and the two pickers they open (shell/useGraphActions.ts).
   const {
     baseModules,
@@ -2148,45 +1366,16 @@ export default function App({
     pendingWire,
     shell,
   });
-  /** Find the open project's node of the builder's module and watch its plugin — `watchPluginParams` is what makes the values LIVE. */
-  useEffect(() => {
-    if (!builder) return void setBuilderPlugin(null);
-    // The key a chain would write — `amps/neural-amp-modeler`, or `@k7-core/audio/amps/nam` for a library module (`@studio/k7-wasm/consts`).
-    const module =
-      libraryModuleRef(builder.path) ?? moduleKeyFromPath(builder.path);
-    if (!module) return void setBuilderPlugin(null);
-    // Another module's plugin is let go at once: a graph that keeps failing would otherwise leave it watched.
-    setBuilderPlugin((cur) => (cur?.module === module ? cur : null));
-    let cancelled = false;
-    void queryClient
-      .fetchQuery(graphQuery(SHELL_SCOPE, reloadKeyRef.current))
-      .then((g) => {
-        if (cancelled) return;
-        const step = Object.values(g.chains ?? {})
-          .flatMap((c) => c.use ?? [])
-          .find((s) => s.module === module && s.pluginId);
-        setBuilderPlugin(
-          step?.pluginId ? { module, pluginId: step.pluginId } : null,
-        );
-      })
-      .catch(() => {
-        if (!cancelled) setBuilderPlugin(null);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [builder, queryClient]);
+  const { builderPlugin } = useBuilderPlugin({
+    builder,
 
-  // …and once one is found, ask for it and keep it coming — its own effect, so the unwatch is paired with the watch.
-  useEffect(() => {
-    if (!builderPlugin) return;
-    const { module, pluginId } = builderPlugin;
-    requestPluginParams(pluginId);
-    watchPluginParams(pluginId, true);
-    listPresets(module);
-    return () => watchPluginParams(pluginId, false);
-  }, [builderPlugin, requestPluginParams, watchPluginParams, listPresets]);
+    listPresets,
+    queryClient,
+    reloadKeyRef,
+    requestPluginParams,
 
+    watchPluginParams,
+  });
   // A shader's knob, written to its node a few times a drag (hooks/useShaderParam.ts).
   const onShaderParam = useShaderParam(quietCommand, refreshVideoDoc);
   // The Logs panel on its problems: the header chip, a track's warning icon and a module's badge all open it.
@@ -2194,165 +1383,55 @@ export default function App({
     setLogsFilter("problems");
     setPanel("logs");
   }, [setLogsFilter, setPanel]);
-  // What every module card is drawn with, whichever host holds it — the chains page, the bottom panel, a lane's or a tap's cards.
-  const cardProps = useMemo(
-    () => ({
-      onPreviewNote: previewNote,
-      cameras,
-      inputDevices,
-      midiDevices,
-      trackOrder,
-      project: projectDoc,
-      onBypassModule: (mod: string) => void bypassModule(mod),
-      onProjectField,
-      onAlternative: runAlternative,
-      onAssetBrowse: browseAssets,
-      onTapEdit: editTap,
-      onWatchWaveform: watchWaveform,
-      engineWarnings: nodeWarnings,
-      onProblems: openProblems,
-      pluginParamsStore,
-      setPluginParam,
-      moduleParams: offlineParams,
-      // A locked shell writes nothing, so its shader knobs draw read-only.
-      onShaderParam: locked ? undefined : onShaderParam,
-      trackControls,
-    }),
-    [
-      previewNote,
-      cameras,
-      inputDevices,
-      midiDevices,
-      trackOrder,
-      projectDoc,
-      bypassModule,
-      onProjectField,
-      runAlternative,
-      browseAssets,
-      editTap,
-      watchWaveform,
-      nodeWarnings,
-      openProblems,
-      pluginParamsStore,
-      setPluginParam,
-      offlineParams,
-      locked,
-      onShaderParam,
-      trackControls,
-    ],
-  );
-  // …plus what a WHOLE graph draws: its lanes' spans and notes, the picture's viewport, the lane buttons.
-  const graphHostProps = useMemo(
-    () => ({
-      ...cardProps,
-      organizeKey,
-      videoSpans: videoLaneSpans,
-      noteLanes,
-      viewport: videoDoc?.viewport,
-      onTrackToggle: onLaneToggle,
-      onTrackSet,
-    }),
-    [
-      cardProps,
-      organizeKey,
-      videoLaneSpans,
-      noteLanes,
-      videoDoc?.viewport,
-      onLaneToggle,
-      onTrackSet,
-    ],
-  );
-  // …or what a card needs of the LIVE engine: its plugin's params, its engine and its presets.
-  const liveCardProps = useMemo(
-    () => ({
-      ...cardProps,
-      requestPluginParams,
-      watchPluginParams,
-      onEngine: runEngine,
-      onPresets: openPresets,
-      onPresetStep: stepPreset,
-      presetNames,
-    }),
-    [
-      cardProps,
-      requestPluginParams,
-      watchPluginParams,
-      runEngine,
-      openPresets,
-      stepPreset,
-      presetNames,
-    ],
-  );
-  // What the caret is currently over, for the conditional bindings (keys.ts).
-  const conditions = useMemo<ConditionCtx>(() => {
-    const cond: ConditionCtx = {};
-    cond.focus_pane = focusPane;
-    // The two layers Esc backs out of before it touches the layout; `popin` counts every registered overlay — see popins.ts.
-    if (anyPopin) cond.popin = "1";
-    if (midiLearning) cond.midi_learning = "1";
-    if (shownSlot) cond.graph_slot = "1";
-    // Away from the home page, Escape goes back to it; on it, the key falls through to the bottom panel.
-    if (full !== homePane) cond.fullscreen = "1";
-    if (caret?.trackId) cond.caret_track = caret.trackId;
-    // …and the PICTURE lane under it, which reports no track id and arms through its own verb.
-    const pic = pictureRowId(caret?.row);
-    if (pic) cond.caret_picture = pic;
-    // A rectangle, on whichever grid drew it: `z` stays the timeline's, but ⇧L means 'loop what is selected' anywhere (keys.ts).
-    if (tlView.selecting) cond.timeline_selection = "1";
-    if (tlView.zoomed) cond.timeline_zoomed = "1";
-    if (tlView.loop) cond.timeline_loop = "1";
-    // The timeline's MODE and TOOL, one condition per name — `{ if: "tl_select" }` is the truthiness test keys.ts does (docs/timeline.md).
-    cond[modeCondition(tlView.mode)] = "1";
-    cond.timeline_mode = tlView.mode;
-    cond.timeline_tool = tlView.tool;
-    // Both gated on the timeline OWNING the keys: a tool belongs to a surface, and one you are not looking at is one you cannot see.
-    if (activePane === "timeline") cond.timeline_active = "1";
-    if (activePane === "timeline" && tlView.tool !== "pointer")
-      cond.tool_held = "1";
-    // The WAVEFORM's mode, when an audio clip is the one open — its picture and its gestures are one thing (waveMode.ts).
-    if (waveView && shownSlot?.kind === "clip") {
-      cond.wave_open = "1";
-      cond[waveCondition(waveView)] = "1";
-      cond.wave_mode = waveView;
-      // `wave_marks` is Esc's rung: standard touches no mark, so there is nothing to back out OF there.
-      if (waveView !== "standard") cond.wave_marks = "1";
-    }
-    // …and the ROLL's, on the same terms — one clip pane draws one leaf or the other, never both.
-    if (rollMode && shownSlot?.kind === "clip") {
-      cond.roll_open = "1";
-      cond[rollCondition(rollMode)] = "1";
-      cond.roll_mode = rollMode;
-      // Esc's rung, for the same reason as the wave's: `select` writes nothing, so there is nothing to back out of.
-      if (rollMode !== "select") cond.roll_armed = "1";
-    }
-    if (clipSel && shownSlot?.kind === "clip") cond.clip_selection = "1";
-    // …and the grid itself, whether or not it holds a rectangle: `x` acts on the caret's own cell when there is none.
-    if (shownSlot?.kind === "clip") cond.clip_grid = "1";
-    // No `clipboard_events` / `clipboard_notes` condition: there is one paste verb and its binding is unconditional (keys.ts).
-    if (editTarget?.kind === "seq")
-      cond.hover_midi_sequence = fileStem(editTarget.path);
-    else if (editTarget?.kind === "clip") {
-      if (editTarget.clip.type === "midi")
-        cond.hover_midi_sequence = editTarget.clip.name;
-      else cond.hover_audio_clip = editTarget.clip.name;
-    }
-    return cond;
-  }, [
+  const { graphHostProps, liveCardProps } = useCardProps({
+    browseAssets,
+    bypassModule,
+    cameras,
+    editTap,
+    inputDevices,
+    locked,
+    midiDevices,
+    nodeWarnings,
+    noteLanes,
+    offlineParams,
+    onLaneToggle,
+    onProjectField,
+    onShaderParam,
+    onTrackSet,
+    openPresets,
+    openProblems,
+    organizeKey,
+    pluginParamsStore,
+    presetNames,
+    previewNote,
+    projectDoc,
+    requestPluginParams,
+    runAlternative,
+    runEngine,
+    setPluginParam,
+    stepPreset,
+    trackControls,
+    trackOrder,
+    videoDoc,
+    videoLaneSpans,
+    watchPluginParams,
+    watchWaveform,
+  });
+  const { conditions } = useKeyConditions({
+    activePane,
     anyPopin,
-    midiLearning,
     caret,
     clipSel,
     editTarget,
-    shownSlot,
-    tlView,
     focusPane,
     full,
     homePane,
-    activePane,
-    waveView,
+    midiLearning,
     rollMode,
-  ]);
-
+    shownSlot,
+    tlView,
+    waveView,
+  });
   /** Summon the bar — Ctrl/⌘+Shift+P or double-Shift: open it focused, or give an open one the keys back. */
   const summonBar = useCallback(() => {
     if (paletteOpenRef.current) cmdRef.current?.focus();
@@ -2372,203 +1451,50 @@ export default function App({
     onDoubleShift: summonBar,
   });
 
-  // Ctrl+Z / Ctrl+Y — the project journal, captured so it runs before CodeMirror's keymap and spends the buffer's history first (project-shell/undo.ts).
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      // The PAGE owns the surface; a docked panel does not, and Ctrl+Z belongs to the project underneath it either way.
-      if (commandsPage || undoConfirm) return;
-      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
-      const key = e.key.toLowerCase();
-      const h = editorRef.current;
-      // Ctrl+S off the text pane: no "Save page as" — say instead that nothing needs saving (the pane flushes its own).
-      if (key === "s" && !e.shiftKey && !h?.editorFocused()) {
-        e.preventDefault();
-        showToast({ message: m["save.automatic"]() });
-        return;
-      }
-      if (key !== "z" && key !== "y") return;
-      const isRedo = key === "y" || (key === "z" && e.shiftKey);
-      if (h?.editorFocused()) {
-        // Spend the buffer's own keystroke history first; once it is empty, fall through to the project journal.
-        const depth = isRedo ? h.localRedoDepth() : h.localUndoDepth();
-        if (depth > 0) {
-          e.preventDefault();
-          e.stopPropagation();
-          if (isRedo) h.localRedo();
-          else h.localUndo();
-          return;
-        }
-        // …but not on the same press: typing Ctrl+Z through the text must not silently undo a timeline edit next.
-        const now = Date.now();
-        if (now - journalArmedAt.current > JOURNAL_ARM_MS) {
-          e.preventDefault();
-          e.stopPropagation();
-          journalArmedAt.current = now;
-          showToast({
-            message: isRedo ? m["undo.textEndRedo"]() : m["undo.textEnd"](),
-          });
-          return;
-        }
-        journalArmedAt.current = 0;
-      } else {
-        // A plain input (command bar, a rename field) keeps its own native text undo.
-        if (isTyping(e)) return;
-      }
-      e.preventDefault();
-      e.stopPropagation();
-      void (isRedo ? runRedo(historyDeps) : runUndo(historyDeps));
-    };
-    window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
-  }, [commandsPage, historyDeps, undoConfirm]);
-
-  // A process this page saw running says how it ended, once, as a toast: no list keeps ended work (docs/processes.md).
-  useEffect(
-    () =>
-      watchProcessEnds((p) =>
-        showToast(
-          p.state === "failed"
-            ? {
-                message: p.detail
-                  ? m["processes.toastFailedWhy"]({
-                      label: p.label,
-                      why: p.detail,
-                    })
-                  : m["processes.toastFailed"]({ label: p.label }),
-                variant: "error",
-              }
-            : {
-                message: m["processes.toastDone"]({ label: p.label }),
-                variant: "success",
-              },
-        ),
-      ),
-    [],
-  );
-
-  // Two fingers double-tapped: undo; three: redo — the touch shell's Ctrl+Z and Ctrl+Y, on the same journal (multiTap.ts).
-  useEffect(() => {
-    const g = new MultiTap((fingers) => {
-      if (commandsPage || undoConfirm) return;
-      void (fingers === 3 ? runRedo(historyDeps) : runUndo(historyDeps));
-    });
-    const pts = (l: TouchList) =>
-      Array.from(l, (t) => ({ id: t.identifier, x: t.clientX, y: t.clientY }));
-    const start = (e: TouchEvent) =>
-      g.down(pts(e.changedTouches), e.touches.length);
-    const move = (e: TouchEvent) => g.move(pts(e.changedTouches));
-    const end = (e: TouchEvent) => g.up(e.touches.length);
-    const cancel = () => g.cancel();
-    const opts = { passive: true, capture: true } as const;
-    window.addEventListener("touchstart", start, opts);
-    window.addEventListener("touchmove", move, opts);
-    window.addEventListener("touchend", end, opts);
-    window.addEventListener("touchcancel", cancel, opts);
-    return () => {
-      window.removeEventListener("touchstart", start, opts);
-      window.removeEventListener("touchmove", move, opts);
-      window.removeEventListener("touchend", end, opts);
-      window.removeEventListener("touchcancel", cancel, opts);
-    };
-  }, [commandsPage, historyDeps, undoConfirm]);
-
-  // Record pressed with NOTHING armed arms a track rather than leaving Play dead: the caret's, else the song's only one.
-  const armForRecord = useCallback((): boolean => {
-    if (armed.length || midiArmed || videoArmed) return true;
-    const tracks = (docRef.current?.tracks ?? []).filter((t) => !t.generated);
-    const id =
-      caret?.trackId ?? (tracks.length === 1 ? (tracks[0]?.id ?? null) : null);
-    if (!id) {
-      setStatus(m["transport.noArm"]());
-      return false;
-    }
-    onTrackArm(id);
-    setStatus(m["transport.armed"]({ track: id }));
-    return true;
-  }, [armed, midiArmed, videoArmed, caret?.trackId, onTrackArm, setStatus]);
-  const loopState = useStoreState(store, (s) => s.loop);
-  // The transport's loop button: off when on; else the selection, or four bars from the playhead.
-  const toggleTransportLoop = useCallback(() => {
-    const e = engineRef.current;
-    if (!e) return;
-    if (loopState?.on) return e.loop(0, 0, false);
-    if (caret?.selection) return timelineRef.current?.toggleLoop();
-    const start = store.getSnapshot().playhead;
-    const bars = (4 * recInfo.beatsPerBar * 60) / Math.max(1, recInfo.tempo);
-    e.loop(start, start + bars, true);
-  }, [loopState?.on, caret?.selection, store, recInfo, engineRef]);
-  // An engine just ready may hold nothing yet: the request that binds it is what answers whether a load began (apps/k7-daw-backend/docs/file-engine.md).
-  const [askingLoad, setAskingLoad] = useState(false);
-  useEffect(() => {
-    if (!engineReady) return;
-    let live = true;
-    setAskingLoad(true);
-    void api
-      .workspace()
-      .then((w) => live && setEngineLoad(w.engineLoad ?? null))
-      .catch(() => {})
-      .finally(() => live && setAskingLoad(false));
-    return () => {
-      live = false;
-      setAskingLoad(false);
-    };
-  }, [engineReady]);
-  const waitingForEngine = !!ws?.activeProject && (!engineReady || askingLoad);
-  // The project is sent only once its files are on the engine's machine, so Play waits for the copy too.
-  const copyingToEngine = syncRunning(engineSync);
-
-  // The take's start, taken on the edge `rolling` goes true; the snapshot is READ, never subscribed to.
-  useEffect(() => {
-    if (!rolling && !midiRolling) return;
-    setTakeStart((store.getSnapshot().playhead * recInfo.tempo) / 60);
-  }, [rolling, midiRolling, store, recInfo.tempo]);
-
-  /** The take to review: the one ASKED for, else the newest the file service has written — the named one wins (docs/shell.md). */
-  const reviewTake =
-    reviewOn ??
-    (ws?.lastTake &&
-    ws.lastTake.clip !== reviewedTake &&
-    !(recordEnabled && playing)
-      ? ws.lastTake
-      : null);
-  /** Where that take sits on its lane — found by its MATERIAL, which is what the file service names it by. */
-  const reviewPlaced = reviewTake
-    ? placementOf(projectDoc, reviewTake.track, reviewTake.clip)
-    : null;
-  const reviewBeat = reviewPlaced?.start ?? null;
-  // …and its takes, so the panel a recording ends on offers the takes mode as the clip panel does.
-  const reviewTakes = useMemo((): PanelTakes | undefined => {
-    if (!reviewTake || !reviewPlaced || !projectDoc) return undefined;
-    const ev = takesEventOf(
-      projectDoc,
-      reviewTake.track,
-      eventIdOf(reviewPlaced),
-    );
-    return ev
-      ? {
-          host: takes.host,
-          ev,
-          num: projectDoc.timeSigNumerator,
-          den: projectDoc.timeSigDenominator,
-        }
-      : undefined;
-  }, [reviewTake, reviewPlaced, projectDoc, takes.host]);
-  const reviewEventAt =
-    reviewBeat === null
-      ? null
-      : beatsToPosition(
-          reviewBeat,
-          projectDoc?.timeSigNumerator ?? 4,
-          projectDoc?.timeSigDenominator ?? 4,
-        );
-
-  // Everything that makes the transport unable to answer, as one flag: to whoever is reaching for Play the two causes are one fact.
-  const transportWaiting =
-    engineBusy ||
-    waitingForEngine ||
-    copyingToEngine ||
-    projectLoading(engineLoad);
-
+  useUndoKeys({
+    commandsPage,
+    editorRef,
+    historyDeps,
+    undoConfirm,
+  });
+  const {
+    armForRecord,
+    loopState,
+    toggleTransportLoop,
+    waitingForEngine,
+    reviewTake,
+    reviewBeat,
+    reviewTakes,
+    reviewEventAt,
+    transportWaiting,
+  } = useTransportState({
+    armed,
+    caret,
+    docRef,
+    engineBusy,
+    engineLoad,
+    engineReady,
+    engineRef,
+    engineSync,
+    midiArmed,
+    midiRolling,
+    onTrackArm,
+    playing,
+    projectDoc,
+    recInfo,
+    recordEnabled,
+    reviewOn,
+    reviewedTake,
+    rolling,
+    setEngineLoad,
+    setStatus,
+    setTakeStart,
+    store,
+    takes,
+    timelineRef,
+    videoArmed,
+    ws,
+  });
   // The step-by-step palette's catalogue and per-argument completion — `locale` is a dependency, each description being resolved as the list is built.
   const paletteCommands = useMemo(
     () => buildPaletteCommands(backendCmds, locale),
@@ -2611,107 +1537,34 @@ export default function App({
     />
   );
 
-  // EditorTab's two builders, built here so its own props stay references; each is null while closed.
-  const moduleBuilderEl = builder ? (
-    <Suspense fallback={null}>
-      <PaneBoundary
-        name="module builder"
-        resetKey={reloadKey}
-        onError={paneError}
-      >
-        <BuilderWords>
-          <ModuleBuilder
-            // One mount per module: a module opened from the tree beside it starts clean, not on the last one's state.
-            key={builder.path}
-            // ONE store: the account's libraries answer at `_libraries/<name>/…` in every workspace, so a shared module is an ordinary workspace path.
-            store={moduleStore}
-            path={builder.path}
-            kind="module"
-            moduleName={builder.path.split("/").slice(-2)[0] ?? builder.path}
-            paramRef={null}
-            vimMode={vimMode}
-            initialPane={builder.pane}
-            // A library module opens EDITABLE, like the project's own: its Save is the publish — docs/sharedModules.md.
-            onBack={closeModuleBuilder}
-            onDirtyChange={noteBuilderDirty}
-            onSaved={() => {
-              bumpReload();
-              // A library module saved here is live at once, so the Libraries tab is re-read.
-              editorRef.current?.refreshLibraries();
-            }}
-            setStatus={setStatus}
-            // The same save sentence as every other text pane, in the app's language.
-            saveLabel={saveLabel}
-            // What the plugin calls its parameters and what each spans, off `pluginParamMeta` — never the 20 Hz store, which render would read empty.
-            pluginParamNames={
-              builderPlugin
-                ? Object.keys(pluginParamMeta[builderPlugin.pluginId] ?? {})
-                : undefined
-            }
-            pluginParamMeta={
-              builderPlugin
-                ? pluginParamMeta[builderPlugin.pluginId]
-                : undefined
-            }
-            // Ask the MACHINE what this module's plugin has, by loading one on purpose — the way out for a module the project does not wire (api.ts).
-            onScanParams={api.scanPluginParams}
-            // …and the same ref, opened rather than read: only for a plugin this machine SCANNED, on an instance in no project.
-            onShowNativeUI={api.showPluginNativeUI}
-            // The sockets an `io: in` module can listen on — empty with no engine attached, which is the honest answer.
-            inputDevices={inputDevices}
-            // …and the one act that changes that list, offered only with an engine attached, which is what does it.
-            onRegroupInputs={connected ? regroupInputs : undefined}
-            presets={
-              (builderPlugin && presets[builderPlugin.module]) || EMPTY_PRESETS
-            }
-            onListPresets={() =>
-              builderPlugin && listPresets(builderPlugin.module)
-            }
-            // The engine resolves both ends to the same live plugin, so which name is sent does not matter — take the builder's.
-            onSetPreset={(module, sel) => setPreset(module, sel)}
-            // A save into `_modules` forked: follow the copy, or the next save would fork again.
-            onRelocated={(next) => {
-              setBuilder({ path: next, pane: "module" });
-              editorRef.current?.open(next);
-            }}
-            // Claude draws the panel on THIS app's backend, which holds the key — absent when it holds none.
-            onAiOrganize={aiEnabled ? aiOrganize.run : undefined}
-            renderPreview={({ ui, params, bases, script, stage }) => (
-              <ModulePreview
-                icons={STUDIO_ICONS}
-                command={runCommand}
-                name={builder.path.split("/").slice(-2)[0] ?? builder.path}
-                path={builder.path}
-                ui={script ? { ...ui, script } : ui}
-                params={params}
-                bases={bases}
-                stage={stage}
-                paramsStore={builderPlugin ? pluginParamsStore : undefined}
-                onSetParam={builderPlugin ? setPluginParam : undefined}
-              />
-            )}
-          />
-        </BuilderWords>
-      </PaneBoundary>
-    </Suspense>
-  ) : null;
-  const chainsBuilderEl =
-    openBuilder !== null ? (
-      <PaneBoundary
-        name="chains builder"
-        resetKey={reloadKey}
-        onError={paneError}
-      >
-        <ChainsBuilder
-          open={openBuilder}
-          focusNode={builderNode}
-          vimMode={vimMode}
-          onLog={pushLog}
-          onClose={() => setOpenBuilder(null)}
-        />
-      </PaneBoundary>
-    ) : null;
-
+  const { moduleBuilderEl, chainsBuilderEl } = useBuilderElements({
+    aiEnabled,
+    builder,
+    builderNode,
+    builderPlugin,
+    bumpReload,
+    closeModuleBuilder,
+    connected,
+    editorRef,
+    inputDevices,
+    listPresets,
+    noteBuilderDirty,
+    openBuilder,
+    paneError,
+    pluginParamMeta,
+    pluginParamsStore,
+    presets,
+    pushLog,
+    regroupInputs,
+    reloadKey,
+    runCommand,
+    setBuilder,
+    setOpenBuilder,
+    setPluginParam,
+    setPreset,
+    setStatus,
+    vimMode,
+  });
   // Everything the panes are handed that is not already a ref, a setter or a stable callback (hooks/usePaneCallbacks.ts).
   const paneFns = usePaneCallbacks({
     openEvent,
@@ -2749,167 +1602,44 @@ export default function App({
       });
   }, [formatTooNew]);
 
-  // The one panel on screen, and the buttons that stand for it (shell/panels.tsx).
-  const shownId = shownPanel(sidePanel, rightPanel);
-  const pressedButton = shownId ? PANEL_DEFS[shownId].button : null;
-  const closeAnyPanel = useCallback(() => {
-    setSidePanel(null);
-    setRightPanel(null);
-  }, [setRightPanel]);
-  // One RIGHT panel at a time, whichever of the two states opened it; the dock is not one of them.
-  useEffect(() => {
-    if (rightPanel) setSidePanel(null);
-  }, [rightPanel]);
-  useEffect(() => {
-    if (sidePanel) setRightPanel(null);
-  }, [sidePanel, setRightPanel]);
-  const PANEL_LINE: Partial<Record<PanelId, string>> = {
-    resources: "ui resources",
-    playlists: "ui playlists",
-    mixer: "ui mixer",
-    events: "ui panel event",
-    logs: "ui panel logs",
-    tasks: "ui tasks",
-    export: "ui share",
-  };
-  // A mastering surface keeps the Mixer reachable: its Master section is the only way in.
-  const mixerDead =
-    mixerStrips.length === 0 &&
-    !masteringSurface &&
-    !(dock.open && dock.occupant === "mixer");
-  const pressPanel = (id: PanelId) => {
-    // The Mixer button is the dock's: it switches it, or closes it when the Mixer is up; a right panel stays.
-    if (id === "events" || id === "mixer")
-      return void runCommand(PANEL_LINE[id] ?? "");
-    if (pressedButton === id) return closeAnyPanel();
-    const line = PANEL_LINE[id];
-    if (line) void runCommand(line);
-  };
-  const problemCount = projectErrors + placed.count + logProblems;
-  const headerPanels: HeaderPanel[] = TOOLBAR_PANELS.map((id) => ({
-    id,
-    badge: id === "logs" ? problemCount : undefined,
-    pressed:
-      id === "mixer"
-        ? dock.open && dock.occupant === "mixer"
-        : pressedButton === id,
-    disabled: (id === "mixer" && mixerDead) || (id === "export" && share.busy),
-    title:
-      id === "mixer" && mixerDead
-        ? m["footer.mixNone"]()
-        : id === "export" && share.busy
-          ? m["shell.exportBusy"]()
-          : undefined,
-    // With problems reported, Logs opens on them.
-    onPress: () =>
-      id === "logs" && problemCount > 0 && pressedButton !== "logs"
-        ? openProblems()
-        : pressPanel(id),
-  }));
-  const switcherPanes: HeaderPane[] = [
-    ...(hasTimeline
-      ? [
-          {
-            id: "timeline",
-            label: m["shell.pane.arrangement"](),
-            icon: AudioLines,
-            shortcut: "2",
-            blocked: remote.reasonOf("timeline"),
-          },
-        ]
-      : []),
-    ...(hasTurntables
-      ? [
-          {
-            id: "turntables",
-            label: m["shell.pane.turntables"](),
-            icon: Disc3,
-            shortcut: "4",
-            blocked: remote.reasonOf("turntables"),
-          },
-        ]
-      : []),
-    {
-      id: "chains",
-      label: m["shell.pane.graph"](),
-      icon: Workflow,
-      shortcut: "3",
-    },
-    {
-      id: "editor",
-      label: m["shell.pane.source"](),
-      icon: FileCode,
-      shortcut: "1",
-    },
-  ];
-  const metronomeIsOn = optMetronome ?? metronomeOn;
-  const toggleMetronome = () =>
-    void flipMetronome(metronomeIsOn, setOptMetronome, runCommand);
-  const laneViewsOf = (): RailView[] => [
-    {
-      id: "lanes",
-      label: m["shell.lane.lanesShort"](),
-      icon: Rows3,
-      on: lanesExpanded,
-      onPress: () => void runCommand("ui lanes"),
-    },
-    {
-      id: "auto",
-      label: m["shell.lane.automationShort"](),
-      icon: Spline,
-      on: automationShown,
-      onPress: () => void runCommand("ui automation"),
-    },
-    ...(hasViewport
-      ? [
-          {
-            id: "picture",
-            label: m["shell.lane.picture"](),
-            icon: Image,
-            on: viewportOpen,
-            onPress: () => void runCommand("ui viewport"),
-          },
-        ]
-      : []),
-  ];
-  // The bar's capsule follows the pane: the lane views on the arrangement, the graph's on the Graph, none elsewhere.
-  const graphCmds = shell.getState().commands;
-  const graphViewsOf = (): RailView[] =>
-    !graphView
-      ? []
-      : [
-          {
-            id: "fit",
-            label: m["graph.zoomFit"](),
-            icon: Maximize,
-            on: false,
-            action: true,
-            onPress: graphView.fit,
-          },
-          ...(graphCmds.organize
-            ? [
-                {
-                  id: "organize",
-                  label: m["graph.autoLayout"](),
-                  icon: Network,
-                  on: false,
-                  action: true,
-                  onPress: graphCmds.organize,
-                },
-              ]
-            : []),
-          ...(graphCmds.stack
-            ? [
-                {
-                  id: "stack",
-                  label: m["graph.stack"](),
-                  icon: Columns3,
-                  on: stackView,
-                  onPress: graphCmds.stack,
-                },
-              ]
-            : []),
-        ];
+  const {
+    shownId,
+    closeAnyPanel,
+    problemCount,
+    headerPanels,
+    switcherPanes,
+    metronomeIsOn,
+    toggleMetronome,
+    laneViewsOf,
+    graphViewsOf,
+  } = useRailPanels({
+    automationShown,
+    dock,
+    graphCmds,
+    graphView,
+    hasTimeline,
+    hasTurntables,
+    hasViewport,
+    lanesExpanded,
+    logProblems,
+    masteringSurface,
+    metronomeOn,
+    mixerStrips,
+    openProblems,
+    optMetronome,
+    placed,
+    projectErrors,
+    remote,
+    rightPanel,
+    runCommand,
+    setOptMetronome,
+    setRightPanel,
+    setSidePanel,
+    share,
+    sidePanel,
+    stackView,
+    viewportOpen,
+  });
   const outputRecord = output.available
     ? {
         recording: output.recording,
@@ -2948,467 +1678,165 @@ export default function App({
     />
   );
   const bar = (
-    <PaneBoundary
-      floating
-      name="transport bar"
-      resetKey={reloadKey}
-      onError={paneError}
-    >
-      <FloatingBar
-        layout={layoutKind}
-        noOverview={isMobile && portrait}
-        railChevron={
-          isMobile ? (
-            <RailChevron
-              className="float pointer-events-auto h-14 items-center rounded-full p-1.5"
-              open={railOpen}
-              onToggle={() => setRailOpen((o) => !o)}
-              unsaved={gitWorkspace ? unsavedCount(gitHandle) : 0}
-              problems={problemCount}
-            />
-          ) : undefined
-        }
-        runCommand={runCommand}
-        onCommandBar={summonBar}
-        recInfo={recInfo}
-        clockSeconds={rulerSeconds}
-        onClock={() =>
-          shell.getState().setRulerSeconds(!shell.getState().rulerSeconds)
-        }
-        meter={masterMeter}
-        hidden={false}
-        rootRef={stripRef}
-        transport={
-          showTransport
-            ? {
-                playing,
-                transportWaiting,
-                recordWithoutArm,
-                transport,
-                noArrangement,
-                recordEnabled,
-                midiArmed,
-                openMidiInputs,
-                setStatus,
-                engineRef,
-                armForRecord,
-                loopOn: !!loopState?.on,
-                onLoop: toggleTransportLoop,
-                output: outputRecord ?? undefined,
-              }
-            : null
-        }
-        output={!showTransport && noArrangement ? outputRecord : null}
-        map={
-          noArrangement
-            ? null
-            : {
-                // Same map the timeline builds its rows from — a row it skipped would put every lane below it out.
-                automation: laneNodes.automation,
-                caret,
-                highlight: openItem,
-                onSeek: seek,
-              }
-        }
-        metronome={{
-          on: metronomeIsOn,
-          level: metronomeLevel,
-          onToggle: toggleMetronome,
-          onLevel: (v) => void runCommand(`transport metronome volume ${v}`),
-        }}
-      />
-    </PaneBoundary>
-  );
-  const header = (
-    <ProjectHeader
-      layout={layoutKind}
-      statusStore={statusStore}
-      engine={engine ? (connected ? "up" : "down") : "none"}
-      problems={problemCount}
-      extra={<BenchSaveButton size="icon" runCommand={runCommand} />}
-      git={
-        gitWorkspace ? (
-          <HeaderGit
-            git={gitHandle}
-            workspace={gitWorkspace}
-            phone={isMobile}
-          />
-        ) : null
-      }
-      panels={headerPanels.filter((p) => p.id === "mixer")}
-      views={viewCapsule}
-      onCommandBar={isMobile || portrait ? undefined : summonBar}
-      rail={
-        isMobile
-          ? undefined
-          : {
-              open: railOpen,
-              onToggle: () => setRailOpen((o) => !o),
-              unsaved: gitWorkspace ? unsavedCount(gitHandle) : 0,
-            }
-      }
-      lockBanner={merging ? lockedSay() : null}
+    <ShellBar
+      {...{
+        armForRecord,
+        caret,
+        engineRef,
+        gitHandle,
+        gitWorkspace,
+        isMobile,
+        laneNodes,
+        layoutKind,
+        loopState,
+        masterMeter,
+        metronomeIsOn,
+        metronomeLevel,
+        midiArmed,
+        noArrangement,
+        openItem,
+        openMidiInputs,
+        outputRecord,
+        paneError,
+        playing,
+        portrait,
+        problemCount,
+        railOpen,
+        recInfo,
+        recordEnabled,
+        recordWithoutArm,
+        reloadKey,
+        rulerSeconds,
+        runCommand,
+        seek,
+        setRailOpen,
+        setStatus,
+        shell,
+        showTransport,
+        stripRef,
+        summonBar,
+        toggleMetronome,
+        toggleTransportLoop,
+        transport,
+        transportWaiting,
+      }}
     />
   );
-
-  // The Events panel: the empty state, the clip, the live take and the take just filed (the editors inside are the clip view's).
-  const eventsBody = (
-    <div className="flex h-full min-h-0 min-w-0 flex-col">
-      {(!dockSlot || dockSlot.kind === "trackModules") && (
-        <>
-          <DockStatus>{m["panel.eventEmptyTitle"]()}</DockStatus>
-          <DockHint text={m["panel.eventEmpty"]()} />
-        </>
-      )}
-      {dockSlot?.kind === "grid" && (
-        <PaneBoundary
-          name="sequence grid"
-          resetKey={reloadKey}
-          onError={paneError}
-        >
-          <SeqGridPane
-            path={dockSlot.path}
-            onChanged={bumpReload}
-            setStatus={setStatus}
-            reloadKey={reloadKey}
-          />
-        </PaneBoundary>
-      )}
-      {dockSlot?.kind === "clip" && (
-        <PaneBoundary name="clip view" resetKey={reloadKey} onError={paneError}>
-          <ClipView
-            target={dockSlot.target}
-            onClose={closeDock}
-            // The takes mode's record button and files; a locked shell records nothing, so it offers no takes.
-            takesHost={locked ? undefined : takes.host}
-            // The caret's three verbs and the loop it sets, pointed at whichever grid this pane is drawing.
-            caretRef={clipGridRef}
-            onSelection={setClipSel}
-            // …and the ear. Straight down the engine's socket: a note heard is not an edit, so it is journalled nowhere.
-            onPreviewNote={previewNote}
-            waveRef={waveRef}
-            onWaveView={setWaveView}
-            rollRef={rollRef}
-            onRollMode={setRollMode}
-          />
-        </PaneBoundary>
-      )}
-      {dockSlot?.kind === "midiTake" && liveTake && (
-        <PaneBoundary name="midi take" resetKey={reloadKey} onError={paneError}>
-          <MidiTakeRoll
-            take={liveTake}
-            trackName={recInfo.names[liveTake.lane] ?? liveTake.lane}
-            beatsPerBar={recInfo.beatsPerBar}
-            countInBeats={
-              recordEnabled ? recInfo.countIn * recInfo.beatsPerBar : 0
-            }
-            onStop={() => void runCommand("transport stop")}
-          />
-        </PaneBoundary>
-      )}
-      {dockSlot?.kind === "recording" && (
-        <PaneBoundary
-          name="audio clip"
-          resetKey={reloadKey}
-          onError={paneError}
-        >
-          <AudioClipPanel
-            clip={rolling ? null : (reviewTake?.clip ?? null)}
-            track={reviewTake?.track ?? ""}
-            rolling={rolling}
-            tempo={recInfo.tempo}
-            beatsPerBar={recInfo.beatsPerBar}
-            countIn={recInfo.countIn}
-            startBeat={takeStart}
-            // Where the clip on screen actually SITS on its lane, asked of the document.
-            placedAt={reviewBeat ?? takeStart}
-            // …and as a timecode, without which trim and the window drag have no event to write.
-            eventAt={rolling ? null : reviewEventAt}
-            // …and its takes, so the takes mode is there the moment the recording ends.
-            takes={rolling ? undefined : reviewTakes}
-            trackOrder={trackOrder}
-            trackNames={recInfo.names}
-            onStop={() => void runCommand("transport stop")}
-            onClose={() => {
-              setReviewOn(null);
-              if (reviewTake) setReviewedTake(reviewTake.clip);
-              closeDock();
-            }}
-            // The event goes and the file stays: one Ctrl+Z brings the take back.
-            onDiscard={
-              !rolling && reviewTake && reviewEventAt
-                ? () => {
-                    void runCommand(
-                      `event remove ${reviewTake.track} ${reviewEventAt}`,
-                    );
-                    setReviewOn(null);
-                    setReviewedTake(reviewTake.clip);
-                    closeDock();
-                  }
-                : undefined
-            }
-          />
-        </PaneBoundary>
-      )}
-    </div>
+  const header = (
+    <ShellHeader
+      {...{
+        connected,
+        engine,
+        gitHandle,
+        gitWorkspace,
+        headerPanels,
+        isMobile,
+        layoutKind,
+        lockedSay,
+        merging,
+        portrait,
+        problemCount,
+        railOpen,
+        runCommand,
+        setRailOpen,
+        statusStore,
+        summonBar,
+        viewCapsule,
+      }}
+    />
   );
-
-  // The Mixer, in the dock: the strips side by side, the Master section after them.
-  const mixerBody = (
-    <PaneBoundary name="graph panel" resetKey={reloadKey} onError={paneError}>
-      <GraphPanel
-        {...graphHostProps}
-        trackId={null}
-        strips={mixerStrips}
-        masterVolume={projectDoc?.masterVolume}
-        onMaster={setMaster}
-        master={
-          masteringSurface ? (
-            <MasteringTab
-              surface={masteringSurface}
-              paramsStore={pluginParamsStore}
-              setPluginParam={setPluginParam}
-              watchPluginParams={watchPluginParams}
-              command={quietCommand}
-            />
-          ) : null
-        }
-      />
-    </PaneBoundary>
+  const dockBody = (
+    <DockBody
+      {...{
+        bumpReload,
+        caret,
+        clipGridRef,
+        closeDock,
+        dock,
+        dockSlot,
+        graphHostProps,
+        graphSlot,
+        insertIntoChain,
+        liveCardProps,
+        liveTake,
+        locked,
+        masteringSurface,
+        mixerStrips,
+        onLaneToggle,
+        onTrackSet,
+        paneError,
+        pluginParamsStore,
+        previewNote,
+        projectDoc,
+        quietCommand,
+        recInfo,
+        recordEnabled,
+        reloadKey,
+        reviewBeat,
+        reviewEventAt,
+        reviewTake,
+        reviewTakes,
+        rollRef,
+        rolling,
+        runCommand,
+        setClipSel,
+        setMaster,
+        setPluginParam,
+        setReviewOn,
+        setReviewedTake,
+        setRollMode,
+        setStatus,
+        setWaveView,
+        takeStart,
+        takes,
+        trackCurves,
+        trackOrder,
+        watchPluginParams,
+        waveRef,
+      }}
+    />
   );
-
-  // The chain, in the dock: one lane's signal path, or the caret track's while no lane was opened (the chain editor replaces it).
-  const chainBody =
-    graphSlot?.kind === "trackModules" ? (
-      <PaneBoundary
-        name="lane modules"
-        resetKey={reloadKey}
-        onError={paneError}
-      >
-        <TrackModulesPane
-          {...liveCardProps}
-          trackId={graphSlot.trackId}
-          onTrackToggle={onLaneToggle}
-          onTrackSet={onTrackSet}
-          onEdgeInsert={locked ? undefined : insertIntoChain}
-          showCurves={trackCurves}
-          onToggleCurves={() => void runCommand("ui curves")}
-          onStatus={(message) => setStatus(message)}
-          onTrackInput={(kind) =>
-            void runCommand(`track input ${graphSlot.trackId} ${kind}`)
-          }
-        />
-      </PaneBoundary>
-    ) : (
-      <PaneBoundary name="graph panel" resetKey={reloadKey} onError={paneError}>
-        <GraphPanel {...graphHostProps} trackId={caret?.trackId ?? null} />
-      </PaneBoundary>
-    );
-
-  // Resources and References, Tasks and History: one panel each, with a segment between the two bodies.
-  const segment = (
-    id: "resources" | "references" | "tasks" | "history" | "tags",
-  ): ReactNode => {
-    const pair =
-      id === "resources" || id === "references"
-        ? (["resources", "references"] as const)
-        : (["tasks", "history", "tags"] as const);
-    const label = (p: string) =>
-      m[`shell.segment.${p}` as "shell.segment.resources"]();
-    return (
-      <Choice
-        label={PANEL_DEFS[id].title()}
-        value={id}
-        onValueChange={(v) => setRightPanel(v)}
-        options={pair.map((p) => ({ value: p, label: label(p) }))}
-        className="mb-2"
-      />
-    );
-  };
-  const panelBody = (id: RightPanel): ReactNode => {
-    switch (id) {
-      case "settings":
-        return (
-          <SettingsPanel
-            tab={settingsTab}
-            engine={engineRef.current ?? null}
-            vimMode={vimMode}
-            onRun={runCommand}
-          />
-        );
-      case "playlists":
-        return <PlaylistsPanel vimMode={vimMode} onRun={runCommand} />;
-      case "references":
-        return (
-          <>
-            {segment("references")}
-            <PaneBoundary
-              name="references"
-              resetKey={reloadKey}
-              onError={paneError}
-            >
-              <ReferencesPanel
-                playing={reference?.path ?? null}
-                sounding={referenceSounding}
-                onPlay={setReference}
-                onToggle={() => referenceToggle.current?.()}
-                playerSlot={setReferenceSlot}
-              />
-            </PaneBoundary>
-          </>
-        );
-      case "resources":
-        return (
-          <>
-            {segment("resources")}
-            <PaneBoundary
-              name="resources"
-              resetKey={reloadKey}
-              onError={paneError}
-            >
-              <ResourcesPanel reloadKey={reloadKey} />
-            </PaneBoundary>
-          </>
-        );
-      case "tasks":
-        return (
-          <>
-            {segment("tasks")}
-            <PaneBoundary name="tasks" resetKey={reloadKey} onError={paneError}>
-              <TasksPanel
-                project={locked ? null : (ws?.activeProject ?? null)}
-                timecode={() =>
-                  beatsToPosition(
-                    (store.getSnapshot().playhead * recInfo.tempo) / 60,
-                    projectDoc?.timeSigNumerator ?? 4,
-                    projectDoc?.timeSigDenominator ?? 4,
-                  )
-                }
-                onSeek={(tc) =>
-                  seek(
-                    (parsePosition(
-                      tc,
-                      projectDoc?.timeSigNumerator ?? 4,
-                      projectDoc?.timeSigDenominator ?? 4,
-                    ) *
-                      60) /
-                      recInfo.tempo,
-                  )
-                }
-                onRun={runCommand}
-              />
-            </PaneBoundary>
-          </>
-        );
-      case "tags":
-        return (
-          <>
-            {segment("tags")}
-            <PaneBoundary name="tags" resetKey={reloadKey} onError={paneError}>
-              <TagsPanel
-                project={locked ? null : (ws?.activeProject ?? null)}
-                onRun={runCommand}
-              />
-            </PaneBoundary>
-          </>
-        );
-      case "history":
-        return (
-          <>
-            {segment("history")}
-            <PaneBoundary
-              name="history"
-              resetKey={reloadKey}
-              onError={paneError}
-            >
-              <HistoryPanel
-                describe={describeStep}
-                git={gitHandle.state}
-                gitTransport={gitTransport}
-                onMark={setHistoryMark}
-                onRollback={rollback}
-              />
-            </PaneBoundary>
-          </>
-        );
-      case "export":
-        return (
-          <SharePanel
-            busy={share.busy}
-            host={share.host}
-            last={share.last}
-            onReveal={() => void share.reveal()}
-            onShare={() => void share.shareLast()}
-            hasPicture={!!videoDoc}
-            timelines={(projectDoc?.timelines ?? []).map((t) => t.id)}
-            onRun={(c) => void runCommand(c)}
-            sync={
-              gitWorkspace ? (
-                <GitShareRows
-                  git={gitHandle}
-                  transport={gitTransport}
-                  workspace={gitWorkspace}
-                />
-              ) : undefined
-            }
-          />
-        );
-      case "logs":
-        return (
-          <PaneBoundary name="logs" resetKey={reloadKey} onError={paneError}>
-            <LiveLogsPanel
-              store={logs}
-              warnings={placedSentences}
-              onClear={() => void runCommand("ui logs clear")}
-            />
-          </PaneBoundary>
-        );
-    }
-  };
-  // A right panel ends above the dock, and the toasts sit above it too (spec: bottom-editors.md).
-  const dockUp = dock.open && !isMobile;
-  const railShown = railOpen;
-  // The floating row (bar, controls) sits 16 px from the foot, or right above the dock when it is open (docs/shell.md).
-  const floatBottom = !dockUp
-    ? "16px"
-    : dock.expanded
-      ? "calc(100% - 16px - var(--k7-float-h))"
-      : `calc(16px + ${dock.height}px + var(--k7-dock-gap))`;
-  const aboveRow = "calc(var(--k7-float-bottom) + var(--k7-float-h) + 8px)";
-  const shellVars: Record<string, string> | null = !isMobile
-    ? {
-        "--k7-float-bottom": floatBottom,
-        // The lanes' room under the last one: the floating row, lifted above an open dock (TimelineTab.tsx).
-        ...(dockUp && !dock.expanded
-          ? {
-              "--k7-lanes-bottom": `calc(${floatBottom} + var(--k7-float-h) + 8px)`,
-            }
-          : {}),
-        "--k7-dock-top": "calc(16px + var(--k7-float-h))",
-        // The unfolded rail: the right panel, the dock and the toasts keep clear of it (shell/PanelRail.tsx).
-        ...(railShown
-          ? {
-              "--k7-panel-right": "var(--k7-rail-clear)",
-              "--k7-dock-right": "var(--k7-rail-clear)",
-              "--toast-right": "var(--k7-rail-clear)",
-            }
-          : {}),
-        ...(shownId
-          ? {
-              "--toast-right": railShown
-                ? "calc(var(--k7-toast-right-panel-open) + var(--k7-rail-w))"
-                : "var(--k7-toast-right-panel-open)",
-            }
-          : {}),
-        // The toasts and a right panel end above the row; an expanded dock leaves the row its top.
-        "--toast-bottom": dock.expanded && dockUp ? "96px" : aboveRow,
-        // Under the running spinner, which holds the top-right corner while something runs (shell/RunningBubble.tsx).
-        "--toast-top": "calc(16px + var(--k7-float-h) + 8px)",
-        ...(dock.expanded && dockUp
-          ? {}
-          : { "--k7-panel-bottom-open": aboveRow }),
-      }
-    : null;
+  const rightBody = (
+    <RightPanelBody
+      {...{
+        describeStep,
+        engineRef,
+        gitHandle,
+        gitTransport,
+        gitWorkspace,
+        locked,
+        logs,
+        paneError,
+        placedSentences,
+        projectDoc,
+        recInfo,
+        reference,
+        referenceSounding,
+        referenceToggle,
+        reloadKey,
+        rollback,
+        runCommand,
+        seek,
+        setHistoryMark,
+        setReference,
+        setReferenceSlot,
+        setRightPanel,
+        settingsTab,
+        share,
+        shownId,
+        store,
+        videoDoc,
+        vimMode,
+        ws,
+      }}
+    />
+  );
+  const { railShown, shellVars } = shellLayoutVars({
+    dock,
+    isMobile,
+    railOpen,
+    shownId,
+  });
   const panelHost = shownId ? (
     <PanelHost
       id={shownId}
@@ -3417,7 +1845,7 @@ export default function App({
       resetKey={reloadKey}
       onError={paneError}
     >
-      {panelBody(shownId)}
+      {rightBody}
     </PanelHost>
   ) : null;
   const dockHost = dock.open ? (
@@ -3430,11 +1858,7 @@ export default function App({
       onClose={closeDock}
       occupant={dock.occupant}
     >
-      {dock.occupant === "mixer"
-        ? mixerBody
-        : dock.occupant === "chain"
-          ? chainBody
-          : eventsBody}
+      {dockBody}
     </DockFrame>
   ) : null;
 
@@ -3490,270 +1914,86 @@ export default function App({
             {ws?.activeIsDemo && ws.activeProject && (
               <DemoBanner project={ws.activeProject} />
             )}
-            {/* The panes reach the foot, the floating row over them; panels push nothing. */}
-            <div
-              className={`${editorPopin || rackBuilder ? "z-(--k7-z-menu)" : "z-(--k7-z-pane)"} flex min-h-0 flex-1 flex-col`}
-            >
-              <div className="flex min-h-0 flex-1">
-                {/* The popin's backdrop: a click outside is the reliable way out, Escape belonging to the editor's vim. */}
-                {editorPopin && (
-                  <div
-                    className="scrim fixed inset-0 z-(--k7-z-bar)"
-                    onPointerDown={() => setEditorPopin(false)}
-                  />
-                )}
-                {/* The rack builder popin: a 4×4 pad grid ending in modules/instruments/<name>, opened by `module create rack`. */}
-                {rackBuilder && (
-                  <RackBuilder
-                    activeProject={ws?.activeProject ?? null}
-                    onClose={() => setRackBuilder(false)}
-                    onCreated={(ref) => {
-                      setRackBuilder(false);
-                      setStatus(m["rack.created"]({ ref }));
-                      bumpReload();
-                    }}
-                  />
-                )}
-                <div
-                  {...paneProps("editor")}
-                  className={cn(
-                    // `isolate` — load-bearing: CodeMirror's panels and gutters (z 200–300) would cover the floating command bar (docs/commandBar.md).
-                    "isolate flex min-h-0 min-w-0 flex-col",
-                    // The SAME element in the same place in the tree, restyled — so the open file, its undo history and the CodeMirror node survive.
-                    editorPopin
-                      ? "fixed inset-4 z-50 overflow-hidden rounded-lg border border-hairline bg-ground shadow-2xl sm:inset-x-[12%] sm:inset-y-[8%]"
-                      : full === "editor"
-                        ? "flex-1"
-                        : "hidden",
-                  )}
-                  // Stop above the floating minimap rather than over it — inline, because it is a measurement (see `stripH`).
-                  style={
-                    editorPopin && stripH ? { bottom: stripH + 8 } : undefined
-                  }
-                >
-                  {editorPopin && (
-                    <button
-                      type="button"
-                      className="absolute right-2 top-2 z-10 rounded p-1 text-fg-2 hover:bg-row hover:text-fg-1"
-                      title={m["common.close"]()}
-                      onClick={() => setEditorPopin(false)}
-                    >
-                      <X className="h-4 w-4" />
-                    </button>
-                  )}
-                  {/* Per-frame work under a pane stops while CSS hides it, the pane staying mounted (paneVisible.ts). */}
-                  <PaneVisible.Provider
-                    value={editorPopin || full === "editor"}
-                  >
-                    <PaneBoundary
-                      name="editor"
-                      resetKey={reloadKey}
-                      onError={paneError}
-                    >
-                      <EditorTab
-                        ref={editorRef}
-                        active={activePane === "editor"}
-                        // Only when it owns the screen, and not in the popin: that is one file, opened by a command that already named it.
-                        showTree={full === "editor"}
-                        popin={editorPopin}
-                        activeProject={ws?.activeProject ?? null}
-                        projectName={project?.name ?? null}
-                        // A supervisor older than the field reports none: it runs level 1.
-                        engineLevel={
-                          engine ? (engine.engine.libraryLevel ?? 1) : undefined
-                        }
-                        vimMode={vimMode}
-                        onOpenProject={openProject}
-                        onImportProject={imp.askImport}
-                        onEditTarget={setEditTargetIfOther}
-                        onOpenItem={setOpenItemIfOther}
-                        onOpenBuilder={openModuleBuilder}
-                        onBack={hasTimeline ? backToArrangement : undefined}
-                        onOpenLibraryModule={paneFns.openLibraryModule}
-                        // The module builder takes the editor's place BESIDE the file tree, as the chains builder does (docs/moduleBuilder.md).
-                        moduleBuilder={moduleBuilderEl}
-                        // A chain row opens the builder ON that chain, both coming out of the one library repository.
-                        chainsBuilder={chainsBuilderEl}
-                        onOpenAssembly={paneFns.openAssembly}
-                        onOpenChain={paneFns.openChain}
-                        diagnostics={diagnostics}
-                        videoSources={videoSources}
-                        // The channel strip an `io: in` file gets under its text — what actually opens when somebody clicks an IN node.
-                        inputDevices={inputDevices}
-                        onRegroupInputs={connected ? regroupInputs : undefined}
-                      />
-                    </PaneBoundary>
-                  </PaneVisible.Provider>
-                </div>
-
-                <div
-                  className={cn(
-                    "flex min-h-0 min-w-0 flex-1",
-                    full === "editor" && "hidden",
-                  )}
-                >
-                  {/* The pages, one of them on screen at a time; the frame floats over them (FloatingWindow below). */}
-                  <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-                    {/* The ARRANGEMENT, only when the project declares a `timeline` surface — absent means not mounted (docs/shell.md). */}
-                    {hasTimeline && (
-                      <div
-                        {...paneProps("timeline")}
-                        className={cn(
-                          "flex min-h-0 min-w-0",
-                          full === "timeline" ? "flex-1" : "hidden",
-                        )}
-                      >
-                        <PaneVisible.Provider value={full === "timeline"}>
-                          <PaneBoundary
-                            name="timeline"
-                            resetKey={reloadKey}
-                            onError={paneError}
-                          >
-                            <TimelineTab
-                              ref={timelineRef}
-                              // What one-shot commands are doing, on the lanes before the round trip (pendingEdits.ts).
-                              pendingEdits={pendingEdits}
-                              active={activePane === "timeline"}
-                              lanesLocked={false}
-                              // …so an armed lane draws the take as it is played, instead of showing nothing while you record.
-                              rolling={rolling}
-                              takeStartBeat={takeStart}
-                              // The pre-roll, in beats: the growing clip skips it — none for a take the engine's record did not start.
-                              takeCountInBeats={
-                                recordEnabled
-                                  ? recInfo.countIn * recInfo.beatsPerBar
-                                  : 0
-                              }
-                              // The open project's tasks, flagged in the ruler where they carry a timecode (docs/tasks.md).
-                              tasks={projectTasks}
-                              // …and the MIDI take, drawn on its lane the same way, whichever record started it.
-                              midiTake={paneFns.midiTake}
-                              videoTracks={videoTracks}
-                              videoRowOrder={videoDoc?.rowOrder}
-                              timelineVideoTracks={videoDoc?.timelines}
-                              // A song with no picture lane has no frame to land on, whatever its document defaults.
-                              fps={
-                                videoTracks.length ? videoDoc?.fps : undefined
-                              }
-                              // The picture drag guards on this handler's own presence, so a locked shell simply has none.
-                              onVideoEdit={locked ? undefined : applyVideoEdit}
-                              // …and so does the file drop, for the same reason: a locked song has nowhere to put the bytes.
-                              onDropFiles={
-                                locked ? undefined : onDropOnTimeline
-                              }
-                              onDropResource={
-                                locked ? undefined : onDropResource
-                              }
-                              dropUpload={timelineUpload}
-                              // A song with a frame has two kinds of lane, which makes the new-lane button a menu.
-                              pictureLanes={hasViewport}
-                              onEditTarget={setEditTargetIfOther}
-                              onOpenClip={paneFns.openClip}
-                              onEmptyClick={paneFns.emptyClick}
-                              onCaret={setCaretIfMoved}
-                              onView={setTlViewIfOther}
-                              // While the bar is filling a command whose open field wants a timecode, the ruler ANSWERS it instead of committing.
-                              feedTimecode={
-                                barPending?.kind === "timecode"
-                                  ? paneFns.feeds.timecode
-                                  : undefined
-                              }
-                              feedMove={
-                                barPending?.canonical === "event move"
-                                  ? paneFns.feeds.move
-                                  : undefined
-                              }
-                              // …and the selection rectangle answers `events move` the same way, leaving only the delta to type.
-                              feedEventsMove={
-                                barPending?.canonical === "events move"
-                                  ? paneFns.feeds.eventsMove
-                                  : undefined
-                              }
-                              onFocusRow={focusRowInPanes}
-                              // The picture lane armed for its camera, and whether one is rolling (hooks/useVideoRecording.ts).
-                              videoArmed={videoArmed}
-                              videoRecording={videoRecording}
-                              trackControls={trackControls}
-                              onTrackToggle={onTrackToggle}
-                              laneNodes={laneNodes}
-                              trackWarnings={placed.byTrack}
-                              onProblems={openProblems}
-                              // The lane's ⋮ menu, from the gutter badge — the SAME one the chains pane opens on a lane's node.
-                              onNodeMenu={openNodeMenu}
-                            />
-                          </PaneBoundary>
-                        </PaneVisible.Provider>
-                      </div>
-                    )}
-                    {/* The DESK: a page mounted for as long as the project declares it, its document outliving its screen (docs/shell.md). */}
-                    {turntablesSurface && (
-                      <div
-                        {...paneProps("turntables")}
-                        className={cn(
-                          "flex min-h-0 min-w-0",
-                          full === "turntables" ? "flex-1" : "hidden",
-                        )}
-                      >
-                        <PaneBoundary
-                          name="surface"
-                          resetKey={reloadKey}
-                          onError={paneError}
-                        >
-                          <SurfaceTab
-                            surface={turntablesSurface}
-                            deck={turntableDeck}
-                            project={ws?.activeProject ?? "."}
-                            rev={rev}
-                            videoDoc={videoDoc}
-                            videoError={videoError}
-                            trackIds={trackOrder}
-                            readOnly={locked}
-                            videoArmed={videoArmed}
-                          />
-                        </PaneBoundary>
-                      </div>
-                    )}
-                    <div
-                      {...paneProps("chains")}
-                      className={cn(
-                        "flex min-h-0 min-w-0",
-                        chainsOffScreen ? "hidden" : "flex-1",
-                      )}
-                    >
-                      {/* The graph alone: what used to take its place is the bottom panel's `event` now (docs/shell.md). */}
-                      <div className="flex min-h-0 min-w-0 flex-1">
-                        <PaneBoundary
-                          name="chains"
-                          resetKey={reloadKey}
-                          onError={paneError}
-                        >
-                          <ChainsTab
-                            {...graphHostProps}
-                            {...liveCardProps}
-                            active={!chainsOffScreen}
-                            // A SET's lanes are DECKS and wear the record the header wears; the choice is the project's — see chainsIcons.tsx.
-                            icons={hasTurntables ? DECK_ICONS : STUDIO_ICONS}
-                            // The sidebar is fullscreen chrome, and the graph is only ever on screen as a whole page.
-                            showList
-                            onEdgeInsert={locked ? undefined : insertIntoChain}
-                            onCanvasInsert={locked ? undefined : placeInGraph}
-                            pendingInsert={insertingAt}
-                            // The NOTES: whether the graph draws them, and how many — the count travels up because the button is in the footer.
-                            onLaneNodes={setLaneNodes}
-                            focus={graphFocus}
-                            onFocused={reportFramed}
-                            // …and the song's output level, for the fader on the OUT card — the same param the header's fader writes.
-                            masterVolume={projectDoc?.masterVolume}
-                            midiRef={chainsMidiRef}
-                          />
-                        </PaneBoundary>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
+            <Panes
+              {...{
+                activePane,
+                applyVideoEdit,
+                backToArrangement,
+                barPending,
+                bumpReload,
+                chainsBuilderEl,
+                chainsMidiRef,
+                chainsOffScreen,
+                connected,
+                diagnostics,
+                editorPopin,
+                editorRef,
+                engine,
+                focusRowInPanes,
+                full,
+                graphFocus,
+                graphHostProps,
+                hasTimeline,
+                hasTurntables,
+                hasViewport,
+                imp,
+                inputDevices,
+                insertIntoChain,
+                insertingAt,
+                laneNodes,
+                liveCardProps,
+                locked,
+                moduleBuilderEl,
+                onDropOnTimeline,
+                onDropResource,
+                onTrackToggle,
+                openModuleBuilder,
+                openNodeMenu,
+                openProblems,
+                openProject,
+                paneError,
+                paneFns,
+                paneProps,
+                pendingEdits,
+                placeInGraph,
+                placed,
+                project,
+                projectDoc,
+                projectTasks,
+                rackBuilder,
+                recInfo,
+                recordEnabled,
+                regroupInputs,
+                reloadKey,
+                reportFramed,
+                rev,
+                rolling,
+                setCaretIfMoved,
+                setEditTargetIfOther,
+                setEditorPopin,
+                setLaneNodes,
+                setOpenItemIfOther,
+                setRackBuilder,
+                setStatus,
+                setTlViewIfOther,
+                stripH,
+                takeStart,
+                timelineRef,
+                timelineUpload,
+                trackControls,
+                trackOrder,
+                turntableDeck,
+                turntablesSurface,
+                videoArmed,
+                videoDoc,
+                videoError,
+                videoRecording,
+                videoSources,
+                videoTracks,
+                vimMode,
+                ws,
+              }}
+            />
             {/* What you are listening AGAINST: the player stays mounted, its card shows in the References segment (docs/references.md). */}
             {reference && (
               <ReferenceBar
@@ -3803,7 +2043,7 @@ export default function App({
                     // An armed lane opens the lens a `monitor: auto` camera wired to it names.
                     armed={videoArmed}
                     // A layer moved or resized in the frame — a command, so one journal entry and one Ctrl+Z.
-                    onRect={locked ? undefined : shell.getState().commands.rect}
+                    onRect={locked ? undefined : graphCmds.rect}
                   />
                 </PaneBoundary>
               </FloatingWindow>
