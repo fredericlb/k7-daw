@@ -103,7 +103,7 @@ Every package is private to the tree.
 |---|---|
 | Song files and compile | `song-schema`, `song`, `song-edit`, `k7x`, `song-video`, `song-strudel`, `translator` |
 | Commands | `commands` |
-| Audio processing | `audio-probe`, `audio-passes`, `take-render`, `dsp` |
+| Audio processing | `audio-passes`, `take-render`, `dsp` |
 | Engine connection | `engine-protocol`, `engine-client`, `engine-browser`, `engine-registry` |
 | Disk | `user-prefs` (the file service and the hub are Rust crates under `apps/k7-daw-backend/packages/`) |
 | Media and recording | `ui-mini-player`, `recorder`, `http-client` (the media core is the Rust crate `k7-mediatek`) |
@@ -127,14 +127,13 @@ The engine section of this guide covers the C++ code itself.
 
 ## The UI kit and the build tooling
 
-Seven packages of the frontend's `packages/` are not the song model or the engine: they are what the apps are
+These packages of the frontend's `packages/` are not the song model or the engine: they are what the apps are
 assembled with.
 
 | Package | Used for |
 |---|---|
 | `@studio/ui` | The design-system components and the one icon set (`@studio/ui/icons`). |
 | `@studio/i18n` | The Paraglide wrapper the frontend compiles its catalogues with. |
-| `@studio/env` | `loadServiceEnv()`, which reads a service's section of `env.yaml`. |
 | `@studio/vite-config` | `defineAppConfig()`, the shared Vite config (ports, proxy, PWA, Tailwind). |
 | `@studio/tsconfig` | The shared TypeScript bases (`react.json`, `node.json`). |
 

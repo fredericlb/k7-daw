@@ -10,7 +10,7 @@ draws screens that show the sound's shape.
 | file | holds |
 |---|---|
 | `apps/k7-daw-wasm/song/src/modules/ui/ai_prompt.rs` | the system prompt: the grid, every widget, the lcdscreen contract, the design brief |
-| `apps/k7-daw-wasm/song/src/modules/ui/ai_check.rs` | the wire types, the per-module message, the check, in the song crate (`apps/k7-daw-frontend/packages/panel-rules/docs/panelRules.md`) |
+| `apps/k7-daw-wasm/song/src/modules/ui/ai_check.rs` | the wire types, the per-module message, the check, in the song crate (`panelRules.md`) |
 | `apps/k7-daw-wasm/song/src/modules/ui/ai_answer.rs` | the JSON the model answers, and its turn into `ui.k7x` text |
 | `src/useAiOrganize.ts` | the builder's half: ask, send, land the answer in the buffers |
 | `apps/k7-daw-backend/packages/k7-front/src/routes/ai/organize.rs` | the conversation: the request check, the prompts, the checks above and one repair round, on the host that holds the key (`apps/k7-daw-frontend/docs/aiOrganize.md`) |

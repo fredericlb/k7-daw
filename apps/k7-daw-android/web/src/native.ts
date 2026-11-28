@@ -4,45 +4,33 @@
 // same methods and events (apps/k7-daw-ios/k7/EnginePlugin.swift, AppViews.swift). Typed here once; nothing else calls registerPlugin.
 
 import { type PluginListenerHandle, registerPlugin } from "@capacitor/core";
+import type {
+  HostPairedDevice,
+  HostPairRequest,
+  HostState,
+} from "@studio/engine-protocol/generated";
 import standalone from "../../../k7-daw-backend/standalone.json";
 
 /** The phone's own backend's ports, as BackendHost.kt starts it: the desktop app's, from the table both share. */
 export const LOCAL_PORTS = `k7=${standalone.port}`;
 
-/** One connected studio, as the supervisor lists it. */
-interface StudioInstance {
-  url: string;
-  removable?: boolean;
-}
+export type PairRequest = HostPairRequest;
+export type PairedDevice = HostPairedDevice;
 
-/** A LAN device asking to pair with this phone's engine; approve only if `code` is what it shows. */
-export interface PairRequest {
-  requestId: string;
-  name: string;
-  ip: string;
-  code: string;
-  since: number;
-}
-
-/** A LAN device this engine trusts until it is revoked. */
-export interface PairedDevice {
-  deviceId: string;
-  name: string;
-  created: number;
-  lastSeen: number;
-}
-
-/** The supervisor's `state` frame — what the desktop app reads too. */
-export interface SupervisorState {
-  status?: string;
-  enginePort?: number;
-  error?: string;
-  instances?: StudioInstance[];
-  lastHeartbeatOk?: boolean;
-  instanceCheck?: { state?: string; url?: string; message?: string };
-  pairRequests?: PairRequest[];
-  pairedDevices?: PairedDevice[];
-}
+/** The part of the supervisor's `state` frame this page reads, any key of it possibly absent. */
+export type SupervisorState = Partial<
+  Pick<
+    HostState,
+    | "status"
+    | "enginePort"
+    | "error"
+    | "instances"
+    | "lastHeartbeatOk"
+    | "instanceCheck"
+    | "pairRequests"
+    | "pairedDevices"
+  >
+>;
 
 interface K7RuntimePlugin {
   /** The latest snapshot and the engine's exit code, whichever are known yet. */

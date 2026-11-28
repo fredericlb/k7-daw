@@ -5,8 +5,8 @@
 import { spawn } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { loadServiceEnv } from "@studio/env";
 import { sccacheEnv } from "../../k7-daw-engine/scripts/sccache.mjs";
+import { loadServiceEnv } from "./serviceEnv.mjs";
 
 const backendRs = join(dirname(fileURLToPath(import.meta.url)), "..");
 // The e2e bed names a file of its own, so the checkout's env.yaml is neither written nor read.

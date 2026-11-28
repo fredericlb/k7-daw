@@ -27,7 +27,6 @@
     "@studio/k7-plugins": "*",
     "@studio/k7-sdk": "*",
     "@studio/k7-wasm": "*",
-    "@studio/panel-rules": "*",
     "@studio/project-shell": "*",
     "@studio/recorder": "*",
     "@studio/ui": "*",

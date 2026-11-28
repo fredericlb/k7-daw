@@ -14,7 +14,7 @@
 | `./input-channels` | `src/InputChannelBar.tsx` | The mono/stereo and channel picker for `io: in` modules. |
 | `./yaml-pane` | `apps/k7-daw-frontend/packages/ui-editor/src/YamlPane.tsx` | The CodeMirror pane — k7x for a workspace file, YAML for the module and playlist files of the side panes. |
 | `./param-drag` | `src/paramDrag.ts` | The drag payload of a parameter (MIME `application/x-studio-param`). |
-| `./ai-organize` | `src/aiOrganize.ts` | AI organize's request format and checks, re-exported from `@studio/panel-rules`. |
+| `./organize-stream` | `src/organizeStream.ts` | The reader of an AI organize run's NDJSON stream. |
 
 `src/ModuleBuilder.tsx` holds `ModuleScreen` and is over the usual size limit: the screen owns
 the four buffers and their save, and splitting it would scatter one transaction across files.

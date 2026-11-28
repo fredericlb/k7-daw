@@ -2,11 +2,11 @@
 // song's own tempo. (A Technics puts + at the BOTTOM; this is a fader on a screen, not a
 // platter, so it follows the screen convention.) See ../../docs/bpm.md.
 
-import { camelot, PITCH_CLASSES } from "@studio/audio-probe/key";
 import { Pencil } from "@studio/ui/icons";
 import { Slider } from "@studio/ui/slider";
 import { m } from "../../paraglide/messages.js";
 import { BPM_RANGE, PITCH_RANGE } from "../deckVocabulary";
+import { camelot, PITCH_CLASSES } from "../key.ts";
 import { CHANNEL_INPUT, notchAt, RAIL_V } from "./faderStyles";
 
 /** PL8 stores `C# minor`; the wheel wants `12A`. Parsed here rather than stored, so the mode's

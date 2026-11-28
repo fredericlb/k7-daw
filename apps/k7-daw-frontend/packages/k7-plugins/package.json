@@ -27,7 +27,6 @@
   "dependencies": {
     "@studio/k7-wasm": "*",
     "@studio/ui": "*",
-    "@studio/audio-probe": "*",
     "@studio/engine-browser": "*",
     "@studio/engine-protocol": "*",
     "@studio/graph-model": "*",

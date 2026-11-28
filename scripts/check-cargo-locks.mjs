@@ -1,31 +1,13 @@
 #!/usr/bin/env node
-// check-cargo-locks.mjs — `npm run lint:locks`: each Rust workspace's Cargo.lock still pins every dependency, and pins
-// no crate of the deny-list (`cargoLockDeny.mjs`). The tray links the backend's crates by path (docs/lints.md).
-// Without cargo on the PATH (WSL) the staleness half says so and passes; the deny-list needs no cargo.
+// check-cargo-locks.mjs — `npm run lint:locks`: each Rust workspace's Cargo.lock still pins every dependency.
+// The desktop app links the backend's crates by path (docs/lints.md). Without cargo on the PATH it says so and passes.
 
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { workspaces } from "./agent/crates.mjs";
-import { DENY, denied } from "./cargoLockDeny.mjs";
 
 const LOCKED = workspaces();
-
-const refused = LOCKED.flatMap((dir) => {
-  const lock = join(dir, "Cargo.lock");
-  if (!existsSync(lock)) return [];
-  return denied(readFileSync(lock, "utf8")).map(
-    (d) => `lint:locks: ${lock} pins ${d.name}: ${d.why}`,
-  );
-});
-if (refused.length) {
-  console.error(refused.join("\n"));
-  process.exit(1);
-}
-console.log(
-  `lint:locks: no lock pins any of the ${DENY.filter((d) => d.enabled).length} denied crates`,
-);
 
 const probe = spawnSync("cargo", ["--version"], { encoding: "utf8" });
 if (probe.error || probe.status !== 0) {

@@ -12,7 +12,8 @@
     "./module-ui": "./src/moduleUi.ts",
     "./input-channels": "./src/InputChannelBar.tsx",
     "./labels": "./src/labels.ts",
-    "./param-drag": "./src/paramDrag.ts"
+    "./param-drag": "./src/paramDrag.ts",
+    "./organize-stream": "./src/organizeStream.ts"
   },
   "scripts": {
     "build": "tsc --noEmit",

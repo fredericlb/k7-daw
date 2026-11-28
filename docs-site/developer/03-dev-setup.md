@@ -20,9 +20,8 @@ cp env.example.yaml env.yaml     # then fill it in
 `env.yaml` is the per-machine configuration and is gitignored (`env.yaml*`, so backups are ignored
 too). It has a `common` section applied to every service and one section per service named after
 the service's name; `k7-front` is the one that matters here. The dev front script reads it with
-`loadServiceEnv("k7-front")` from `@studio/env`, which finds the nearest `env.yaml` walking up
-from the working directory and layers `common` then the service section into the front's environment. Under a
-test runner it does not go looking for the file, so tests never pick up a developer's secrets.
+`loadServiceEnv("k7-front")` (`apps/k7-daw-backend/scripts/serviceEnv.mjs`), which finds the nearest `env.yaml` walking up
+from the working directory and layers `common` then the service section into the front's environment.
 
 The keys you need in dev:
 
