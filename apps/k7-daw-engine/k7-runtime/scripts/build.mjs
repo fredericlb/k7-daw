@@ -9,6 +9,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { withCompilerLauncher } from "../../scripts/sccache.mjs";
 import { cappedBuildEnv, takeBuildLock } from "./buildLock.mjs";
 
 const moteur = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -18,7 +19,7 @@ if (!preset) {
   process.exit(1);
 }
 const buildDir = join(moteur, "build", preset);
-const env = cappedBuildEnv();
+const env = withCompilerLauncher(cappedBuildEnv());
 
 function cmake(args) {
   const r = spawnSync("cmake", args, {

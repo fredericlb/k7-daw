@@ -17,7 +17,7 @@ Both projects define the same preset names in their `CMakePresets.json`. Build o
 | `macos-clang` | macOS | Ninja + AppleClang |
 | `android-arm64` | Android | Against `$ANDROID_NDK_HOME`; the engine becomes `libk7runtime.so` |
 
-Build presets pin `targets: ["k7-runtime"]`, so the engine's test targets are only built when named (which `run-tests.mjs` does). `$STUDIO_COMPILER_LAUNCHER` (ccache, sccache) is passed to CMake as the compiler launcher. `$STUDIO_FETCHCONTENT_DIR` moves FetchContent's downloads out of the build folder, so several presets share them.
+Build presets pin `targets: ["k7-runtime"]`, so the engine's test targets are only built when named (which `run-tests.mjs` does). `$STUDIO_COMPILER_LAUNCHER` (ccache, sccache) is passed to CMake as the compiler launcher; on a Mac `build.mjs` sets it to sccache when the machine has it. `$STUDIO_FETCHCONTENT_DIR` moves FetchContent's downloads out of the build folder, so several presets share them.
 
 Platform dependencies fetched at configure time: the Steinberg ASIO SDK on Windows (pinned by hash; set `ASIOSDK_DIR` to use a local copy), and a prebuilt ONNX Runtime per platform for the supervisor (DirectML on Windows).
 
