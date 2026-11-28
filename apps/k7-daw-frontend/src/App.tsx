@@ -168,7 +168,6 @@ import { createStatusLine } from "./statusLine";
 import { toastFailure } from "./toastFailure";
 // The shell's BROWSER composition point: k7's builtin plugins register their pane drawers here (apps/k7-daw-frontend/packages/k7-sdk/docs/sdk.md).
 import "./plugins";
-import { entityFile } from "@studio/k7-wasm/paths";
 import { cfg } from "@studio/project-shell/fileApi";
 import { Backdrop } from "@studio/ui/backdrop";
 import { placeSubject, placeWarnings, warningSentence } from "./engineWarnings";
@@ -192,7 +191,7 @@ import {
 } from "./reloadScope";
 import type { RollMode } from "./rollMode";
 import type { Pane, Panel } from "./routes";
-import type { RowKey, RowTarget } from "./rows";
+import type { RowKey } from "./rows";
 import { saveLabel } from "./saveLabel";
 import { useEngineLostToast, useProgressToast } from "./shell/engineToasts";
 import { FloatingBar } from "./shell/FloatingBar";
@@ -224,6 +223,7 @@ import { useMidiAndTakes } from "./shell/useMidiAndTakes";
 import { useProjectReads } from "./shell/useProjectReads";
 import { useProjectSession } from "./shell/useProjectSession";
 import { useProjectSurfaces } from "./shell/useProjectSurfaces";
+import { useRowFocus } from "./shell/useRowFocus";
 import { useShellPanes } from "./shell/useShellPanes";
 import { useTransportState } from "./shell/useTransportState";
 import { useUndoKeys } from "./shell/useUndoKeys";
@@ -1516,47 +1516,12 @@ export default function App({
     if (recordsPicture) preloadOutputPicture();
   }, [recordsPicture]);
 
-  // --- following a track across the panes ------------------------------------------
-
-  // A double-click on a timeline header says 'this one' to the whole shell; the nonce is what makes the SAME track re-frame.
-  const [graphFocus, setGraphFocus] = useState<{
-    id: string;
-    nonce: number;
-  } | null>(null);
-  const focusNonce = useRef(0);
-  // What the status line said about the file, so the canvas's answer is added to it rather than replacing it.
-  const focusLine = useRef("");
-  // Read through a ref: `openInEditor` follows fullscreen and focus, and the panels this is handed to are memoised.
-  const openInEditorRef = useLatest(openInEditor);
-  const focusRowInPanes = useCallback(
-    (target: RowTarget) => {
-      // Named, not fuzzy-matched: a lane lives in `nodes/`, or in a chain project's `tracks/` (apps/k7-daw-wasm/song/docs/chainFiles.md).
-      const files = editorRef.current?.files() ?? [];
-      const file =
-        entityFile(files, "nodes", target.id) ??
-        entityFile(files, "tracks", target.id);
-      const path = file && openInEditorRef.current(file, false);
-      focusLine.current = `${target.id} — ${path ?? m["status.noNodesFile"]()}`;
-      setStatus(focusLine.current);
-      focusNonce.current += 1;
-      setGraphFocus({ id: target.id, nonce: focusNonce.current });
-      // …and the lane's modules, side by side, in the event panel; the framing above still happens — a picture lane's too.
-      if (target.kind === "track" || target.kind === "video")
-        openEvent({ kind: "trackModules", trackId: target.id });
-    },
-    [openEvent],
-  );
-  // The canvas reports what the framing found: a track wired to nothing has to say so, or the double-click reads as a miss.
-  const reportFramed = useCallback((chains: number) => {
-    setStatus(
-      chains
-        ? chains > 1
-          ? m["status.framedMany"]({ line: focusLine.current, count: chains })
-          : m["status.framedOne"]({ line: focusLine.current })
-        : m["status.framedNone"]({ line: focusLine.current }),
-    );
-  }, []);
-
+  const { graphFocus, focusRowInPanes, reportFramed } = useRowFocus({
+    editorRef,
+    openEvent,
+    openInEditor,
+    setStatus,
+  });
   // What the entry under the pointer DOES, borrowing the status line while the menu is open — see ContextMenu.tsx's `onHint`.
   const setMenuHint = statusStore.hint;
   // Read through a ref: the graph's insert callbacks are built on this one, and the chains pane is memoised.
