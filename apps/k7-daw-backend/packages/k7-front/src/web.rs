@@ -170,9 +170,7 @@ pub fn is_allowed_origin(origin: &str, request_host: &str) -> bool {
         return true;
     }
     // This front under another of the machine's names (`localhost` for `127.0.0.1`), its own port and no other.
-    let Some((asked_host, asked_port)) = asked.rsplit_once(':') else {
-        return false;
-    };
+    let (asked_host, asked_port) = asked.rsplit_once(':').unwrap_or((asked.as_str(), "80"));
     is_loopback_hostname(hostname)
         && is_loopback_hostname(asked_host)
         && u.port_or_known_default().map(|p| p.to_string()).as_deref() == Some(asked_port)
@@ -319,6 +317,10 @@ mod tests {
             "studio.lan:18789"
         ));
         assert!(!is_allowed_origin("http://localhost", "127.0.0.1:18789"));
+        assert!(
+            is_allowed_origin("http://localhost", "127.0.0.1"),
+            "a Host with no port is port 80"
+        );
     }
 
     #[test]

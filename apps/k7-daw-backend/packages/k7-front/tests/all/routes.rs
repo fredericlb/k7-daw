@@ -161,7 +161,7 @@ async fn a_cross_site_write_is_refused_and_a_preflight_answered() {
         request(
             "OPTIONS",
             "/api/preferences",
-            &["Origin: http://127.0.0.1:5173".into()],
+            &["Origin: http://localhost".into()],
             "",
         ),
     )
@@ -169,8 +169,25 @@ async fn a_cross_site_write_is_refused_and_a_preflight_answered() {
     assert!(pre.starts_with("HTTP/1.1 204"), "{pre}");
     assert!(
         pre.to_ascii_lowercase()
-            .contains("access-control-allow-origin: http://127.0.0.1:5173"),
+            .contains("access-control-allow-origin: http://localhost"),
         "{pre}"
+    );
+    // Another server of this machine is another site: no credentials are lent to it.
+    let other = send(
+        f.addr,
+        request(
+            "OPTIONS",
+            "/api/preferences",
+            &["Origin: http://127.0.0.1:5173".into()],
+            "",
+        ),
+    )
+    .await;
+    assert!(
+        !other
+            .to_ascii_lowercase()
+            .contains("access-control-allow-origin"),
+        "{other}"
     );
 }
 
