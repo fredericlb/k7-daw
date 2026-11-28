@@ -49,7 +49,7 @@ async fn a_local_workspace_orders_its_files_and_each_edit_in_its_own_room() {
     let a = r.acct.attach(&root, WS).await.unwrap().unwrap();
     assert_eq!(room(&r.acct, &a.log_dir, FILE), (1.0, Some(V1.into())));
     swap(&root, FILE, V2);
-    a.handle.capture(vec![FILE.to_string()]).await;
+    a.handle.flush().await;
     wait_for("the edit is ordered", || {
         room(&r.acct, &a.log_dir, FILE).0 == 2.0
     })
@@ -90,7 +90,7 @@ async fn the_page_a_checkpoint_a_diff_and_a_restore_answer_from_the_device() {
     put(&root, FILE, V1);
     let a = r.acct.attach(&root, WS).await.unwrap().unwrap();
     swap(&root, FILE, V2);
-    a.handle.capture(vec![FILE.to_string()]).await;
+    a.handle.flush().await;
     wait_for("the edit", || room(&r.acct, &a.log_dir, FILE).0 == 2.0).await;
     let page = Ask::Page {
         before: None,
@@ -141,4 +141,29 @@ async fn the_page_a_checkpoint_a_diff_and_a_restore_answer_from_the_device() {
     tokio::time::sleep(Duration::from_millis(400)).await;
     assert_eq!(room(&r.acct, &a.log_dir, FILE), (3.0, Some(V1.into())));
     r.acct.stop_all().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_history_with_a_blob_cache_left_beside_it_reads_on_and_the_cache_is_left_alone() {
+    let r = rig("history-leftover");
+    let root = format!("{}/{WS}", r.workspaces);
+    put(&root, FILE, V1);
+    put(&root, "song.k7/take.wav", [0u8, 1, 2, 3]);
+    let a = r.acct.attach(&root, WS).await.unwrap().unwrap();
+    let log_dir = a.log_dir.clone();
+    let held = room(&r.acct, &log_dir, "song.k7/take.wav");
+    assert_eq!(held.0, 1.0);
+    r.acct.stop_all().await;
+    r.acct.histories().release(&log_dir);
+    // What a log folder may already hold: a blob cache, here with a list that does not even parse.
+    put(&log_dir, "blobs/pending.json", "{");
+    let second = again(&r);
+    second.attach(&root, WS).await.unwrap().unwrap();
+    swap(&root, FILE, V2);
+    second.attached_at(&root).unwrap().handle.flush().await;
+    wait_for("the edit", || room(&second, &log_dir, FILE).0 == 2.0).await;
+    assert_eq!(room(&second, &log_dir, "song.k7/take.wav").1, held.1);
+    let left = std::fs::read_to_string(format!("{log_dir}/blobs/pending.json")).unwrap();
+    assert_eq!(left, "{");
+    second.stop_all().await;
 }

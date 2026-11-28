@@ -232,8 +232,8 @@ stays as terse as a hand-written one, and `undefined` entries are pruned recursi
 mean "not written" rather than "written null". Each widget goes on ONE line
 (`w1: { type: "knob", col: 0, row: 0 },`) — the shape these files already have by hand, and what keeps
 moving a knob to a one-line diff — on every tab too, a tab written `name("Osc").widgets({ … })` above
-its widgets (`pages.md`). Every writer of a panel prints through `@studio/panel-rules/panel-text`,
-whose `isWidgetAt` says which nodes those are, so the grid and AI organize lay a widget out alike.
+its widgets (`pages.md`). Every writer of a panel prints through the song crate's
+`modules/ui/write.rs` (`panelRules.md`), so the grid and AI organize lay a widget out alike.
 
 **Range fields belong to the NUMERIC kinds only.** A `min` on a toggle fails to load and takes the
 graph node with it, so the test names the numeric kinds: a "not label/waveform" test holds

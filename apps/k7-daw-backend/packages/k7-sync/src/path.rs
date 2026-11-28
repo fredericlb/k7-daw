@@ -1,13 +1,10 @@
-//! path.rs — the names a replica gives the relay, checked before any reaches the disk: a workspace file's path
-//! (`@studio/live-sync`'s `path.ts`), a workspace name, a library name, and the room folder they make.
+//! path.rs — the names checked before any reaches the disk: a workspace file's path (`@studio/live-sync`'s `path.ts`),
+//! a workspace name, and the room folder it makes.
 //! What a reader gets wrong: a room folder is the workspace name ENCODED, so no name can climb out of `.sync-relay`.
 
 use std::path::{Path, PathBuf};
 
 use crate::json::{encode_uri_component, utf16_len};
-
-/// The prefix that names a room of the shared account (the libraries) rather than one of the caller's.
-pub const SHARED_PREFIX: &str = "@lib/";
 
 /// The folder under an account's that holds its rooms.
 pub const RELAY_DIR: &str = ".sync-relay";
@@ -56,43 +53,11 @@ pub fn is_workspace_name(w: &str) -> bool {
         && !w.contains('\u{0}')
 }
 
-/// Names a library cannot take (`RESERVED_LIBRARY_NAMES` in `song-schema`).
-const RESERVED_LIBRARY_NAMES: [&str; 6] = [
-    "engine",
-    "workspace",
-    "account",
-    "meta",
-    "studio",
-    "mediatek",
-];
-
-/// `isLibraryName`: lowercase letters, digits and dashes, starting with a letter or digit, at most 40.
-pub fn is_library_name(name: &str) -> bool {
-    let b = name.as_bytes();
-    let ok = |c: &u8| c.is_ascii_lowercase() || c.is_ascii_digit();
-    !b.is_empty()
-        && b.len() <= 40
-        && ok(&b[0])
-        && b[1..].iter().all(|c| ok(c) || *c == b'-')
-        && !RESERVED_LIBRARY_NAMES.contains(&name)
-}
-
 /// A room's folder under an account's.
 pub fn room_dir(account: &Path, workspace: &str) -> PathBuf {
     account
         .join(RELAY_DIR)
         .join(encode_uri_component(workspace))
-}
-
-/// Why a `hello` or `batch` cannot name this room, or None (`roomNameError`).
-pub fn room_name_error(workspace: &str, shared: bool) -> Option<&'static str> {
-    let Some(name) = workspace.strip_prefix(SHARED_PREFIX) else {
-        return (!is_workspace_name(workspace)).then_some("not a workspace name");
-    };
-    if !shared {
-        return Some("no library is followed here");
-    }
-    (!is_library_name(name)).then_some("not a library name")
 }
 
 #[cfg(test)]
@@ -131,17 +96,6 @@ mod tests {
         assert!(!is_workspace_name(".."));
         assert!(!is_workspace_name("a/b"));
         assert!(!is_workspace_name(&"x".repeat(256)));
-        assert!(is_library_name("k7-core"));
-        assert!(!is_library_name("-x"));
-        assert!(!is_library_name("Core"));
-        assert!(!is_library_name("meta"));
-        assert!(!is_library_name("mediatek"));
-        assert_eq!(
-            room_name_error("@lib/k7-core", false),
-            Some("no library is followed here")
-        );
-        assert_eq!(room_name_error("@lib/K", true), Some("not a library name"));
-        assert_eq!(room_name_error("@lib/k7-core", true), None);
         assert_eq!(
             room_dir(Path::new("/d"), "a b/"),
             Path::new("/d").join(".sync-relay").join("a%20b%2F")

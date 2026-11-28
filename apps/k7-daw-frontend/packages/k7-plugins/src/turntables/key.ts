@@ -1,5 +1,5 @@
 // key.ts — the Camelot wheel: where a key sits on the DJ's wheel, the one part of key detection a page reads.
-// The detector itself is not here; see ../docs/key.md.
+// The detector itself is not here; see ../../docs/turntables/key.md.
 
 /** The twelve, C first — the order a tonic index counts in. */
 export const PITCH_CLASSES = [

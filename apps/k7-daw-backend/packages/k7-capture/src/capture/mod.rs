@@ -1,8 +1,7 @@
 //! capture — every change to a workspace's files, whoever made it, as batches of ops (`liveCapture.ts`, rule for rule).
 //! Synchronous over a `Clock`: the timers, the watcher and the window's epoch are the worker's (C3), which calls the
-//! `on_*` handlers below. What a reader gets wrong: a file written for ANOTHER replica reaches the ledger after it landed.
+//! `on_*` handlers below. What a reader gets wrong: a file landed by a pull or a restore reaches the ledger after it landed.
 
-mod blobs;
 mod deferred;
 mod diff;
 mod learn;
@@ -14,17 +13,12 @@ use std::sync::Arc;
 
 use indexmap::{IndexMap, IndexSet};
 use k7_file_service::filter;
-use k7_file_service::paths::{dirname, join};
-use k7_replica::blob::BlobId;
 use k7_replica::ops::K7x;
 use serde_json::Value;
 
-use crate::cache::BlobCache;
-use crate::confirmed::ConfirmedDir;
 use crate::disk::confined_path;
 use crate::index::BlobIndex;
 use crate::ledger::Known;
-pub use blobs::Fetched;
 use deferred::Deferred;
 pub use diff::{DIRTY_SWEEP, Step};
 pub use walk::{files_under, through_link};
@@ -49,16 +43,6 @@ pub trait Baseline: Send + Sync {
     fn get(&self, file: &str) -> io::Result<Option<String>>;
 }
 
-impl Baseline for ConfirmedDir {
-    fn files(&self) -> io::Result<Vec<String>> {
-        k7_replica::Confirmed::files(self)
-    }
-
-    fn get(&self, file: &str) -> io::Result<Option<String>> {
-        k7_replica::Confirmed::get(self, file)
-    }
-}
-
 pub struct Options {
     pub root: String,
     pub replica: String,
@@ -66,9 +50,7 @@ pub struct Options {
     pub skip: fn(&str) -> bool,
     /// Never read as text: known by its blob ref.
     pub is_binary: fn(&str) -> bool,
-    /// The local blob cache; without one a binary still has a ref, but no bytes are kept to send or write.
-    pub blob_dir: Option<String>,
-    /// Where the binaries' hashes are kept across restarts; beside the blob cache's folder by default.
+    /// Where the files' hashes are kept across restarts; none keeps them nowhere.
     pub index_file: Option<String>,
     /// A binary modified more recently than this is still being written: it waits rather than travel half-written.
     pub binary_settle_ms: f64,
@@ -89,7 +71,6 @@ impl Options {
             replica: replica.to_string(),
             skip: filter::skip,
             is_binary: filter::is_binary,
-            blob_dir: None,
             index_file: None,
             binary_settle_ms: 1000.0,
             active_ms: 2.0 * 60_000.0,
@@ -117,7 +98,6 @@ pub struct LiveCapture {
     pub(super) window_closed: bool,
     pub(super) labels: Vec<String>,
     pub(super) local: u64,
-    pub(super) cache: Option<BlobCache>,
     pub(super) index: Option<BlobIndex>,
     pub(super) young: IndexSet<String>,
     pub(super) young_due: Option<f64>,
@@ -130,24 +110,15 @@ pub struct LiveCapture {
     pub(super) baseline: Option<Arc<dyn Baseline>>,
     pub(super) deferred: Deferred,
     pub(super) emitted: Vec<Value>,
-    pub(super) missing: Vec<BlobId>,
     pub(super) reads: Option<std::sync::Arc<std::sync::Mutex<Vec<String>>>>,
     pub(super) work: u64,
-    /// Files written without a flush (`write_known_batched`), until `take_unsynced` hands them to the durability pass.
-    pub(super) unsynced: Vec<std::path::PathBuf>,
 }
 
 impl LiveCapture {
     pub fn new(o: Options) -> Self {
-        let index_file = o.index_file.clone().or_else(|| {
-            o.blob_dir
-                .as_ref()
-                .map(|d| join(&[&dirname(d), "blob-index.json"]))
-        });
         let now = o.clock.now_ms();
         LiveCapture {
-            cache: o.blob_dir.as_deref().map(BlobCache::new),
-            index: index_file.as_deref().map(BlobIndex::open),
+            index: o.index_file.as_deref().map(BlobIndex::open),
             deferred: Deferred::new(&o.root),
             ledger: IndexMap::new(),
             dirty: IndexSet::new(),
@@ -166,10 +137,8 @@ impl LiveCapture {
             watching: false,
             baseline: None,
             emitted: vec![],
-            missing: vec![],
             reads: None,
             work: 0,
-            unsynced: Vec::new(),
             o,
         }
     }
@@ -230,11 +199,6 @@ impl LiveCapture {
         std::mem::take(&mut self.emitted)
     }
 
-    /// The blobs a written ref asked for since the last call, as `onMissingBlob` hears them.
-    pub fn take_missing(&mut self) -> Vec<BlobId> {
-        std::mem::take(&mut self.missing)
-    }
-
     /// What was said since the last call, for the worker to log.
     pub fn take_notes(&mut self) -> Vec<String> {
         self.deferred.take_notes()
@@ -261,15 +225,15 @@ impl LiveCapture {
         self.work
     }
 
+    /// Tests only: every file the ledger knows.
+    #[doc(hidden)]
+    pub fn text_files(&self) -> Vec<String> {
+        self.ledger.keys().cloned().collect()
+    }
+
     /// Count the workspace files read from now on; `take_reads` answers them.
     pub fn track_reads(&mut self) {
         self.reads = Some(Default::default());
-    }
-
-    /// The list `track_reads` fills, for a test that counts it from a closure that cannot reach the capture.
-    #[doc(hidden)]
-    pub fn reads_probe(&self) -> Option<std::sync::Arc<std::sync::Mutex<Vec<String>>>> {
-        self.reads.clone()
     }
 
     pub fn take_reads(&mut self) -> Vec<String> {

@@ -16,32 +16,6 @@ pub struct Known {
     pub text: Option<String>,
     /// An opaque file's blob ref.
     pub r#ref: Option<String>,
-    /// Known by its ref but not on disk yet: its bytes are being fetched, and its absence is no removal.
-    pub pending: bool,
-}
-
-/// What the ledger says a file shows, enough to tell whether a given text is already on the disk without reading it.
-#[derive(Debug, Clone, PartialEq)]
-pub enum View {
-    Absent,
-    /// A k7x file: its exact text.
-    Text(String),
-    /// Any other text file: the `textHash` of its text, which is how the capture itself tells a change.
-    Hash(String),
-    /// An opaque file: its blob ref.
-    Ref(String),
-}
-
-impl View {
-    pub fn is(&self, text: Option<&str>) -> bool {
-        match (self, text) {
-            (View::Absent, None) => true,
-            (View::Text(t), Some(x)) => t == x,
-            (View::Hash(h), Some(x)) => k7_js::number::text_hash(x) == *h,
-            (View::Ref(r), Some(x)) => r == x,
-            _ => false,
-        }
-    }
 }
 
 /// A file whose text the ledger keeps, to diff its next change into path ops: a k7x document.

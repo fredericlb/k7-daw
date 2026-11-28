@@ -5,29 +5,26 @@
 mod handle;
 mod window;
 
-use std::collections::VecDeque;
 use std::io;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
 use k7_file_service::watch::Sink;
-use k7_replica::blob::BlobId;
 use serde_json::Value;
 use tokio::sync::mpsc;
 use tokio::time::sleep_until;
 
-use crate::capture::{Baseline, DIRTY_SWEEP, LiveCapture, Options, QUIET_MS, RECONCILE_MS, Step};
+use crate::capture::{Baseline, LiveCapture, Options, QUIET_MS, RECONCILE_MS, Step};
 use crate::feed::{Feed, GATHER};
 use crate::source::Source;
 pub use handle::Handle;
-use handle::{Entry, Msg, Published, Tried};
+use handle::{Msg, Published};
 pub use window::Window;
 
 /// What a worker tells its owner; each is a tell, so no worker ever waits on the owner (2123, 2124).
 pub trait Out: Send + Sync + 'static {
     fn batch(&self, root: &str, batch: Value);
-    fn missing(&self, root: &str, blobs: Vec<BlobId>);
     fn note(&self, root: &str, line: &str);
     fn feed(&self, root: &str, paths: Vec<String>, generation: u64);
 }
@@ -51,10 +48,6 @@ impl Default for Timing {
         }
     }
 }
-
-/// Tries in a row an entry may make before the worker reads its mailbox.
-const AGAIN_AT_MOST: u32 = 8;
-const AGAIN_PAUSE: Duration = Duration::from_millis(20);
 
 /// A call a test makes between a scan's walk and its commit, which is where a window can open.
 pub type Hook = Arc<dyn Fn() + Send + Sync>;
@@ -146,13 +139,10 @@ struct Worker {
     sink: Sink,
     deps: Deps,
     feed: Feed,
-    queue: VecDeque<Entry>,
     first: bool,
     quiet_at: Option<Instant>,
     young_at: Option<Instant>,
     sweep_at: Instant,
-    again_at: Option<Instant>,
-    scan_wait: bool,
 }
 
 impl Worker {
@@ -167,17 +157,12 @@ impl Worker {
             published: h.published.clone(),
             sink,
             deps,
-            queue: VecDeque::new(),
             first,
             quiet_at: None,
             young_at: None,
-            again_at: None,
-            scan_wait: false,
         };
         w.watching(up);
         w.after_step();
-        let published = w.published.clone();
-        published.publish_pending(w.cap());
         w
     }
 
@@ -203,10 +188,8 @@ impl Worker {
         f: impl FnOnce(&mut LiveCapture) -> R + Send + 'static,
     ) -> Option<R> {
         let mut cap = self.cap.take()?;
-        let published = self.published.clone();
         match tokio::task::spawn_blocking(move || {
             let r = f(&mut cap);
-            published.publish_pending(&cap);
             (cap, r)
         })
         .await
@@ -223,19 +206,15 @@ impl Worker {
         }
     }
 
-    /// What a step left for the owner: batches, blobs asked for, notes and the paths the feed gathers.
+    /// What a step left for the owner: batches, notes and the paths the feed gathers.
     fn after_step(&mut self) {
         let (root, out) = (self.root.clone(), self.deps.out.clone());
         let cap = self.cap();
         let batches = cap.take_batches();
-        let missing = cap.take_missing();
         let (notes, paths, generation) = (cap.take_notes(), cap.take_paths(), cap.generation());
         let (young, armed) = (cap.until_young(), cap.quiet_armed());
         for b in batches {
             out.batch(&root, b);
-        }
-        if !missing.is_empty() {
-            out.missing(&root, missing);
         }
         for n in notes {
             out.note(&root, &n);
@@ -269,7 +248,6 @@ impl Worker {
                 self.young_at,
                 self.feed.due(),
                 Some(self.sweep_at),
-                self.again_at,
             ];
             let wake = due.into_iter().flatten().min().unwrap_or(self.sweep_at);
             tokio::select! {
@@ -292,7 +270,6 @@ impl Worker {
                 },
                 () = sleep_until(wake.into()) => self.tick().await,
             }
-            self.drain_entries().await;
         }
     }
 
@@ -314,21 +291,9 @@ impl Worker {
             Msg::Run(task) => {
                 self.blocking(task).await;
             }
-            Msg::Entry(entry) => {
-                self.queue.push_back(entry);
-                self.published.entries.fetch_add(1, Ordering::SeqCst);
-            }
             Msg::Flush(done) => {
                 self.flush(true).await;
                 // The scan's batch is with the owner before the caller hears the scan is over.
-                if !self.dead() {
-                    self.after_step();
-                }
-                let _ = done.send(());
-            }
-            Msg::Capture(files, done) => {
-                self.capture(files).await;
-                // The owner hears the scan's batch before it hears this answer (2122).
                 if !self.dead() {
                     self.after_step();
                 }
@@ -341,9 +306,6 @@ impl Worker {
     /// Whichever timers are due.
     async fn tick(&mut self) {
         let now = Instant::now();
-        if self.again_at.is_some_and(|t| t <= now) {
-            self.again_at = None;
-        }
         if self.young_at.is_some_and(|t| t <= now) {
             self.young_at = None;
             self.cap().on_young();
@@ -402,76 +364,6 @@ impl Worker {
             finish(cap, &win, step, epoch);
         })
         .await;
-    }
-
-    /// A scan of just the named files, committed like any other only if no window opened since it began (2121).
-    async fn capture(&mut self, files: Vec<String>) {
-        if files.len() > DIRTY_SWEEP {
-            return self.flush(true).await;
-        }
-        let win = self.window.clone();
-        let epoch = win.epoch();
-        if win.count() != 0 {
-            return;
-        }
-        self.blocking(move |cap| {
-            let step = cap.step_files(&files);
-            finish(cap, &win, step, epoch);
-        })
-        .await;
-    }
-
-    /// Entries queued while a window was open, in the order asked, each only while none is (2122, 2127).
-    async fn drain_entries(&mut self) {
-        // What a scan just emitted is with the owner before an entry merges over the files it changed.
-        if !self.dead() {
-            self.after_step();
-        }
-        let mut again = 0;
-        // The head entry waits for a sweep that a closed window asked for: nothing is tried before it commits.
-        if self.scan_wait {
-            if self.dead() || self.cap().window_closed() {
-                return;
-            }
-            self.scan_wait = false;
-        }
-        while self.window.count() == 0 {
-            let Some(mut entry) = self.queue.pop_front() else {
-                break;
-            };
-            let win = self.window.clone();
-            let ran = self
-                .blocking(move |cap| {
-                    let tried = entry(cap, &win);
-                    (entry, tried)
-                })
-                .await;
-            match ran {
-                Some((entry, Tried::Window)) => {
-                    self.queue.push_front(entry);
-                    break;
-                }
-                Some((entry, Tried::Scan)) => {
-                    self.queue.push_front(entry);
-                    self.scan_wait = true;
-                    break;
-                }
-                Some((entry, Tried::Again)) => {
-                    self.queue.push_front(entry);
-                    again += 1;
-                    // A disk that moves at every try yields to the mailbox, then tries again shortly.
-                    if again >= AGAIN_AT_MOST {
-                        self.again_at = Some(Instant::now() + AGAIN_PAUSE);
-                        break;
-                    }
-                }
-                Some(_) => {
-                    again = 0;
-                    self.after_step();
-                }
-                None => break,
-            }
-        }
     }
 
     /// A step panicked: the worker ends as stopped, its root unpinned, and its owner starts another (2128).

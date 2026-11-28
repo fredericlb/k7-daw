@@ -45,8 +45,6 @@ It sets `testTimeout` and `hookTimeout` to 30 seconds.
 A package's own `vitest.config.ts` (`k7-wasm`, `k7x`) **replaces** the root one, so a package that needs the
 timeouts repeats them.
 
-`@studio/env` never reads `env.yaml` under a test runner, so tests do not see local secrets.
-
 ### Writing a test
 
 - Put it next to the file: `foo.ts` and `foo.test.ts`. Knip treats `*.test.*`, `*.bench.*` and

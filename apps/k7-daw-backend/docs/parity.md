@@ -65,7 +65,7 @@ vectors, which node's TypeScript wrote (`settleFileOp`, `applyFileOp`, `fileOpFo
 | a settle that runs long | no limit | no limit: the work is linear in the file, so no timeout parks an op |
 | a lone surrogate in a keyed value | kept | not reachable: serde_json cannot hold one, so no op carrying one reaches the room |
 
-None of these changes what two peers converge on, so the sync protocol's version is unchanged (decision 4-11).
+None of these changes the files a log rebuilds, so the log's version is unchanged (decision 4-11).
 
 ### What each proof covers
 
@@ -136,7 +136,7 @@ would take over an hour.
 
 ## The replica
 
-What is left of the replica (`apps/k7-daw-backend/packages/k7-replica`, `files/replica.md`) is native for whole texts, removals, hashes and
+`apps/k7-daw-backend/packages/k7-replica` (`files/replica.md`) is native for whole texts, removals, hashes and
 blob refs, with the k7x diff and replay native in `k7-sync` (step 4).
 
 | proof | what it holds |

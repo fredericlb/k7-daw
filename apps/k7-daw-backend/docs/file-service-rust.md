@@ -13,7 +13,7 @@ workspace's folder, called by the front's routes (`apps/k7-daw-backend/packages/
 | every route's method, path, status, body shape and sentence, as the clients read it; a difference is in "Where it answers differently" below, or it is a bug | the frontend and the specs read them; `@studio/web-protocol`'s types are the answers' shapes |
 | the answers stay `@studio/web-protocol`'s hand-written types, and Rust serializes them in the TypeScript literal's key order | no route changes shape, so the frontend imports nothing new |
 | the engine's `ProjectDoc`, and every compiled view, comes from the `song` crate | one compiler answers every route |
-| the relay's wire (`SYNC_PROTO` and its frames) is unchanged by the native capture | the relay (`k7-sync`) and every replica keep syncing |
+| the history on disk (entries, segments, snapshots) is unchanged by the native capture | a log another build wrote keeps reading (`files/history.md`) |
 
 ## The rules every piece follows
 

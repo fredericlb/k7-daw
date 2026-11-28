@@ -31,11 +31,6 @@ resolves without compiling, so it needs neither tauri's system libraries nor a b
 `lint:locks` when a branch touches any `Cargo.toml` or `Cargo.lock`. Where cargo is
 not on the PATH the script says so and passes.
 
-The same script holds a deny-list (`scripts/cargoLockDeny.mjs`) over every lock: a crate pinned there fails the check
-whatever depends on it. An entry carries `enabled`, so a list can name a crate before its removal lands; the removal
-flips it by changing one constant, and `scripts/check-cargo-locks.test.mjs` proves an enabled entry refuses a
-lock that pins it (`scripts/fixtures/locks/`). `ci:local` runs it beside `lint:docs`.
-
 Every workspace is held the same way, and none is listed by hand: `scripts/agent/crates.mjs` reads the tracked
 `Cargo.toml` files and the members of the backend's and the browser's workspaces (`docs/rust-builds.md`).
 `lint:rustfmt`, `mac-checks.sh`, `win-clippy.sh` and `areas.mjs` read the same list, and

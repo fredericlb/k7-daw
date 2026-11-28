@@ -3,7 +3,7 @@
 The module builder's **AI organize** (`apps/k7-daw-frontend/packages/ui-module-builder/docs/aiOrganize.md` says what it does and
 how the answer is judged) needs a host for two things the builder cannot do: spend an account's Claude key,
 and keep that key from every page. k7 puts the whole conversation on that side of the line. The page sends one
-request and draws the stream (`apps/k7-daw-frontend/src/api.ts`, the reader in `@studio/panel-rules/organize-stream`);
+request and draws the stream (`apps/k7-daw-frontend/src/api.ts`, the reader in `@studio/ui-module-builder/organize-stream`);
 the front's `POST /api/ai/organize` (`apps/k7-daw-backend/packages/k7-front/src/routes/ai/organize.rs`) asks the
 model, checks the answer with the song crate's rules, hands the mistakes back once, and answers the panel or the error.
 

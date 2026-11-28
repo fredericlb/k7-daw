@@ -10,15 +10,14 @@ use k7_js::number::text_hash;
 use k7_replica::blob::{BlobId, blob_ref, parse_blob_ref};
 
 use super::{Baseline, LiveCapture, files_under};
-use crate::cache::{sha256_bytes, sha256_file};
 use crate::disk::confined_path;
+use crate::hash::{sha256_bytes, sha256_file};
 use crate::ledger::{Known, SETTLE_MS, keeps_text, looks_binary, mtime_ms, stamp_of, text_ceiling};
 
 /// A file as it is: its ledger entry, its text (or its blob ref when it is opaque), and whether a copy was newly kept.
 pub struct Probed {
     pub now: Known,
     pub text: String,
-    pub fresh: Option<bool>,
 }
 
 /// What `look` found: a file that cannot be read now is neither present nor absent.
@@ -87,7 +86,6 @@ impl LiveCapture {
                     hash,
                     text: kept,
                     r#ref,
-                    pending: false,
                 },
             );
         }
@@ -101,7 +99,7 @@ impl LiveCapture {
             if self.reached_by_link(&rel)? {
                 continue;
             }
-            match self.probe(&rel, false, None) {
+            match self.probe(&rel, true, None) {
                 Ok(p) => out.push((rel, p.text)),
                 Err(e) if e.kind() == ErrorKind::NotFound => {}
                 Err(e) => return Err(e),
@@ -184,10 +182,9 @@ impl LiveCapture {
                 hash,
                 text: None,
                 r#ref: None,
-                pending: false,
             }));
         }
-        Ok(Some(self.probe(rel, false, Some((&abs, &md)))?.now))
+        Ok(Some(self.probe(rel, true, Some((&abs, &md)))?.now))
     }
 
     pub(super) fn walk(&self, scope: &str) -> io::Result<Vec<String>> {
@@ -203,8 +200,8 @@ impl LiveCapture {
         std::fs::read(abs)
     }
 
-    /// One workspace read, counted when `track_reads` is on; `&self`, so `peek` counts too.
-    pub(super) fn count_read(&self, rel: &str) {
+    /// One workspace read, counted when `track_reads` is on.
+    fn count_read(&self, rel: &str) {
         if let Some(reads) = &self.reads {
             reads
                 .lock()
@@ -213,11 +210,11 @@ impl LiveCapture {
         }
     }
 
-    /// The file as it is: its entry, and its text or its blob ref when opaque; with `keep` the COPY in the cache is hashed.
+    /// The file as it is: its entry, and its text or its blob ref when opaque; `indexed` lets the index stand for a read.
     pub(super) fn probe(
         &mut self,
         rel: &str,
-        keep: bool,
+        indexed: bool,
         seen: Option<(&str, &std::fs::Metadata)>,
     ) -> io::Result<Probed> {
         let (abs, md) = match seen {
@@ -229,7 +226,7 @@ impl LiveCapture {
             }
         };
         let stamp = stamp_of(md.len(), mtime_ms(&md));
-        let opaque = |id: BlobId, fresh: Option<bool>| -> io::Result<Probed> {
+        let opaque = |id: BlobId| -> io::Result<Probed> {
             let r = blob_ref(&id.hash, id.size as u64)
                 .map_err(|e| io::Error::new(ErrorKind::InvalidData, e))?;
             let now = Known {
@@ -237,26 +234,19 @@ impl LiveCapture {
                 hash: text_hash(&r),
                 text: None,
                 r#ref: Some(r.clone()),
-                pending: false,
             };
-            Ok(Probed {
-                now,
-                text: r,
-                fresh,
-            })
+            Ok(Probed { now, text: r })
         };
-        // An unchanged binary is known by the hash it had: only one about to be sent is read.
-        if !keep && let Some(id) = self.index.as_ref().and_then(|i| i.get(rel, &stamp)) {
-            return opaque(id, None);
+        // An unchanged binary is known by the hash it had.
+        if indexed && let Some(id) = self.index.as_ref().and_then(|i| i.get(rel, &stamp)) {
+            return opaque(id);
         }
         if self.opaque_by_name(rel, md.len()) {
-            let (id, fresh) = self.identify(&abs, keep, None)?;
-            return opaque(id, fresh);
+            return opaque(sha256_file(&abs)?);
         }
         let buf = self.read_file(rel, &abs)?;
         if looks_binary(&buf) {
-            let (id, fresh) = self.identify(&abs, keep, Some(&buf))?;
-            return opaque(id, fresh);
+            return opaque(sha256_bytes(&buf));
         }
         let text = String::from_utf8_lossy(&buf).into_owned();
         let hash = text_hash(&text);
@@ -273,23 +263,8 @@ impl LiveCapture {
                 hash,
                 text: kept,
                 r#ref: None,
-                pending: false,
             },
             text,
-            fresh: None,
         })
-    }
-
-    fn identify(
-        &self,
-        abs: &str,
-        keep: bool,
-        buf: Option<&[u8]>,
-    ) -> io::Result<(BlobId, Option<bool>)> {
-        match (&self.cache, keep, buf) {
-            (Some(c), true, _) => c.snapshot(abs).map(|s| (s.id, Some(s.fresh))),
-            (_, _, Some(b)) => Ok((sha256_bytes(b), None)),
-            _ => sha256_file(abs).map(|id| (id, None)),
-        }
     }
 }

@@ -17,6 +17,10 @@ import {
   type PluginParamInfo,
   type StateFrame,
 } from "@studio/engine-protocol/decode";
+import type {
+  HostPairedDevice,
+  HostPairRequest,
+} from "@studio/engine-protocol/generated";
 import { forSession } from "@studio/engine-protocol/sessions";
 import { EngineLink } from "./engineLink.ts";
 
@@ -47,14 +51,7 @@ export interface EngineWarning {
 type WarningCb = (w: EngineWarning) => void;
 type IoLevelsCb = (l: IoLevels) => void;
 /** A LAN device waiting for the musician, as the engine lists them to the machine's own clients — docs/pairing.md. */
-export interface PairRequest {
-  requestId: string;
-  name: string;
-  ip: string;
-  /** What the device shows; the musician checks the two match before approving. */
-  code: string;
-  since: number;
-}
+export type PairRequest = HostPairRequest;
 /** The engine runs without external plugins after quick crashes; the file it names is the likeliest culprit — apps/k7-daw-backend/packages/k7-supervisor/docs/crashLoop.md. */
 export interface EngineSafeMode {
   crashes: number;
@@ -72,12 +69,7 @@ export interface EngineSessionInfo {
   playing: boolean;
 }
 /** A device paired with this engine; its key never leaves the engine again after the approval. */
-export interface PairedDevice {
-  deviceId: string;
-  name: string;
-  created: number;
-  lastSeen: number;
-}
+export type PairedDevice = HostPairedDevice;
 
 // Every field any engine push carries, as one shape rather than a union: the dispatch reads `type` first and the rest is optional.
 interface EngineMessage extends StateFrame, IoLevelsFrame {

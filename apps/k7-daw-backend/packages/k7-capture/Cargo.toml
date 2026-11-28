@@ -1,6 +1,6 @@
 [package]
 name = "k7-capture"
-description = "Live sync's capture native: the disk files under .sync, the ledger, the blob cache, the link records and the sync state, as packages/file-service keeps them (docs/file-capture.md)."
+description = "A device's workspace capture: the ledger of its files, the batches of what changed and the local history they are ordered in, under .sync (docs/file-capture.md)."
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
@@ -10,9 +10,9 @@ publish.workspace = true
 k7-file-service.workspace = true
 # `String(number)` and `textHash`.
 k7-js.workspace = true
-# The wire's path rule, the atomic write, `JSON.stringify` and the blob ref's parse.
+# The history room, the path rule, the atomic write, `JSON.stringify` and the blob ref's parse.
 k7-sync.workspace = true
-# The replica's `Confirmed` store, which the confirmed folder implements.
+# The ops a change is made of, and the blob refs.
 k7-replica.workspace = true
 serde_json.workspace = true
 sha2.workspace = true

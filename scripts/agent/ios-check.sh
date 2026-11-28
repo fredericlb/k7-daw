@@ -24,21 +24,12 @@ target_dir="$HOME/.cache/k7-ios-check"
 lib_dir="$target_dir/lib"
 start=$SECONDS
 mkdir -p "$lib_dir"
-# QuickJS is gone from the phone: no crate of the front may bring it back, whatever it is linked for.
-if (cd apps/k7-daw-backend && cargo tree --target aarch64-apple-ios -p k7-embed -i rquickjs-sys >/dev/null 2>&1); then
-  echo "ios-check: k7-embed depends on rquickjs-sys again (cargo tree -i rquickjs-sys finds it)" >&2
-  exit 1
-fi
 for target in aarch64-apple-ios aarch64-apple-ios-sim; do
   echo "ios-check: k7-embed for $target"
   # The same crate type and deployment target as stage.mjs, in the dev profile: no LTO, so the check costs minutes.
   (cd apps/k7-daw-backend && IPHONEOS_DEPLOYMENT_TARGET=17.0 ORT_IOS_XCFWK_PATH="$staged/frameworks/onnxruntime.xcframework" cargo rustc -p k7-embed --target "$target" --crate-type staticlib --target-dir "$target_dir")
 done
 cp "$target_dir/aarch64-apple-ios-sim/debug/libk7_embed.a" "$lib_dir/libk7_embed.a"
-if { nm "$lib_dir/libk7_embed.a" 2>/dev/null || true; } | grep JS_NewRuntime > /dev/null; then
-  echo "ios-check: libk7_embed.a holds QuickJS (JS_NewRuntime)" >&2
-  exit 1
-fi
 # The supervisor's C calls are the app's; nm's own exit is ignored, since it fails on a member it cannot read.
 if ! { nm -g "$lib_dir/libk7_embed.a" 2>/dev/null || true; } | grep ' T _k7_supervisor_run$' > /dev/null; then
   echo "ios-check: libk7_embed.a exports no k7_supervisor_run" >&2

@@ -3,8 +3,8 @@
 // one protocol, answered for k7's origin only. Absent in a browser, so everything here is null there and the section is not drawn.
 // See apps/k7-daw-engine/k7-runtime/docs/android.md and docs/ios.md.
 
+import type { HostState } from "@studio/engine-protocol/generated";
 import { useEffect, useState } from "react";
-import type { DesktopEngineSnapshot } from "./desktopEngine";
 
 interface Channel {
   postMessage(message: string): void;
@@ -14,16 +14,21 @@ interface Channel {
   ): void;
 }
 
-/** The supervisor's `state` frame, the part the panel draws. */
-interface EngineState
-  extends Pick<DesktopEngineSnapshot, "instruments" | "downloads" | "lanOpen"> {
-  status?: string;
-  enginePort?: number;
-  error?: string;
-  instances?: { url: string; removable?: boolean }[];
-  lastHeartbeatOk?: boolean;
-  instanceCheck?: { state?: string; url?: string; message?: string };
-}
+/** The supervisor's `state` frame, the part the panel draws, any key of it possibly absent. */
+type EngineState = Partial<
+  Pick<
+    HostState,
+    | "status"
+    | "enginePort"
+    | "error"
+    | "instances"
+    | "lastHeartbeatOk"
+    | "instanceCheck"
+    | "instruments"
+    | "downloads"
+    | "lanOpen"
+  >
+>;
 
 export interface EngineSnapshot {
   state?: EngineState;

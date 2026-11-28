@@ -7,14 +7,12 @@ use std::io;
 use std::sync::Arc;
 
 use indexmap::{IndexMap, IndexSet};
-use k7_replica::blob::parse_blob_ref;
 use k7_replica::ops::{batch, file_op_for};
 use serde_json::{Map, Value, json};
 
 use super::{Baseline, LiveCapture};
-use k7_js::number::text_hash;
 
-use crate::ledger::{Known, SETTLE_MS, looks_binary, mtime_ms, stamp_of, text_ceiling};
+use crate::ledger::{Known, SETTLE_MS, mtime_ms, stamp_of};
 
 /// Past this many dirty paths a flush is one full sweep: each scope costs a pass over the ledger.
 pub const DIRTY_SWEEP: usize = 256;
@@ -23,7 +21,6 @@ pub const DIRTY_SWEEP: usize = 256;
 pub struct Step {
     ops: Vec<Value>,
     delta: IndexMap<String, Option<Known>>,
-    fresh: Vec<String>,
     scopes: Vec<String>,
     seen: HashSet<String>,
     from_dirty: bool,
@@ -35,7 +32,6 @@ impl Step {
         Step {
             ops: vec![],
             delta: IndexMap::new(),
-            fresh: vec![],
             scopes,
             seen: HashSet::new(),
             from_dirty,
@@ -53,7 +49,7 @@ impl Step {
 }
 
 impl LiveCapture {
-    /// Learn the workspace (unless `prepare` did), resume interrupted fetches; against a baseline, what moved while down is a batch.
+    /// Learn the workspace (unless `prepare` did); against a baseline, what moved while down is a batch.
     pub fn start(&mut self, baseline: Option<Arc<dyn Baseline>>) -> io::Result<()> {
         if self.begin(baseline)? {
             self.flush_now(true)?;
@@ -67,16 +63,6 @@ impl LiveCapture {
         if !self.prepared {
             self.prepare(baseline.clone())?;
         }
-        // A fetch a restart interrupted: the file waits for its bytes again, and pending.json already holds it.
-        let waiting = self
-            .cache
-            .as_ref()
-            .map(|c| c.pending())
-            .transpose()?
-            .unwrap_or_default();
-        for (rel, r#ref) in waiting {
-            self.mark_pending(&rel, &r#ref);
-        }
         let due = baseline.is_some();
         if !due {
             self.save_index();
@@ -88,57 +74,6 @@ impl LiveCapture {
         let now = self.now();
         if let Some(i) = self.index.as_mut() {
             let _ = i.save(&self.ledger, now);
-        }
-    }
-
-    /// Emit now whatever changed in `files`: a remote batch is about to write them, and would absorb it.
-    pub fn capture_files(&mut self, files: &[String]) -> io::Result<Option<Value>> {
-        let step = self.step_files(files)?;
-        self.commit(step)
-    }
-
-    /// The files among `files` whose disk differs by a stat from what the ledger holds: a scan has not caught up with them.
-    /// Reads no binary and hashes nothing opaque, so a write phase may ask; a text read unsettled is compared by its content.
-    /// A file waiting for bytes or unreadable is the scan's to settle; a young one counts as uncaptured, or a write phase would hash it.
-    pub fn uncaptured(&self, files: &[String]) -> Vec<String> {
-        files
-            .iter()
-            .filter(|rel| self.young.contains(*rel) || self.differs(rel))
-            .cloned()
-            .collect()
-    }
-
-    fn differs(&self, rel: &str) -> bool {
-        let known = self.ledger.get(rel);
-        let waiting = known.is_some_and(|k| k.pending);
-        if waiting || self.young.contains(rel) || self.deferred.holds(rel) {
-            return false;
-        }
-        if rel.split('/').any(self.o.skip) {
-            return false;
-        }
-        let Ok(abs) = self.path_of(rel) else {
-            return false;
-        };
-        let md = match std::fs::symlink_metadata(&abs) {
-            Ok(md) if md.is_file() => md,
-            Ok(md) if md.file_type().is_symlink() => return false,
-            Ok(_) => return known.is_some(),
-            Err(e) if e.kind() == io::ErrorKind::NotFound => return known.is_some(),
-            Err(_) => return false,
-        };
-        let Some(k) = known else { return true };
-        let stamp = stamp_of(md.len(), mtime_ms(&md));
-        if !k.stamp.is_empty() {
-            return k.stamp != stamp;
-        }
-        // A text read unsettled keeps no stamp, since a same-size rewrite in its tick would keep it: its content says.
-        if md.len() > text_ceiling(rel) {
-            return true;
-        }
-        match std::fs::read(&abs) {
-            Ok(buf) => looks_binary(&buf) || text_hash(&String::from_utf8_lossy(&buf)) != k.hash,
-            Err(_) => false,
         }
     }
 
@@ -161,7 +96,7 @@ impl LiveCapture {
         self.scan(Step::new(scopes, !full, full))
     }
 
-    /// The scan of `capture_files`: only the named paths.
+    /// A scan of only the named paths.
     pub fn step_files(&mut self, files: &[String]) -> io::Result<Step> {
         let scopes: IndexSet<&String> = files.iter().collect();
         let scopes = scopes.into_iter().cloned().collect();
@@ -220,19 +155,13 @@ impl LiveCapture {
         Ok(Some(self.emit(step.ops, &id)))
     }
 
-    /// A scan dropped: the dirty paths it took come back, the snapshots it kept go, and the next flush sweeps whole.
+    /// A scan dropped: the dirty paths it took come back, and the next flush sweeps whole.
     pub fn abort(&mut self, step: Step) {
         if step.from_dirty {
             self.dirty.extend(step.scopes);
         }
         if step.full {
             self.window_closed = true;
-        }
-        // A blob some file waits for may be the very download that landed during the scan: it stays.
-        for hash in step.fresh.iter().filter(|h| !self.pending_on(h)) {
-            if let Some(c) = &self.cache {
-                c.evict(hash);
-            }
         }
     }
 
@@ -295,10 +224,6 @@ impl LiveCapture {
         self.work += visited;
         for rel in gone {
             let known = self.ledger.get(&rel);
-            // A file waiting for its bytes is absent on purpose.
-            if known.is_some_and(|k| k.pending) {
-                continue;
-            }
             let was = known.map(|k| k.hash.clone()).filter(|h| !h.is_empty());
             if !step.seen.contains(&rel) {
                 let mut op = json!({ "kind": "remove", "file": rel });
@@ -345,10 +270,6 @@ impl LiveCapture {
             Some(k) => k.clone(),
             None => self.ledger.get(rel).cloned(),
         };
-        // A file waiting for its bytes belongs to the fetch; what is on disk is the version it replaces.
-        if known.as_ref().is_some_and(|k| k.pending) {
-            return Ok(None);
-        }
         let md = std::fs::metadata(self.path_of(rel)?)?;
         let (size, mtime) = (md.len(), mtime_ms(&md));
         let stamp = stamp_of(size, mtime);
@@ -364,18 +285,11 @@ impl LiveCapture {
             self.young.insert(rel.to_string());
             return Ok(None);
         }
-        let probed = self.probe(rel, true, None)?;
+        // A changed file is read again whatever the index holds.
+        let probed = self.probe(rel, false, None)?;
         step.delta.insert(rel.to_string(), Some(probed.now.clone()));
-        let kept = parse_blob_ref(probed.now.r#ref.as_deref());
         if known.as_ref().is_some_and(|k| k.hash == probed.now.hash) {
-            // The copy taken to send it is not needed: nothing changed.
-            if let (Some(true), Some(blob), Some(c)) = (probed.fresh, kept, self.cache.as_ref()) {
-                c.evict(&blob.hash);
-            }
             return Ok(None);
-        }
-        if let (Some(true), Some(blob)) = (probed.fresh, kept) {
-            step.fresh.push(blob.hash);
         }
         let was = known.as_ref().map(|k| k.hash.as_str());
         if probed.now.r#ref.is_some() {

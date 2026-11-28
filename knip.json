@@ -24,6 +24,7 @@
   "ignore": [
     "**/paraglide/**",
     "apps/k7-daw-android/**/build/**",
+    "apps/k7-daw-backend/scripts/serviceEnv.d.mts",
     "apps/k7-daw-backend/packages/k7-picture/page/**",
     "apps/k7-daw-engine/k7-runtime/build*/**",
     "apps/k7-daw-ios/build/**"

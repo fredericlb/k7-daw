@@ -123,8 +123,7 @@ M5 deleted the package. Its constants are generated (`WIDGET_TYPES`, `TAB_NAME_M
 ts-rs (`ProjectSurface(s)`, `ProjectShape`, `NodePresets`, `ReferenceTrack`, the widget and panel types of
 `@studio/graph-model`); the three schema ops it lacked are `schema.builtin_for_plugin`, `schema.is_preset_name` and
 `schema.placement_start_of`. The panel, module, surface, graph and mix-view zod schemas are gone: what read them asks
-`file.validate` (`validatePanel` for a panel's text). `zod` stays in the lockfile for `@studio/env` and
-`@studio/panel-rules`' request schema. The rack-bind spellings (`rackAddBind`…) are small string rules in
+`file.validate` (`validatePanel` for a panel's text). The rack-bind spellings (`rackAddBind`…) are small string rules in
 `@studio/k7-wasm/rack-binds`, the one piece of logic that still has no Rust twin.
 
 ## Choices

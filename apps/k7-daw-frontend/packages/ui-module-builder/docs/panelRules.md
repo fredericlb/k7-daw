@@ -16,5 +16,5 @@ a widget a line (`write.rs`), the union of a module's params (`rows.rs`), and AI
 | a panel travels as loose JSON, not as the loader's strict types | the grid holds widgets mid-edit (a fraction, a missing field), and a rule must still answer; `validate.panel` is the loader's reader and judges what is saved |
 | every call answers a new value and edits nothing in place | the page's state is React's; a rule never holds a panel between two calls |
 | the rows of a module's params come back unsorted | the page orders names with its own collator, which Rust has no copy of |
-| the one TypeScript file this package keeps reads the NDJSON stream of a run (`src/organizeStream.ts`) | a stream is a browser API; the events it reads are generated from the Rust enum |
+| the NDJSON stream of a run is read in TypeScript (`src/organizeStream.ts`) | a stream is a browser API; the events it reads are generated from the Rust enum |
 | the host reads a script's strings, comments and brackets, not its syntax | the host has no JavaScript engine; the page compiles the script for real where the panel lands (`apps/k7-daw-frontend/docs/aiOrganize.md`) |

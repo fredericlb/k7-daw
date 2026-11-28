@@ -1,4 +1,4 @@
-//! ops.rs — the ops a replica sends and replays (`@studio/live-sync`'s `fileOp.ts` and `ops.ts`): `fileOpFor` (whole
+//! ops.rs — the ops a capture makes and the room replays (`@studio/live-sync`'s `fileOp.ts` and `ops.ts`): `fileOpFor` (whole
 //! texts, removals, "nothing changed", 1103) and the batch builder. A k7x diff and a k7x replay are `k7_sync::k7x`'s,
 //! asked through `K7x`; ops and batches stay `Value`s in the TypeScript's key order (1105).
 //! What a reader gets wrong: an op reaches the seam only for a k7x file whose two texts differ.
@@ -51,16 +51,6 @@ pub fn file_op_for(
         return None;
     }
     Some(json!({ "kind": "text", "file": file, "text": after, "was": was }))
-}
-
-/// `applyFileOp`: the text after `op`, a k7x op replayed through the seam (`k7_sync::settle::apply`).
-pub fn apply(k7x: &dyn K7x, current: Option<&str>, op: &Value) -> Result<Option<String>, JsError> {
-    k7_sync::settle::apply(k7x, current, op)
-}
-
-/// True for the error of an op kind this k7 does not know (the caller asks for an update).
-pub fn needs_update(e: &JsError) -> bool {
-    e.name == "NeedsUpdate"
 }
 
 /// A batch as `local` takes it: `id, replica, local, ts, label, ops`; the caller adds `resolves` and `ends` (1105).
@@ -150,17 +140,5 @@ mod tests {
             Value::Object(b).to_string(),
             r#"{"id":"b1","replica":"r","local":3,"ts":0,"label":"edit","ops":[]}"#
         );
-        assert!(k7_sync::protocol::is_batch(&Value::Object(batch(
-            "b1",
-            "r",
-            3,
-            0,
-            "edit",
-            vec![]
-        ))));
-        assert!(needs_update(&JsError {
-            name: "NeedsUpdate".into(),
-            message: String::new()
-        }));
     }
 }

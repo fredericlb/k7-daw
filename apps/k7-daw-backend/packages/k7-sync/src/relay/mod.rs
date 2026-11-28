@@ -23,7 +23,7 @@ const SNAPSHOT_EVERY: f64 = 200.0;
 const HISTORY_EVERY: f64 = 1000.0;
 /// A room edited and then left alone this long gets an automatic checkpoint.
 const CHECKPOINT_IDLE: Duration = Duration::from_secs(600);
-/// A room nobody is joined to and nobody touched this long is saved and dropped from memory.
+/// A room nobody touched this long is saved and dropped from memory.
 const EVICT_IDLE: Duration = Duration::from_secs(600);
 
 /// Where an account's rooms are kept, and the relay's cadences.
@@ -51,7 +51,7 @@ impl Options {
     }
 }
 
-/// One loaded room and who is in it.
+/// One loaded room.
 pub struct Live {
     room: Room,
     dir: PathBuf,
@@ -98,7 +98,7 @@ impl LiveRoom {
         lock(&self.live)
     }
 
-    /// Order `batch` in this room, on disk and relayed, as a replica's batch is.
+    /// Order `batch` in this room, on disk first.
     pub fn submit(&self, batch: Map<String, Value>) -> Result<Value, String> {
         let mut l = self.lock();
         self.inner.order(&mut l, batch)
@@ -237,7 +237,7 @@ impl Inner {
 }
 
 impl Relay {
-    /// A relay over `opts`, each op settled through `js`; `start` runs its timers.
+    /// A relay over `opts`, each op settled through `js`; `start` runs its timer.
     pub fn new(opts: Options, js: Arc<dyn Js>) -> Relay {
         Relay {
             inner: Arc::new(Inner {

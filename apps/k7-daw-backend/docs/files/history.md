@@ -77,7 +77,7 @@ alternative stays in the log.
 ## What is not kept here
 
 A binary file travels as a blob ref: a text starting with a NUL byte that names a content hash. The
-log keeps the ref; the bytes live in the capture's blob cache (`../file-capture.md`). A diff never compares refs as
+log keeps the ref and no bytes (`../file-capture.md`). A diff never compares refs as
 text and only says a binary file changed.
 
 Diffs are whole texts before and after, per file. Comparing them is the browser's affair.

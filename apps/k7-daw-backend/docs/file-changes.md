@@ -15,10 +15,10 @@ journal says 503.
 | freshness is the project's token walked under the write lock, plus each written file's `was` | `was` alone misses a file a verb only read; the token alone misses a shared file outside the project's walk |
 | a text equal to what the file already holds is never stale and is never written | `PUT /file` lets an identical save through; a rerun after a 409 must not conflict with itself |
 | every written file is staged beside its target, the old one kept under a second name (a hard link, else renamed aside), the new one renamed over it; a failure renames all back and removes the folders the set made | a verb that fails writes nothing (3-D7); the rename is the one step the disk makes atomic, and a target replaced by a rename over it is never missing, even mid-set |
-| a manifest of the whole set (`changes/intent.rs`, a hidden `.k7-landing.<pid>.<hex>.tmp` in the deepest folder above everything the set touches) is written and synced before the first rename, marked `done` once every rename landed, then removed with the backups | a crash or a power cut mid-set is undone from it at the next landing in that folder or the next open of the project (`repair_open`), so no target stays renamed aside as a hidden temp and no sweep relays half a set; a manifest marked `done` only sweeps the backups |
+| a manifest of the whole set (`changes/intent.rs`, a hidden `.k7-landing.<pid>.<hex>.tmp` in the deepest folder above everything the set touches) is written and synced before the first rename, marked `done` once every rename landed, then removed with the backups | a crash or a power cut mid-set is undone from it at the next landing in that folder or the next open of the project (`repair_open`), so no target stays renamed aside as a hidden temp and no sweep records half a set; a manifest marked `done` only sweeps the backups |
 | one journal step through the existing bracket, binaries snapshotted before they are replaced | one proven path to the journal; a walk costs 10 ms on `cap128` |
 | the account's write lock covers the landing and the verb bundle's `after` ask; the native stamp takes it again for its own write, and the journal's end takes none | `PUT /file` drops it there; a stamp held under the landing's lock would wait on itself |
-| one relay batch through the capture's window held around the commit, named by the verb line | the window is what `PUT /file` uses; its release sweeps once, so peers see one entry |
+| one capture batch through the capture's window held around the commit, named by the verb line | the window is what `PUT /file` uses; its release sweeps once, so the history has one entry |
 | a written name that hides (any `skip` name) or climbs is refused, and a library is written by an admin alone | the browser composes the writes, so the server checks what lands, never what the verb meant |
 | a copy or a move replaces an existing destination only with `replace: true`; a folder is never copied or moved | a set never overwrites audio by surprise; `/move` moves folders |
 | `adopt` reads `<studio>/.job-out/<job>/<out>`, copies it in, removes it after the landing, and sweeps job folders a day after their newest file | audio never rides a body; the job's route (3f) writes the staged file |
@@ -46,7 +46,7 @@ journal says 503.
 |---|---|
 | names that differ by case alone (`a.k7x`, `A.k7x`) are two names to the plan | on APFS and NTFS they are one file; the plan compares bytes |
 | `was` on a binary remove and on a `replace: true` destination | inside the project the token covers them; outside it (a shared or another project's folder) nothing does |
-| a crash mid-set in a folder neither landed in again nor opened as a project (a set of the workspace alone) | its manifest waits there until the next landing in that folder; the capture's sweep can relay the half set meanwhile |
+| a crash mid-set in a folder neither landed in again nor opened as a project (a set of the workspace alone) | its manifest waits there until the next landing in that folder; the capture's sweep can record the half set meanwhile |
 | a manifest left by another process still running (two backends over one folder) | recovery skips only this process's own manifests, so a second live backend's landing in flight could be undone; one backend serves a folder |
 | a restore that cannot rename the backup back | the old file then survives only as a hidden temp; a binary-named folder removed lands as an orphan backup folder |
 | the plan runs before the account's weight is taken | it parses up to 8 MiB of `.k7x` and stats the disk before the gate; a set past the gate pays for it |
@@ -54,7 +54,7 @@ journal says 503.
 
 ## Not done here
 
-The settle's k7x half is native (`k7_sync::k7x`); the relay batch is made by the capture. The directories `also_readable`, sample banks and
+The settle's k7x half is native (`k7_sync::k7x`); the batch is made by the capture. The directories `also_readable`, sample banks and
 the models cache are not in the bundle: a verb that reads them asks for them.
 
 ## The picture: `POST /picture` and `POST /picture/scene`

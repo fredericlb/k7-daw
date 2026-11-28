@@ -76,7 +76,7 @@ pub struct Rig {
     pub state: String,
     pub clock: Arc<FakeClock>,
     pub cap: LiveCapture,
-    blobs: bool,
+    indexed: bool,
     name: String,
 }
 
@@ -102,7 +102,7 @@ pub fn age(root: &str, rel: &str, secs: u64) {
 
 impl Rig {
     /// A workspace of `files` and a capture over it, not started.
-    pub fn new(name: &str, files: &[(&str, &str)], blobs: bool) -> Rig {
+    pub fn new(name: &str, files: &[(&str, &str)], indexed: bool) -> Rig {
         let dir = Scratch::new(name);
         let (root, state) = (dir.at("ws"), dir.at("state"));
         std::fs::create_dir_all(&root).unwrap();
@@ -110,21 +110,21 @@ impl Rig {
             put(&root, rel, text);
         }
         let clock = FakeClock::new();
-        let cap = LiveCapture::new(Rig::options(name, &root, &state, &clock, blobs));
+        let cap = LiveCapture::new(Rig::options(name, &root, &state, &clock, indexed));
         Rig {
             dir,
             root,
             state,
             clock,
             cap,
-            blobs,
+            indexed,
             name: name.to_string(),
         }
     }
 
     /// A workspace with its capture started, nothing emitted.
-    pub fn started(name: &str, files: &[(&str, &str)], blobs: bool) -> Rig {
-        let mut r = Rig::new(name, files, blobs);
+    pub fn started(name: &str, files: &[(&str, &str)], indexed: bool) -> Rig {
+        let mut r = Rig::new(name, files, indexed);
         r.cap.start(None).unwrap();
         r
     }
@@ -134,13 +134,13 @@ impl Rig {
         root: &str,
         state: &str,
         clock: &Arc<FakeClock>,
-        blobs: bool,
+        indexed: bool,
     ) -> Options {
         let mut o = Options::new(root, name, settler());
         o.clock = clock.clone();
         o.binary_settle_ms = 50.0;
-        if blobs {
-            o.blob_dir = Some(format!("{state}/blobs"));
+        if indexed {
+            o.index_file = Some(format!("{state}/blob-index.json"));
         }
         o
     }
@@ -158,7 +158,7 @@ impl Rig {
             &self.root,
             &self.state,
             &self.clock,
-            self.blobs,
+            self.indexed,
         ));
     }
 

@@ -7,7 +7,7 @@ use crate::common;
 use std::sync::Arc;
 
 use common::{FakeJs, options, temp};
-use k7_sync::history::{add_checkpoint, diff, page, restore};
+use k7_sync::history::{add_checkpoint, diff, page, restore_except};
 use k7_sync::relay::Relay;
 use serde_json::{Map, Value, json};
 
@@ -102,7 +102,7 @@ fn a_restore_settles_the_conflicts_on_the_files_it_rewrites_and_only_those() {
     );
     assert_eq!(cp["by"], "a@b.c");
     // At 1 b.md is as now: only a.md is rewritten, and only its alternative settled.
-    let (s, v) = restore(&r, Some("acct"), "w", &json!({ "seq": 1 }));
+    let (s, v) = restore_except(&r, Some("acct"), "w", &json!({ "seq": 1 }), &[]);
     assert_eq!(s, 200, "{v}");
     assert_eq!(v["entry"]["label"], "restore to first");
     assert_eq!(v["entry"]["files"], json!(["a.md"]));
@@ -115,7 +115,7 @@ fn a_restore_settles_the_conflicts_on_the_files_it_rewrites_and_only_those() {
         .collect();
     assert_eq!(open, [json!("b.md")]);
     assert_eq!(
-        restore(&r, Some("acct"), "w", &json!({ "seq": 99 })).1,
+        restore_except(&r, Some("acct"), "w", &json!({ "seq": 99 }), &[]).1,
         json!({ "error": "no such point" })
     );
     let _ = std::fs::remove_dir_all(&root);

@@ -1,6 +1,6 @@
 # `key.ts` — the Camelot wheel
 
-`src/key.ts` holds what a page reads of a key: the twelve pitch classes and `camelot`, the wheel's
+`src/turntables/key.ts` holds what a page reads of a key: the twelve pitch classes and `camelot`, the wheel's
 hour for a tonic and a mode (`8B` for C major, `8A` for A minor).
 
 ## Choices

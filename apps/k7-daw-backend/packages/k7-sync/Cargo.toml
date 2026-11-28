@@ -15,7 +15,3 @@ serde_json.workspace = true
 sha2.workspace = true
 tokio = { workspace = true, features = ["fs", "time", "rt", "sync", "macros"] }
 indexmap.workspace = true
-
-# F_BARRIERFSYNC and a plain fsync on Apple, where std's `sync_all` is F_FULLFSYNC (docs/file-capture.md, 2131b).
-[target.'cfg(target_vendor = "apple")'.dependencies]
-libc = "0.2"

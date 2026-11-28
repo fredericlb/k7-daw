@@ -186,20 +186,21 @@ wait_for() {
   done
   echo "$name: no answer at $url after $limit s"; tail -40 "$blogs/$name.log"; return 1
 }
-# The front answers before its relay runs (503 on /api/sync till then): a spec started earlier gets 409s, so the bed waits and fails fast.
-relay_up() {
+# The front is ready once it says every volume it writes takes a write (apps/k7-daw-backend/docs/files.md, "Ready").
+front_ready() {
+  local code=000
   for _ in $(seq 180); do
-    code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 5 -H "Connection: Upgrade" -H "Upgrade: websocket" "http://127.0.0.1:$front/api/sync" 2> /dev/null || true)
-    [ "$code" != 503 ] && [ "$code" != 000 ] && return 0
+    code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 5 "http://127.0.0.1:$front/api/ready" 2> /dev/null || true)
+    [ "$code" = 200 ] && return 0
     sleep 1
   done
-  echo "the front's relay still answers $code after 180 s:"; tail -40 "$blogs/front.log"; return 1
+  echo "the front's /api/ready still answers $code after 180 s:"; tail -40 "$blogs/front.log"; return 1
 }
 
 # The suite a slot serves: the web one on the first slot unless the run is conformance alone.
 suite_of() { if [ "$suite" = both ]; then [ "$1" = "${slots[0]}" ] && echo web || echo conformance; else echo "$suite"; fi; }
 
-# One bed: wiped, started, then up once its front relays and, for the web suite, its Vite answers.
+# One bed: wiped, started, then up once its front is ready and, for the web suite, its Vite answers.
 bring_up() {
   local n=$1 serves
   serves=$(suite_of "$n")
@@ -232,7 +233,7 @@ for n in "${slots[@]}"; do bring_up "$n"; done
 for n in "${slots[@]}"; do
   bed_of "$n"
   wait_for front "http://127.0.0.1:$front/auth/me" 300
-  relay_up
+  front_ready
   [ "$(suite_of "$n")" != web ] || { wait_for frontend "http://127.0.0.1:$web/" 120; wait_for frontb "http://127.0.0.1:$backend/auth/me" 300; }
 done
 lap "bed up"

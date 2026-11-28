@@ -2,7 +2,7 @@
 // The token is `K7_SESSION_TOKEN` in this machine's env.yaml, which the bed starts the front with (docs/e2e.md).
 import { existsSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { loadServiceEnv } from "@studio/env";
+import { loadServiceEnv } from "../../apps/k7-daw-backend/scripts/serviceEnv.mjs";
 
 const COOKIE_NAME = "k7.sid";
 // The front's env.yaml section, the one that names its token.

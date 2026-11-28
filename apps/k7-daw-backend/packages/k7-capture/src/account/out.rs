@@ -3,7 +3,6 @@
 
 use std::sync::{Arc, Mutex};
 
-use k7_replica::blob::BlobId;
 use serde_json::Value;
 
 use super::attach::Bundle;
@@ -48,9 +47,6 @@ impl Out for AcctOut {
         }
         self.record(root, &batch);
     }
-
-    // No relay wants a blob: the capture's missing list is for nobody here.
-    fn missing(&self, _: &str, _: Vec<BlobId>) {}
 
     fn note(&self, _: &str, line: &str) {
         (self.say)(line);

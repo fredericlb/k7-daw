@@ -1,7 +1,7 @@
-//! history.rs — an account's sync history as its browser reads it and as a share names it
-//! (`docs/files/history.md`): a room's pages, checkpoints, what changed between two points, a restore.
+//! history.rs — a workspace's history as its page reads it (`docs/files/history.md`): a room's pages, checkpoints,
+//! what changed between two points, a restore.
 //! Each answer is `(status, JSON)`; the front's routes only carry them.
-//! What a reader gets wrong: a restore is an ordinary batch ordered in the LIVE room, so every replica hears it.
+//! What a reader gets wrong: a restore is an ordinary batch ordered in the LIVE room.
 
 use indexmap::{IndexMap, IndexSet};
 use serde_json::{Map, Value, json};
@@ -230,12 +230,8 @@ fn uuid() -> String {
     )
 }
 
-/// `POST /:workspace/restore { seq }`: the files at `seq` written back as one batch, ordered like a replica's.
-pub fn restore(relay: &Relay, slug: Option<&str>, workspace: &str, body: &Value) -> Answer {
-    restore_except(relay, slug, workspace, body, &[])
-}
-
-/// `restore`, the files named in `keep` left as they are: a device that does not hold a binary's bytes keeps it.
+/// `POST /:workspace/restore { seq }`: the files at `seq` written back as one batch ordered in the room, the files named
+/// in `keep` left as they are: a device that does not hold a binary's bytes keeps it.
 pub fn restore_except(
     relay: &Relay,
     slug: Option<&str>,

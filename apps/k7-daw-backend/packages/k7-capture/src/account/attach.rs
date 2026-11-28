@@ -113,7 +113,7 @@ impl Account {
         prep: Prep,
     ) -> Result<Arc<Attached>, String> {
         let mut o = Options::new(root, &prep.replica, host.k7x.clone());
-        o.blob_dir = Some(format!("{}/blobs", prep.log_dir));
+        o.index_file = Some(format!("{}/blob-index.json", prep.log_dir));
         // A workspace keeps its own history on this device, and diffs a restart against it.
         let mut records = name != ACCOUNT_LIBRARY_ROOM;
         let rooms = self.histories();
