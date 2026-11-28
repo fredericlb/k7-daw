@@ -4,7 +4,6 @@
 //! What a reader gets wrong: the page never dials the LAN, every byte goes through this device's own front.
 
 mod confine;
-pub(crate) use confine::{LAN_DOOR, reentered_refusal};
 mod door;
 pub mod peers;
 mod relay;
@@ -248,6 +247,23 @@ impl Lan {
             d.advertise(None);
         }
     }
+}
+
+/// A route a verb asks again, refused when the verb came through the door and the door would refuse it.
+pub(crate) fn reentered(
+    headers: &hyper::HeaderMap,
+    method: &hyper::Method,
+    target: &str,
+    body: &serde_json::Value,
+) -> Option<axum::response::Response> {
+    if !headers.contains_key(confine::LAN_DOOR) {
+        return None;
+    }
+    let ws = headers
+        .get("x-studio-workspace")
+        .and_then(|v| v.to_str().ok());
+    let why = confine::reentered_refusal(method, target, ws, body)?;
+    Some(crate::web::error(hyper::StatusCode::FORBIDDEN, why))
 }
 
 pub(crate) fn now_ms() -> u64 {

@@ -479,3 +479,30 @@ async fn a_device_never_lists_itself_and_a_dead_peer_is_listed_unreached() {
     assert!(list.iter().all(|p| p["engineId"] != "A1"), "{peers}");
     assert!(list.iter().any(|p| p["reached"] == false), "{peers}");
 }
+
+#[test]
+fn a_verb_from_the_door_asks_again_only_what_the_door_lets_through() {
+    let mut h = hyper::HeaderMap::new();
+    h.insert("x-studio-workspace", "band".parse().unwrap());
+    let render = |h: &hyper::HeaderMap| {
+        super::reentered(
+            h,
+            &hyper::Method::POST,
+            "/verb-host/render",
+            &serde_json::Value::Null,
+        )
+    };
+    assert!(
+        render(&h).is_none(),
+        "the machine's own verb is not the door's"
+    );
+    h.insert(super::confine::LAN_DOOR, "1".parse().unwrap());
+    assert_eq!(render(&h).map(|r| r.status().as_u16()), Some(403));
+    let play = super::reentered(
+        &h,
+        &hyper::Method::POST,
+        "/verb-host/engine",
+        &serde_json::json!({}),
+    );
+    assert!(play.is_none());
+}
