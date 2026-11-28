@@ -104,3 +104,53 @@ async fn no_sign_in_route_is_left_to_the_front() {
     let health = send(f.addr, "GET", "/api/health", &[], "").await;
     assert_eq!(health.status, 200);
 }
+
+#[tokio::test]
+async fn with_a_launch_secret_only_a_signed_link_hands_the_token_over_and_once() {
+    let f = front(
+        "launch",
+        &[
+            ("STUDIO_LOCAL_USER", "1"),
+            ("K7_SESSION_TOKEN", ""),
+            ("K7_LAUNCH_SECRET", "per-launch"),
+        ],
+    )
+    .await;
+    // Another process of the machine asks as a page would: nothing.
+    let me = send(f.addr, "GET", "/auth/me", &[], "").await;
+    assert_eq!(me.status, 401);
+    assert!(me.header("set-cookie").is_none());
+    let path = |l: String| l.split_once("18789").unwrap().1.to_string();
+    let forged = path(k7_front::launch::link(
+        "guessed",
+        "http://127.0.0.1:18789",
+        "/",
+    ));
+    assert_eq!(send(f.addr, "GET", &forged, &[], "").await.status, 403);
+    let link = path(k7_front::launch::link(
+        "per-launch",
+        "http://127.0.0.1:18789",
+        "/projects",
+    ));
+    let opened = send(f.addr, "GET", &link, &[], "").await;
+    assert_eq!(opened.status, 303);
+    assert_eq!(opened.header("location"), Some("/projects"));
+    let cookie = opened.cookies();
+    let file = std::fs::read_to_string(f.auth.join("session-token")).unwrap();
+    assert_eq!(token_of(&cookie), file.trim());
+    let again = send(f.addr, "GET", &link, &[], "").await;
+    assert_eq!(again.status, 403, "a link opens once");
+    let held = send(f.addr, "GET", "/auth/me", &[("Cookie", &cookie)], "").await;
+    assert_eq!(held.status, 200);
+    let off_site = path(k7_front::launch::link(
+        "per-launch",
+        "http://127.0.0.1:18789",
+        "//evil.example",
+    ));
+    let landed = send(f.addr, "GET", &off_site, &[], "").await;
+    assert_eq!(
+        landed.header("location"),
+        Some("/"),
+        "a link lands on this front only"
+    );
+}

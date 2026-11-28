@@ -9,6 +9,7 @@ pub mod exit;
 mod hop;
 mod https;
 mod js;
+pub mod launch;
 mod listen;
 mod peer;
 mod prefs_schema;
@@ -202,6 +203,7 @@ fn build(config: &Config, limits: routes::cameras::Limits, port: u16) -> Built {
             sessioned(get(routes::ai::get_organize).post(routes::ai::organize::post_organize)),
         )
         .route("/auth/me", sessioned(get(routes::auth::me)))
+        .route("/auth/launch", sessioned(get(routes::auth::launch)))
         .route("/api/local", get(routes::local::routes::info))
         .route(
             "/api/local/export/folder",
