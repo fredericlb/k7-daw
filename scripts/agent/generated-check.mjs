@@ -1,7 +1,7 @@
 // generated-check.mjs — fails when a tracked generated file is not what its sources build, naming the file and the command.
-// It never writes: the WebAssembly modules are compared by their source hashes.
+// It never writes: the WebAssembly modules are compared by their source hashes, and held to their size budget.
 // What a reader gets wrong: a hash match says the Rust sources are unchanged, not that the module was rebuilt on this machine.
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -35,6 +35,17 @@ async function wasm(file, pkg, withTypes, sources = "SOURCES") {
 }
 
 await wasm("k7Wasm.generated.ts", "k7-wasm", true);
+{
+  const pkg = join(root, "apps", "k7-daw-frontend", "packages", "k7-wasm");
+  const { overBudget } = await import(
+    pathToFileURL(join(pkg, "scripts", "budget.mjs"))
+  );
+  const refused = overBudget(statSync(join(pkg, "src", "k7Wasm.wasm")).size);
+  if (refused) {
+    console.error(`generated-check: ${refused}`);
+    process.exit(1);
+  }
+}
 {
   const mod = await import(
     pathToFileURL(
