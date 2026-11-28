@@ -195,13 +195,21 @@ pub async fn write_into(
                 out.write_all(data).map_err(|e| e.to_string())?;
             }
         }
-        out.sync_all().map_err(|e| e.to_string())
+        out.flush().map_err(|e| e.to_string())
     }
     .await;
-    drop(out);
-    let done = copied.and_then(|()| land_free(&part, folder, name).map_err(|e| e.to_string()));
-    let _ = std::fs::remove_file(&part);
-    done
+    // The sync and the links block: off the runtime's workers, as a big export's flush takes seconds.
+    let (folder, name) = (folder.to_path_buf(), name.to_string());
+    tokio::task::spawn_blocking(move || {
+        let done = copied
+            .and_then(|()| out.sync_all().map_err(|e| e.to_string()))
+            .and_then(|()| land_free(&part, &folder, &name).map_err(|e| e.to_string()));
+        drop(out);
+        let _ = std::fs::remove_file(&part);
+        done
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 /// `part` under the first free name: a hard link fails on a name taken meanwhile, so nothing is ever replaced.
