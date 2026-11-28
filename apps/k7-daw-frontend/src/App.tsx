@@ -39,9 +39,7 @@ import {
   Rows3,
   Spline,
   Workflow,
-  X,
 } from "@studio/ui/icons";
-import { cn } from "@studio/ui/lib/utils";
 import { LcdSoundsContext, SongClockProvider } from "@studio/ui-chains-react";
 import { flushAutosaves } from "@studio/ui-editor/autosave-buffers";
 import type { BuilderPane } from "@studio/ui-module-builder";
@@ -58,16 +56,14 @@ import { useStore } from "zustand";
 import { useAndroidBusy } from "./androidBusy";
 import { aiOrganize, api } from "./api";
 import { go } from "./appNav";
-import { DECK_ICONS, STUDIO_ICONS } from "./chainsIcons";
 import type { AudioClipHandle } from "./components/AudioClipPanel";
-import { ChainsTab } from "./components/ChainsTab";
 import type {
   CommandBarHandle,
   CommandPending,
   PaletteCommand,
 } from "./components/CommandBar";
 import { DemoBanner } from "./components/DemoBanner";
-import { type EditorHandle, EditorTab } from "./components/EditorTab";
+import type { EditorHandle } from "./components/EditorTab";
 import {
   FloatingCommandBar,
   useSummonKey,
@@ -76,12 +72,10 @@ import { FloatingWindow } from "./components/FloatingWindow";
 import { MasterMeter, type MasterMeterHandle } from "./components/MasterMeter";
 import type { MinimapItem } from "./components/Minimap";
 import type { RollHandle } from "./components/PianoRoll";
-import { RackBuilder } from "./components/RackBuilder";
 import { ReferenceBar } from "./components/ReferenceBar";
 import { SETTINGS_TABS } from "./components/SettingsPanel";
 import { StartupBar } from "./components/StartupBar";
-import { SurfaceTab } from "./components/SurfaceTab";
-import { type TimelineHandle, TimelineTab } from "./components/TimelineTab";
+import type { TimelineHandle } from "./components/TimelineTab";
 import { fixedMaster, TARGET_DB, trimFor } from "./gainTrim";
 import type { ClipGridHandle } from "./gridCaret";
 import { useCameras } from "./hooks/useCameras";
@@ -112,7 +106,6 @@ import { refreshLcdSounds, shellSounds, touchesSounds } from "./lcdSounds";
 import { libraryModuleRef } from "./libraryTree";
 import { noteSpans } from "./noteSpans";
 import { buildPaletteCommands, commandNameOf, makeListArg } from "./palette";
-import { PaneVisible } from "./paneVisible";
 import { m } from "./paraglide/messages.js";
 import type { PendingNode } from "./pendingNode";
 import { ENGINE_SETTINGS_ROUTE } from "./projects/api";
@@ -158,6 +151,7 @@ import { useEngineLostToast, useProgressToast } from "./shell/engineToasts";
 import { unsavedCount } from "./shell/HeaderGit";
 import { PanelHost } from "./shell/PanelHost";
 import { PanelRail, type RailView } from "./shell/PanelRail";
+import { Panes } from "./shell/Panes";
 import type { HeaderPane, HeaderPanel } from "./shell/ProjectHeader";
 import {
   DOCK_OF_PANEL,
@@ -2253,270 +2247,86 @@ export default function App({
             {ws?.activeIsDemo && ws.activeProject && (
               <DemoBanner project={ws.activeProject} />
             )}
-            {/* The panes reach the foot, the floating row over them; panels push nothing. */}
-            <div
-              className={`${editorPopin || rackBuilder ? "z-(--k7-z-menu)" : "z-(--k7-z-pane)"} flex min-h-0 flex-1 flex-col`}
-            >
-              <div className="flex min-h-0 flex-1">
-                {/* The popin's backdrop: a click outside is the reliable way out, Escape belonging to the editor's vim. */}
-                {editorPopin && (
-                  <div
-                    className="scrim fixed inset-0 z-(--k7-z-bar)"
-                    onPointerDown={() => setEditorPopin(false)}
-                  />
-                )}
-                {/* The rack builder popin: a 4×4 pad grid ending in modules/instruments/<name>, opened by `module create rack`. */}
-                {rackBuilder && (
-                  <RackBuilder
-                    activeProject={ws?.activeProject ?? null}
-                    onClose={() => setRackBuilder(false)}
-                    onCreated={(ref) => {
-                      setRackBuilder(false);
-                      setStatus(m["rack.created"]({ ref }));
-                      bumpReload();
-                    }}
-                  />
-                )}
-                <div
-                  {...paneProps("editor")}
-                  className={cn(
-                    // `isolate` — load-bearing: CodeMirror's panels and gutters (z 200–300) would cover the floating command bar (docs/commandBar.md).
-                    "isolate flex min-h-0 min-w-0 flex-col",
-                    // The SAME element in the same place in the tree, restyled — so the open file, its undo history and the CodeMirror node survive.
-                    editorPopin
-                      ? "fixed inset-4 z-50 overflow-hidden rounded-lg border border-hairline bg-ground shadow-2xl sm:inset-x-[12%] sm:inset-y-[8%]"
-                      : full === "editor"
-                        ? "flex-1"
-                        : "hidden",
-                  )}
-                  // Stop above the floating minimap rather than over it — inline, because it is a measurement (see `stripH`).
-                  style={
-                    editorPopin && stripH ? { bottom: stripH + 8 } : undefined
-                  }
-                >
-                  {editorPopin && (
-                    <button
-                      type="button"
-                      className="absolute right-2 top-2 z-10 rounded p-1 text-fg-2 hover:bg-row hover:text-fg-1"
-                      title={m["common.close"]()}
-                      onClick={() => setEditorPopin(false)}
-                    >
-                      <X className="h-4 w-4" />
-                    </button>
-                  )}
-                  {/* Per-frame work under a pane stops while CSS hides it, the pane staying mounted (paneVisible.ts). */}
-                  <PaneVisible.Provider
-                    value={editorPopin || full === "editor"}
-                  >
-                    <PaneBoundary
-                      name="editor"
-                      resetKey={reloadKey}
-                      onError={paneError}
-                    >
-                      <EditorTab
-                        ref={editorRef}
-                        active={activePane === "editor"}
-                        // Only when it owns the screen, and not in the popin: that is one file, opened by a command that already named it.
-                        showTree={full === "editor"}
-                        popin={editorPopin}
-                        activeProject={ws?.activeProject ?? null}
-                        projectName={project?.name ?? null}
-                        // A supervisor older than the field reports none: it runs level 1.
-                        engineLevel={
-                          engine ? (engine.engine.libraryLevel ?? 1) : undefined
-                        }
-                        vimMode={vimMode}
-                        onOpenProject={openProject}
-                        onImportProject={imp.askImport}
-                        onEditTarget={setEditTargetIfOther}
-                        onOpenItem={setOpenItemIfOther}
-                        onOpenBuilder={openModuleBuilder}
-                        onBack={hasTimeline ? backToArrangement : undefined}
-                        onOpenLibraryModule={paneFns.openLibraryModule}
-                        // The module builder takes the editor's place BESIDE the file tree, as the chains builder does (docs/moduleBuilder.md).
-                        moduleBuilder={moduleBuilderEl}
-                        // A chain row opens the builder ON that chain, both coming out of the one library repository.
-                        chainsBuilder={chainsBuilderEl}
-                        onOpenAssembly={paneFns.openAssembly}
-                        onOpenChain={paneFns.openChain}
-                        diagnostics={diagnostics}
-                        videoSources={videoSources}
-                        // The channel strip an `io: in` file gets under its text — what actually opens when somebody clicks an IN node.
-                        inputDevices={inputDevices}
-                        onRegroupInputs={connected ? regroupInputs : undefined}
-                      />
-                    </PaneBoundary>
-                  </PaneVisible.Provider>
-                </div>
-
-                <div
-                  className={cn(
-                    "flex min-h-0 min-w-0 flex-1",
-                    full === "editor" && "hidden",
-                  )}
-                >
-                  {/* The pages, one of them on screen at a time; the frame floats over them (FloatingWindow below). */}
-                  <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-                    {/* The ARRANGEMENT, only when the project declares a `timeline` surface — absent means not mounted (docs/shell.md). */}
-                    {hasTimeline && (
-                      <div
-                        {...paneProps("timeline")}
-                        className={cn(
-                          "flex min-h-0 min-w-0",
-                          full === "timeline" ? "flex-1" : "hidden",
-                        )}
-                      >
-                        <PaneVisible.Provider value={full === "timeline"}>
-                          <PaneBoundary
-                            name="timeline"
-                            resetKey={reloadKey}
-                            onError={paneError}
-                          >
-                            <TimelineTab
-                              ref={timelineRef}
-                              // What one-shot commands are doing, on the lanes before the round trip (pendingEdits.ts).
-                              pendingEdits={pendingEdits}
-                              active={activePane === "timeline"}
-                              lanesLocked={false}
-                              // …so an armed lane draws the take as it is played, instead of showing nothing while you record.
-                              rolling={rolling}
-                              takeStartBeat={takeStart}
-                              // The pre-roll, in beats: the growing clip skips it — none for a take the engine's record did not start.
-                              takeCountInBeats={
-                                recordEnabled
-                                  ? recInfo.countIn * recInfo.beatsPerBar
-                                  : 0
-                              }
-                              // The open project's tasks, flagged in the ruler where they carry a timecode (docs/tasks.md).
-                              tasks={projectTasks}
-                              // …and the MIDI take, drawn on its lane the same way, whichever record started it.
-                              midiTake={paneFns.midiTake}
-                              videoTracks={videoTracks}
-                              videoRowOrder={videoDoc?.rowOrder}
-                              timelineVideoTracks={videoDoc?.timelines}
-                              // A song with no picture lane has no frame to land on, whatever its document defaults.
-                              fps={
-                                videoTracks.length ? videoDoc?.fps : undefined
-                              }
-                              // The picture drag guards on this handler's own presence, so a locked shell simply has none.
-                              onVideoEdit={locked ? undefined : applyVideoEdit}
-                              // …and so does the file drop, for the same reason: a locked song has nowhere to put the bytes.
-                              onDropFiles={
-                                locked ? undefined : onDropOnTimeline
-                              }
-                              onDropResource={
-                                locked ? undefined : onDropResource
-                              }
-                              dropUpload={timelineUpload}
-                              // A song with a frame has two kinds of lane, which makes the new-lane button a menu.
-                              pictureLanes={hasViewport}
-                              onEditTarget={setEditTargetIfOther}
-                              onOpenClip={paneFns.openClip}
-                              onEmptyClick={paneFns.emptyClick}
-                              onCaret={setCaretIfMoved}
-                              onView={setTlViewIfOther}
-                              // While the bar is filling a command whose open field wants a timecode, the ruler ANSWERS it instead of committing.
-                              feedTimecode={
-                                barPending?.kind === "timecode"
-                                  ? paneFns.feeds.timecode
-                                  : undefined
-                              }
-                              feedMove={
-                                barPending?.canonical === "event move"
-                                  ? paneFns.feeds.move
-                                  : undefined
-                              }
-                              // …and the selection rectangle answers `events move` the same way, leaving only the delta to type.
-                              feedEventsMove={
-                                barPending?.canonical === "events move"
-                                  ? paneFns.feeds.eventsMove
-                                  : undefined
-                              }
-                              onFocusRow={focusRowInPanes}
-                              // The picture lane armed for its camera, and whether one is rolling (hooks/useVideoRecording.ts).
-                              videoArmed={videoArmed}
-                              videoRecording={videoRecording}
-                              trackControls={trackControls}
-                              onTrackToggle={onTrackToggle}
-                              laneNodes={laneNodes}
-                              trackWarnings={placed.byTrack}
-                              onProblems={openProblems}
-                              // The lane's ⋮ menu, from the gutter badge — the SAME one the chains pane opens on a lane's node.
-                              onNodeMenu={openNodeMenu}
-                            />
-                          </PaneBoundary>
-                        </PaneVisible.Provider>
-                      </div>
-                    )}
-                    {/* The DESK: a page mounted for as long as the project declares it, its document outliving its screen (docs/shell.md). */}
-                    {turntablesSurface && (
-                      <div
-                        {...paneProps("turntables")}
-                        className={cn(
-                          "flex min-h-0 min-w-0",
-                          full === "turntables" ? "flex-1" : "hidden",
-                        )}
-                      >
-                        <PaneBoundary
-                          name="surface"
-                          resetKey={reloadKey}
-                          onError={paneError}
-                        >
-                          <SurfaceTab
-                            surface={turntablesSurface}
-                            deck={turntableDeck}
-                            project={ws?.activeProject ?? "."}
-                            rev={rev}
-                            videoDoc={videoDoc}
-                            videoError={videoError}
-                            trackIds={trackOrder}
-                            readOnly={locked}
-                            videoArmed={videoArmed}
-                          />
-                        </PaneBoundary>
-                      </div>
-                    )}
-                    <div
-                      {...paneProps("chains")}
-                      className={cn(
-                        "flex min-h-0 min-w-0",
-                        chainsOffScreen ? "hidden" : "flex-1",
-                      )}
-                    >
-                      {/* The graph alone: what used to take its place is the bottom panel's `event` now (docs/shell.md). */}
-                      <div className="flex min-h-0 min-w-0 flex-1">
-                        <PaneBoundary
-                          name="chains"
-                          resetKey={reloadKey}
-                          onError={paneError}
-                        >
-                          <ChainsTab
-                            {...graphHostProps}
-                            {...liveCardProps}
-                            active={!chainsOffScreen}
-                            // A SET's lanes are DECKS and wear the record the header wears; the choice is the project's — see chainsIcons.tsx.
-                            icons={hasTurntables ? DECK_ICONS : STUDIO_ICONS}
-                            // The sidebar is fullscreen chrome, and the graph is only ever on screen as a whole page.
-                            showList
-                            onEdgeInsert={locked ? undefined : insertIntoChain}
-                            onCanvasInsert={locked ? undefined : placeInGraph}
-                            pendingInsert={insertingAt}
-                            // The NOTES: whether the graph draws them, and how many — the count travels up because the button is in the footer.
-                            onLaneNodes={setLaneNodes}
-                            focus={graphFocus}
-                            onFocused={reportFramed}
-                            // …and the song's output level, for the fader on the OUT card — the same param the header's fader writes.
-                            masterVolume={projectDoc?.masterVolume}
-                            midiRef={chainsMidiRef}
-                          />
-                        </PaneBoundary>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
+            <Panes
+              {...{
+                activePane,
+                applyVideoEdit,
+                backToArrangement,
+                barPending,
+                bumpReload,
+                chainsBuilderEl,
+                chainsMidiRef,
+                chainsOffScreen,
+                connected,
+                diagnostics,
+                editorPopin,
+                editorRef,
+                engine,
+                focusRowInPanes,
+                full,
+                graphFocus,
+                graphHostProps,
+                hasTimeline,
+                hasTurntables,
+                hasViewport,
+                imp,
+                inputDevices,
+                insertIntoChain,
+                insertingAt,
+                laneNodes,
+                liveCardProps,
+                locked,
+                moduleBuilderEl,
+                onDropOnTimeline,
+                onDropResource,
+                onTrackToggle,
+                openModuleBuilder,
+                openNodeMenu,
+                openProblems,
+                openProject,
+                paneError,
+                paneFns,
+                paneProps,
+                pendingEdits,
+                placeInGraph,
+                placed,
+                project,
+                projectDoc,
+                projectTasks,
+                rackBuilder,
+                recInfo,
+                recordEnabled,
+                regroupInputs,
+                reloadKey,
+                reportFramed,
+                rev,
+                rolling,
+                setCaretIfMoved,
+                setEditTargetIfOther,
+                setEditorPopin,
+                setLaneNodes,
+                setOpenItemIfOther,
+                setRackBuilder,
+                setStatus,
+                setTlViewIfOther,
+                stripH,
+                takeStart,
+                timelineRef,
+                timelineUpload,
+                trackControls,
+                trackOrder,
+                turntableDeck,
+                turntablesSurface,
+                videoArmed,
+                videoDoc,
+                videoError,
+                videoRecording,
+                videoSources,
+                videoTracks,
+                vimMode,
+                ws,
+              }}
+            />
             {/* What you are listening AGAINST: the player stays mounted, its card shows in the References segment (docs/references.md). */}
             {reference && (
               <ReferenceBar
