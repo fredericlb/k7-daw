@@ -57,7 +57,7 @@ rest of the room keeps the cues and the title where the hand expects them.
 ## The stem block, which costs nothing while there is a record
 
 The four stem knobs are on the **same row as the vinyl**, to its left ([stems.md](stems.md)).
-That is free in height: `stemStripHeight` is at most 150 px at the widest step, when the smallest
+Under a mouse and two abreast that is free in height: `stemStripHeight` is at most 150 px at the widest step, when the smallest
 record drawn is 176. The row is the size of the record and the budget is unchanged.
 
 That is not a coincidence to leave sleeping: `deskLayout.test` checks
