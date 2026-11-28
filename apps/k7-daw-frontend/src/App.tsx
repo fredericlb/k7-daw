@@ -3381,6 +3381,12 @@ export default function App({
       ? "calc(100% - 16px - var(--k7-float-h))"
       : `calc(16px + ${dock.height}px + var(--k7-dock-gap))`;
   const aboveRow = "calc(var(--k7-float-bottom) + var(--k7-float-h) + 8px)";
+  // The desk has controls down to its foot, so it ends above the floating bar instead of running under it (docs/shell.md).
+  const deskFoot = isMobile
+    ? stripH + 12 + 8
+    : dockUp && dock.expanded
+      ? 0
+      : aboveRow;
   const shellVars: Record<string, string> | null = !isMobile
     ? {
         "--k7-float-bottom": floatBottom,
@@ -3688,6 +3694,7 @@ export default function App({
                     {turntablesSurface && (
                       <div
                         {...paneProps("turntables")}
+                        style={{ paddingBottom: deskFoot }}
                         className={cn(
                           "flex min-h-0 min-w-0",
                           full === "turntables" ? "flex-1" : "hidden",

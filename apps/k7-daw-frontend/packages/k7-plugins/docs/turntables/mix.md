@@ -18,7 +18,7 @@
 ```
 
 In the **middle**, the two channel faders with their meters, and the crossfader below: that is a
-mixer's layout.
+mixer's layout. Its look — a colour per deck, lit controls, glow — is [neon.md](neon.md).
 
 They are drawn like k7's header fader (`src/turntables/views/faderStyles.ts`): a rail, a cap, and a
 notch at the one value worth finding without looking — unity on a channel, the centre on the
@@ -45,7 +45,7 @@ names — but the desk wants the width. Files are Edit's business.
 
 ## The layout
 
-Two decks facing each other, and nothing between them. Each carries its **tempo on the outer edge**
+Two decks facing each other. Each carries its **tempo on the outer edge**
 and its **strip on the inner edge** — three EQ knobs then the filter, vertically. The two strips
 therefore face each other across the middle: the desk reads as a mirror rather than a repetition,
 and a hand knows which deck it is on without looking up.
@@ -81,30 +81,19 @@ name without its extension: a record has no tags the desk reads, and its path sa
 
 ## The crossfade
 
-### It is BETWEEN the two decks, from one cue row to the other
+### It is BETWEEN the two decks, on the waveform's line
 
-Not at the bottom. A crossfader moves from one deck to the other, and the gesture reads if it
-happens **in the space that separates them** — the hand goes from A to B and the fader goes the same
-way, at the height of the cues it has just left.
+A crossfader moves from one deck to the other, and the gesture reads if it happens **in the space
+that separates them**: the hand goes from A to B and the fader goes the same way. It sits in the
+mixer column, under the channel faders, on the line of the two waveforms it mixes — its column
+**repeats the pieces** of the deck columns beside it from the same `deskLayout`, so the lines cannot
+fall out of alignment ([deskLayout.md](deskLayout.md)).
 
-**Vertically**, it holds that line without measuring anything: its column **repeats the pieces** of
-the column beside it — a row of the record's height, then one of the waveform's height, then itself.
-All three values come from the same `deskLayout` the decks read, so the three lines cannot fall out
-of alignment ([deskLayout.md](deskLayout.md)).
-
-**Horizontally**, it runs from the right of A's cues to the left of B's — so it overruns its own
-column, over both strips. A deliberate bleed (`CROSSFADE_BLEED`), and the value is not guessed: it
-is the row's `gap-4`, the strip (`w-16`) and the deck's `gap-2`, exactly the distance from this
-column's edge to the edge of a cue row. The strips centre their knobs vertically, so at the cue line
-there is nothing under the fader.
-
-> The only column where that contends is one so short that the strip fills its whole height —
-> `stripLayout`'s scale then picking its smallest notch and still not fitting. The same case
-> `deskLayout` already handles by letting the waveform overflow, and already unusable for other
-> reasons.
+A desk too narrow for two decks has no column between them: the crossfader then stands above the
+deck tabs, where it stays in reach whichever deck is shown.
 
 The percentage under the fader follows the same rule as the title: it earns its line only in a tall
-enough column (`layout.title`). It does not bleed — it stays centred on the column.
+enough column (`layout.title`).
 
 ### The law
 
