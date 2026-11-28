@@ -126,6 +126,7 @@ import {
   rulerTicks,
 } from "./Ruler";
 import { AutomationPoints } from "./timeline/AutomationPoints";
+import { GroupRow } from "./timeline/GroupRow";
 import { GROW } from "./timeline/grow";
 import { HoverLine } from "./timeline/HoverLine";
 import { LaneAlternative } from "./timeline/LaneAlternative";
@@ -1606,65 +1607,20 @@ function TimelineTabView({
               // A group holds no material: a grey band naming what is below it. Its label still takes the caret, for mute/solo.
               if (row.kind === "group")
                 return (
-                  <div
+                  <GroupRow
                     key={`group:${row.group.id}`}
-                    role="group"
-                    aria-label={row.group.name}
-                    // Hit-tested by the shift-drag selection, as laneAtPoint does with data-lane-track.
-                    data-sel-row={rowKey(row)}
-                    className={cn(
-                      "flex border-b border-(--k7-hairline-row)",
-                      // A group dims on its own flag only: with no lane of its own, the mixer-wide solo rule doesn't reach the header.
-                      row.group.mute && "opacity-50",
-                    )}
-                    style={{ height: ROW_H }}
-                    // Right-click a group header → its mute/solo commands.
-                    onContextMenu={(e) => {
-                      e.preventDefault();
-                      onContextMenu?.(
-                        { kind: "group", id: row.group.id },
-                        e.clientX,
-                        e.clientY,
-                      );
+                    {...{
+                      GUTTER,
+                      gutterProps,
+                      inSel,
+                      labelled,
+                      laneW,
+                      onContextMenu,
+                      row,
+                      selBox,
+                      selSlice,
                     }}
-                  >
-                    <div
-                      style={{ width: GUTTER }}
-                      {...gutterProps(row)}
-                      className={cn(
-                        "flex shrink-0 cursor-pointer select-none items-center gap-1 border-r border-hairline px-2",
-                        GUTTER_STICKY,
-                        inSel && "bg-primary/20",
-                        labelled && LABEL_SELECTED,
-                      )}
-                    >
-                      {row.group.color && (
-                        <span
-                          className="size-2 shrink-0 rounded-sm"
-                          style={{ background: row.group.color }}
-                        />
-                      )}
-                      <span
-                        className={cn(
-                          "truncate font-semibold",
-                          row.group.solo && "text-solo",
-                        )}
-                        title={m["tl.groupTitle"]({ name: row.group.name })}
-                      >
-                        {/* Stripped like a track row's: a group can pin its position too, and the full name stays in the title. */}
-                        {trackLabel(row.group.name)}
-                      </span>
-                    </div>
-                    <div
-                      className={cn(
-                        "relative overflow-hidden bg-row/60",
-                        UNDER_NAMES,
-                      )}
-                      style={{ width: laneW }}
-                    >
-                      {inSel && selBox && selSlice(selBox)}
-                    </div>
-                  </div>
+                  />
                 );
 
               /** A PICTURE lane: decimal seconds against a beat grid, exactly convertible here, so they can be dragged (docs/picture.md). */
