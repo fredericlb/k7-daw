@@ -83,9 +83,9 @@ impl Gate {
         }
     }
 
-    /// The door's key while the LAN is open, None while it is closed (`docs/pairing.md`, "The door's key").
-    pub fn lan_key(&self) -> Option<String> {
-        self.lan_open().then(|| {
+    /// The door's key: to the machine always, to a peer while the LAN is open (`docs/pairing.md`, "The door's key").
+    pub fn lan_key(&self, local: bool) -> Option<String> {
+        (local || self.lan_open()).then(|| {
             self.lan_key
                 .lock()
                 .unwrap_or_else(|e| e.into_inner())

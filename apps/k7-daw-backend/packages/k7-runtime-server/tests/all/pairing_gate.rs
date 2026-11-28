@@ -221,20 +221,31 @@ fn the_doors_key_is_given_while_open_and_drawn_anew_at_a_close_or_an_unpair() {
     let g = gate();
     let (_, id) = pair_phone(&g, PHONE);
     let open = |on: bool| say(&g, MACHINE, LOCAL, json!({"type": "lan-open", "open": on}));
-    assert_eq!(g.lan_key(), None, "no key while the LAN is closed");
+    assert_eq!(
+        g.lan_key(false),
+        None,
+        "no key to a peer while the LAN is closed"
+    );
+    let closed = g
+        .lan_key(true)
+        .expect("the machine holds the key whatever the switch");
     open(true);
-    let first = g.lan_key().expect("a key while open");
+    let first = g.lan_key(false).expect("a key while open");
+    assert_eq!(
+        first, closed,
+        "the key the machine read is the one peers get"
+    );
     assert_eq!(first.len(), 64);
     open(true);
     assert_eq!(
-        g.lan_key().as_ref(),
+        g.lan_key(false).as_ref(),
         Some(&first),
         "said again, the key stays"
     );
     open(false);
-    assert_eq!(g.lan_key(), None);
+    assert_eq!(g.lan_key(false), None);
     open(true);
-    let second = g.lan_key().unwrap();
+    let second = g.lan_key(false).unwrap();
     assert_ne!(
         second, first,
         "a peer that held it before the close holds nothing"
@@ -246,7 +257,7 @@ fn the_doors_key_is_given_while_open_and_drawn_anew_at_a_close_or_an_unpair() {
         json!({"type": "unpair-device", "deviceId": id}),
     );
     assert_ne!(
-        g.lan_key().unwrap(),
+        g.lan_key(false).unwrap(),
         second,
         "an unpaired device's key is gone"
     );

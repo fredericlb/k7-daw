@@ -63,11 +63,12 @@ fn answer(r: &Request) -> Result<(), Malformed> {
         // How long the message thread has been silent: the supervisor restarts an engine wedged there.
         "messageThreadMs": r.ctx.engine.message_thread_age_ms().unwrap_or(0.0),
     });
+    let local = r.ctx.gate.is_local(r.client.id);
     secrets(
         &mut reply,
-        r.ctx.gate.is_local(r.client.id),
+        local,
         &r.ctx.identity.token,
-        r.ctx.gate.lan_key(),
+        r.ctx.gate.lan_key(local),
     );
     if r.ctx.safe_mode_crashes > 0 {
         reply["safeMode"] = safe_mode(r);
