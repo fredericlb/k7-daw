@@ -76,6 +76,11 @@ know: a package that guessed would hold a second copy of that fact. The SERVER's
 out of an error body rather than throwing the bare status: every route answers `{error}` with
 something actionable, and a surface can only be as honest as the error it is handed.
 
+## One failed graph read keeps the desk bound
+
+The drawer keeps the last graph it read for the open project (`src/turntables/deskGraph.ts`): a set is
+playing, and a single refused `/graph` read would otherwise unbind every control on it.
+
 ## What is NOT in here
 
 `useEngine` itself, and the gate that picks an engine. Those are the app's — a package that

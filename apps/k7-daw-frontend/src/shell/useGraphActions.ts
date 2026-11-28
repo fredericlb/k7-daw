@@ -13,8 +13,15 @@ import {
   nodeNewRefArg,
   type PendingInsert,
 } from "../nodeInsert";
+import { m } from "../paraglide/messages.js";
 import { type PendingNode, spawnBox } from "../pendingNode";
 import type { ShellStore } from "../state/shellStore";
+import { toastFailure } from "../toastFailure";
+import { readAssetChoices } from "./assetChoices";
+
+const sayAssetsUnread = toastFailure((message) =>
+  m["status.assetsFailed"]({ message }),
+);
 
 /** Where the node a CREATING line is about to make should be wired: an arrow or nowhere, plus the world point clicked. */
 export interface PendingWire {
@@ -65,23 +72,12 @@ export function useGraphActions({
   const { setAssetPicker, setModulePicker } = shell.getState();
   const browseAssets = useCallback(
     (module: string, param: string, x: number, y: number, family?: string) => {
-      // The choices are the MODULE's own assets/ and its ancestors', re-read from the graph so a file dropped since the last look is offered.
-      void api
-        .graph()
-        .then((g) => {
-          const step = Object.values(g.chains ?? {})
-            .flatMap((c) => c.use ?? [])
-            .find((s) => s.module === module);
-          setAssetPicker({
-            module,
-            param,
-            x,
-            y,
-            files: step?.assetChoices ?? [],
-            family,
-          });
-        })
-        .catch(() => {});
+      void readAssetChoices(
+        api.graph,
+        module,
+        (files) => setAssetPicker({ module, param, x, y, files, family }),
+        sayAssetsUnread,
+      );
     },
     [setAssetPicker],
   );
@@ -107,23 +103,21 @@ export function useGraphActions({
             : `node tap mute ${q(module)} ${q(a.symbol)} ${a.on ? "on" : "off"}`,
         );
       else
-        void api
-          .graph()
-          .then((g) => {
-            const step = Object.values(g.chains ?? {})
-              .flatMap((c) => c.use ?? [])
-              .find((s) => s.module === module);
+        void readAssetChoices(
+          api.graph,
+          module,
+          (files) =>
             setAssetPicker({
               module,
               param: TAP_SAMPLE,
               x: a.x,
               y: a.y,
-              files: step?.assetChoices ?? [],
+              files,
               commit: (file) =>
                 `node tap sample ${q(module)} ${q(a.symbol)} ${file ? q(file) : "none"}`,
-            });
-          })
-          .catch(() => {});
+            }),
+          sayAssetsUnread,
+        );
     },
     [runCommand, setAssetPicker],
   );

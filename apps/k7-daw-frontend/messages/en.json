@@ -652,6 +652,7 @@
   "cmds.unread": "Nothing was saved: your saved commands have not been read yet",
   "cmds.saveFailed": "Your commands could not be saved: {message}",
   "status.workspaceFailed": "The workspace could not be read: {message}",
+  "status.assetsFailed": "The files to choose from could not be read: {message}",
   "common.cancelLower": "cancel",
   "common.save": "Save",
   "cmds.all": "all",

@@ -69,6 +69,7 @@ import { useDiskSync } from "../hooks/useDiskSync";
 import { useDocPerRevision } from "../hooks/useDocPerRevision";
 import { type LibraryAssemblyRow, libraryOfPath } from "../libraryTree";
 import { m } from "../paraglide/messages.js";
+import { type PreviewStrip, previewStrips } from "../previewStrip";
 import { movedTheTree, movedTheVocabulary } from "../reloadScope";
 import { type EditFocus, keepIfSame } from "../shellEquality";
 import { rackSliceRanges, setSliceWindow } from "../sliceSymbols";
@@ -286,18 +287,8 @@ function EditorTabView({
     play?: PreviewReq;
   } | null>(null);
   // The last sound auditioned from a gutter ▶, docked under the editor until dismissed or the file changes.
-  const [preview, setPreview] = useState<{
-    project: WebProject;
-    clip: WebClip;
-    sliceRanges?: {
-      symbol: string;
-      from: number;
-      to: number;
-      hollow?: boolean;
-    }[];
-    // The request that opened it, kept so the strip's ▶ can play it again — a source preview's id is a PATH, not a clip name.
-    play: PreviewReq;
-  } | null>(null);
+  const [preview, setPreview] = useState<PreviewStrip | null>(null);
+  const [strips] = useState(() => previewStrips(setPreview));
 
   // Point the minimap at the open file's entity: a clip or sequence highlights a clip, a track file a track.
   useEffect(() => {
@@ -316,65 +307,19 @@ function EditorTabView({
     onOpenItem(item);
   }, [file, onOpenItem, activeProject]);
 
-  // A new file — drop the previous preview so a stale waveform doesn't linger.
+  // A new file — drop the previous preview, and whatever is still being read for it.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the path IS the signal.
   useEffect(() => {
-    setPreview(null);
-  }, [file?.path]);
+    strips.close();
+  }, [file?.path, strips]);
 
   // One compile per change token: the effect below re-runs on every keystroke, and the doc does not move with one.
   const projectDoc = useDocPerRevision();
 
   // Audition from a gutter ▶: play it AND fetch a waveform to dock. Playback happens regardless of the fetch.
   const previewSound = useCallback(
-    async (req: PreviewReq) => {
-      try {
-        const proj = await projectDoc();
-        const root = (hints.projectRoot || "").replace(/[\\/]+$/, "");
-        // ALREADY-absolute stays untouched: prefixing the root onto one built a path nothing could ever stat.
-        const abs = (rel: string) =>
-          !root || /^([A-Za-z]:[\\/]|[\\/])/.test(rel)
-            ? rel
-            : [root, ...rel.split(/[\\/]/)].filter(Boolean).join("/");
-        const base = (rel: string) => rel.split(/[\\/]/).pop() || rel;
-        if (req.kind === "clip") {
-          setPreview({
-            project: proj,
-            play: req,
-            clip: {
-              id: req.clip,
-              type: "audio",
-              name: req.clip,
-              start: 0,
-              length: 0,
-              notes: [],
-            },
-          });
-        } else {
-          const id = abs(req.source);
-          const clip: WebClip = {
-            id,
-            type: "audio",
-            name: base(req.source),
-            start: 0,
-            length: 0,
-            notes: [],
-          };
-          setPreview({
-            project: proj,
-            clip,
-            // The RESOLVED request — `handlePreview` rewrites a rack's relative source before playing it, and the raw one would miss.
-            play: req,
-            sliceRanges:
-              req.kind === "slice"
-                ? [{ symbol: "▶", from: req.from, to: req.to }]
-                : undefined,
-          });
-        }
-      } catch {
-        /* the sound still played; only the waveform preview is unavailable */
-      }
-    },
-    [hints.projectRoot, projectDoc],
+    (req: PreviewReq) => strips.open(req, projectDoc, hints.projectRoot || ""),
+    [hints.projectRoot, projectDoc, strips],
   );
 
   // A gutter ▶ handler with a STABLE identity: an inline arrow would reconfigure CodeMirror on every keystroke.
@@ -1442,7 +1387,7 @@ function EditorTabView({
                     readOnly={locked}
                     audioClip={audioClip}
                     preview={preview}
-                    onClosePreview={() => setPreview(null)}
+                    onClosePreview={strips.close}
                     onChange={(v) => {
                       if (file) setFile({ ...file, content: v });
                     }}

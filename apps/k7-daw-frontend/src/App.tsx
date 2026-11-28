@@ -215,6 +215,7 @@ import { useShaderParam } from "./hooks/useShaderParam";
 import { isTyping } from "./hooks/useWindowKey";
 import { latestAnswer } from "./latestAnswer";
 import { isProblemLine } from "./logProblems";
+import { flipMetronome } from "./metronomeToggle";
 import { guardSwipeBack } from "./noSwipeBack";
 import { PaneBoundary } from "./PaneBoundary";
 import { useAnyPopin, usePopin } from "./popins";
@@ -2842,10 +2843,8 @@ export default function App({
     },
   ];
   const metronomeIsOn = optMetronome ?? metronomeOn;
-  const toggleMetronome = () => {
-    setOptMetronome((cur) => !(cur ?? metronomeOn));
-    void runCommand("transport metronome");
-  };
+  const toggleMetronome = () =>
+    void flipMetronome(metronomeIsOn, setOptMetronome, runCommand);
   const laneViewsOf = (): RailView[] => [
     {
       id: "lanes",

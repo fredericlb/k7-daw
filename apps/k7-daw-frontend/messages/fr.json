@@ -652,6 +652,7 @@
   "cmds.unread": "Rien n'a été enregistré : vos commandes enregistrées n'ont pas encore été lues",
   "cmds.saveFailed": "Vos commandes n'ont pas pu être enregistrées : {message}",
   "status.workspaceFailed": "L'espace de travail n'a pas pu être lu : {message}",
+  "status.assetsFailed": "Les fichiers à choisir n'ont pas pu être lus : {message}",
   "common.cancelLower": "annuler",
   "common.save": "Enregistrer",
   "cmds.all": "tout",
