@@ -1,18 +1,9 @@
 // instance.ts — what the conformance specs share about the instance under test: its address, who signs in (the
 // e2e account, the suite's own account), a small audio file to send and its sidecar fingerprint.
 // Every write goes under names a spec made up, and is removed by those names (e2e/docs/conformance.md).
-import { createHash } from "node:crypto";
 import { type SessionUser, sessionCookies } from "./session.ts";
 
 export const base = process.env.E2E_BASE_URL ?? "http://127.0.0.1:8789";
-
-/** An account of the suite's own, so its shares and its hunts are nobody's but the suite's. */
-export const CONFORMANCE_USER: SessionUser = {
-  sub: "conformance",
-  name: "Conformance",
-  email: "conformance@st0.app",
-  groups: [],
-};
 
 /** The `cookie` header that signs the page in: a device has one user, whoever a spec names. */
 export function signedIn(_user?: SessionUser) {
@@ -66,10 +57,4 @@ export function fingerprint(bytes: Buffer): string {
   for (const byte of bytes.subarray(Math.max(0, bytes.length - 65536)))
     step(byte);
   return `${bytes.length}-${h.toString(16).padStart(16, "0")}`;
-}
-
-/** The file name an account's per-person store gives `sub`: its slug, then 12 hex of its sha256. */
-export function fileFor(sub: string): string {
-  const slug = sub.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 40);
-  return `${slug}-${createHash("sha256").update(sub).digest("hex").slice(0, 12)}.json`;
 }

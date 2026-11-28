@@ -8,7 +8,7 @@ import type { Service } from "./service.ts";
 export const REPO = join(import.meta.dirname, "..", "..");
 
 /** Every file under a folder of the repo, relative, for a fixture put into a workspace. */
-export function repoFiles(dir: string, rel = ""): string[] {
+function repoFiles(dir: string, rel = ""): string[] {
   return readdirSync(join(dir, rel)).flatMap((name) => {
     const path = rel ? `${rel}/${name}` : name;
     return statSync(join(dir, path)).isDirectory()

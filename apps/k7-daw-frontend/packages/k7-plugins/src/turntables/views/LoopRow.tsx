@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
 import { m } from "../../paraglide/messages.js";
 
 /** How a length reads on a button: `16`, and `1/2` rather than `0.5` once ÷2 has been past one. */
-export function lengthLabel(beats: number): string {
+function lengthLabel(beats: number): string {
   if (beats >= 1) return String(beats);
   const over = Math.round(1 / beats);
   return `1/${over}`;

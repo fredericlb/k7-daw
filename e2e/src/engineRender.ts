@@ -14,7 +14,7 @@ import { join } from "node:path";
 import { REPO } from "./projectTree.ts";
 
 /** A mix at or above this peak (-60 dBFS) sounds (decision 903). */
-export const AUDIBLE = 0.001;
+const AUDIBLE = 0.001;
 
 /** One render's bound: the longest project takes about six seconds. */
 const RENDER_MS = 60_000;
@@ -85,10 +85,7 @@ const run = (bin: string, args: string[]): Promise<Ran> =>
   });
 
 /** The highest absolute sample of a WAV, from `--decode`: one JSON line, then interleaved float32 little-endian. */
-export async function peakOf(
-  wav: string,
-  bin = engineBinary(),
-): Promise<number> {
+async function peakOf(wav: string, bin = engineBinary()): Promise<number> {
   const r = await run(bin, ["--decode", wav]);
   if (r.code !== 0)
     throw new Error(`--decode ${wav} exited ${r.code}: ${r.err}`);

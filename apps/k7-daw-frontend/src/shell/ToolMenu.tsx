@@ -18,7 +18,7 @@ import { ModeIcon } from "../modeIcons";
 import { m } from "../paraglide/messages.js";
 import { TOOLS, type Tool } from "../timelineTools";
 
-export const TOOL_NAME: Record<Tool, () => string> = {
+const TOOL_NAME: Record<Tool, () => string> = {
   pointer: () => m["shell.tool.pointer"](),
   cut: () => m["shell.tool.cut"](),
   erase: () => m["shell.tool.erase"](),
@@ -34,7 +34,7 @@ const TOOL_ICON: Record<Tool, LucideIcon | null> = {
   crossfade: null,
 };
 
-export function ToolGlyph({ tool }: { tool: Tool }) {
+function ToolGlyph({ tool }: { tool: Tool }) {
   const Icon = TOOL_ICON[tool];
   return Icon ? <Icon /> : <ModeIcon mode="crossfade" className="size-5" />;
 }

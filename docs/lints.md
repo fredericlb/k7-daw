@@ -1,12 +1,13 @@
-# The five checks no test would catch
+# The checks no test would catch
 
-Beside `biome`, `tsc` and the test suites, this repo runs five checks of its own. Three block, two
+Beside `biome`, `tsc` and the test suites, this repo runs checks of its own. Some block, some
 report a debt. Each guards a property the ordinary tooling has no opinion about.
 
 | script | npm | blocks? | refuses |
 |---|---|---|---|
 | `scripts/check-source-bytes.mjs` | `lint:bytes` | yes | a NUL byte in a tracked source file |
 | `scripts/check-doc-links.mjs` | `lint:docs` | yes | a page or a source comment naming a repo file that is not there |
+| `scripts/check-i18n-keys.mjs` | `lint:i18n` | yes | a message of a `messages/en.json` that no source names: quoted whole, in the catalogue's package or a Rust, Kotlin, Swift or C++ file, or under a prefix a TypeScript template builds (`` `a.b.${x}` ``); `--fix` deletes it in every language. A key a Rust file would build with `format!` has to be written whole |
 | `scripts/check-cargo-locks.mjs` | `lint:locks` | yes | a Rust workspace's `Cargo.lock` that no longer pins its manifests |
 | `scripts/lint-rustfmt.sh` | `lint:rustfmt`, in `ci:local` | yes | a Rust workspace not as `cargo fmt --all` prints it; `gate.sh` checks only a branch's changed files, so the rest drifted unseen until a branch touching one file had to reformat it whole |
 | `scripts/agent/generated-check.mjs` | `lint:generated`; `gate.sh`, when a source of a generated file changed | yes | a WebAssembly module (`k7Wasm.wasm` by its stamp `k7Wasm.generated.ts`, `waveform.wasm`), or a `generated/` folder of ts-rs types (`graph-model`) whose `// SOURCES` stamp is not the hash of its Rust sources; it names the file and `npm run rebuild:generated` |

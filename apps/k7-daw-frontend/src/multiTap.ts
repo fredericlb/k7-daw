@@ -3,11 +3,11 @@
 // The one thing a reader would get wrong: a pinch or a two-finger scroll moves, so it is never a tap (docs/shell.md).
 
 /** Longest a tap may last, from the first finger down to the last up. */
-export const TAP_MS = 300;
+const TAP_MS = 300;
 /** Longest gap between the first tap's end and the second's start. */
-export const DOUBLE_GAP_MS = 400;
+const DOUBLE_GAP_MS = 400;
 /** How far a finger may drift and still be tapping. */
-export const TAP_SLOP_PX = 12;
+const TAP_SLOP_PX = 12;
 
 export interface TapPoint {
   id: number;

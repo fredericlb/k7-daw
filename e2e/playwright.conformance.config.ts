@@ -27,7 +27,8 @@ const LANES: Record<string, string[]> = {
 };
 
 // A device has one account, so every spec that holds its file service or its served project shares it: one lane.
-const own = readdirSync("./specs/conformance")
+// Beside this file, so a run or a tool (knip) started elsewhere reads the same folder.
+const own = readdirSync(new URL("./specs/conformance", import.meta.url))
   .filter((f) => /^(service|engineLink|files)[A-Za-z]*\.spec\.ts$/.test(f))
   .map((f) => f.replace(/\.spec\.ts$/, ""));
 for (const lane of Object.keys(LANES))

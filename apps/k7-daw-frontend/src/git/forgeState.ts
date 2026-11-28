@@ -5,7 +5,6 @@ import type { ForgeAccount } from "@studio/k7-wasm/git";
 
 export type {
   ForgeAccount,
-  ForgeKind,
   ForgeProbe,
   ForgeStart,
   ForgeStatus,

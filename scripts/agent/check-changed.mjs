@@ -84,6 +84,7 @@ const steps = [
   ],
   ["lint:docs", "npm run -s lint:docs"],
   ["lint:bytes", "npm run -s lint:bytes"],
+  ["lint:i18n", "npm run -s lint:i18n"],
   [
     "lint:locks",
     files.some((f) => CARGO.test(f)) ? "npm run -s lint:locks" : "",

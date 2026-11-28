@@ -47,9 +47,10 @@ changed() { { git diff --name-only "$base" -- "$@"; git ls-files --others --excl
 step "rustfmt on the changed Rust"
 # Each workspace whole, as cargo reads its edition; a per-file rustfmt guessed one edition for every crate.
 [ -z "$(changed '*.rs')" ] || bash scripts/lint-rustfmt.sh
-step "lint:docs, lint:bytes and the crate list"
+step "lint:docs, lint:bytes, lint:i18n and the crate list"
 npm run --silent lint:docs
 npm run --silent lint:bytes
+npm run --silent lint:i18n
 node --test --test-reporter=dot scripts/agent/crates.test.mjs
 step "biome on the changed files"
 js="$(changed '*.ts' '*.tsx' '*.mts' '*.mjs' '*.js' '*.json')"

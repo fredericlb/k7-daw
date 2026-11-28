@@ -41,7 +41,7 @@ export interface PickerForge {
   name: string;
 }
 
-export const GITHUB: PickerForge = { id: "github.com", name: "GitHub" };
+const GITHUB: PickerForge = { id: "github.com", name: "GitHub" };
 
 export function ForgePicker({
   t,

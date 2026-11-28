@@ -39,12 +39,6 @@ export async function tempoReadout(page: Page, n: number): Promise<Locator> {
     .getByRole("button", { name: new RegExp(`^(Metronome, )?${n} bpm\\b`) });
 }
 
-/** A control named `name`: a button of the floating controls, or of the rail once it is unfolded. */
-export async function navControl(page: Page, name: string): Promise<Locator> {
-  await openNav(page);
-  return page.getByRole("button", { name, exact: true }).first();
-}
-
 /** A pane of the switcher: `group "Pane"` → `button`, on the right-edge rail. */
 export async function pane(page: Page, name: string): Promise<Locator> {
   await openNav(page);
