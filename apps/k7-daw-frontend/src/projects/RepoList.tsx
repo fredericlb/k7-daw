@@ -23,8 +23,9 @@ import { Input } from "@studio/ui/input";
 import { Loading } from "@studio/ui/spinner";
 import type { AccountWorkspace, RepoProject } from "@studio/web-protocol";
 import { byPeople, byPeoplePath } from "@studio/web-protocol/tree";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Link } from "react-router-dom";
+import { ErrorNote, type Failure } from "../components/ErrorNote";
 import { useGitTransport } from "../git/GitContext";
 import { lockSentence } from "../git/gitLock";
 import { openClone } from "../git/gitPages";
@@ -72,6 +73,19 @@ function filterWorkspaces(
   });
 }
 
+/** The line under the examples while no workspace is the user's own. */
+export function OwnInvitation({ children }: { children: ReactNode }) {
+  return (
+    <section
+      aria-label={m["repos.ownTitle"]()}
+      className="flex flex-col gap-2 px-1"
+    >
+      <p className="type-secondary text-fg-2">{m["repos.ownInvite"]()}</p>
+      <div className="flex flex-wrap gap-2">{children}</div>
+    </section>
+  );
+}
+
 export function RepoList({
   workspaces,
   busy,
@@ -95,7 +109,7 @@ export function RepoList({
 }: {
   workspaces: AccountWorkspace[];
   busy: boolean;
-  error: string | null;
+  error: Failure | null;
   /** A warning in plain words, drawn amber rather than as an error. */
   notice?: string | null;
   hasFileService: boolean;
@@ -181,32 +195,24 @@ export function RepoList({
   // The New menu's dialog lives here: a menu unmounts its items on select, and a dialog inside would go with them.
   const [making, setMaking] = useState(false);
   const newBlocked = blockedWorkspace;
-  // The act itself, on the spot: the menu has the same item, but an empty page is read from its middle.
-  const emptyState = (
-    <EmptyState
-      glyph={<Folder />}
-      title={m["repos.emptyTitle"]()}
-      actions={
-        <>
-          <NewWorkspace
-            primary
-            blocked={blockedWorkspace}
-            onCreate={onCreateWorkspace}
-          />
-          <Button
-            variant="glass"
-            disabled={Boolean(blocked)}
-            title={blocked || m["git.cloneHint"]()}
-            onClick={() => openClone()}
-          >
-            <GitBranch />
-            {m["git.clone"]()}
-          </Button>
-        </>
-      }
-    >
-      {m["repos.empty"]()}
-    </EmptyState>
+  // The act itself, on the spot: the menu has the same items, but an empty page is read from its middle.
+  const starters = (
+    <>
+      <NewWorkspace
+        primary
+        blocked={blockedWorkspace}
+        onCreate={onCreateWorkspace}
+      />
+      <Button
+        variant="glass"
+        disabled={Boolean(blocked)}
+        title={blocked || m["git.cloneHint"]()}
+        onClick={() => openClone()}
+      >
+        <GitBranch />
+        {m["git.clone"]()}
+      </Button>
+    </>
   );
   return (
     <div className={PAGE_COLUMN}>
@@ -266,11 +272,7 @@ export function RepoList({
         onShown={setMaking}
       />
 
-      {error && (
-        <code className="max-w-full overflow-x-auto rounded-xl bg-(--k7-error-fill) px-3 py-2 text-error text-xs">
-          {error}
-        </code>
-      )}
+      {error && <ErrorNote failure={error} />}
       {notice && (
         <p className="rounded-xl border border-(--k7-warn-line) bg-(--k7-warn-fill) px-3 py-2 text-warn text-xs">
           {notice}
@@ -298,11 +300,15 @@ export function RepoList({
           <Loading label={m["common.loading"]()} />
         </div>
       ) : workspaces.length === 0 ? (
-        emptyState
+        <EmptyState
+          glyph={<Folder />}
+          title={m["repos.emptyTitle"]()}
+          actions={starters}
+        >
+          {m["repos.empty"]()}
+        </EmptyState>
       ) : (
         <>
-          {/* First run: the empty state stays above the demos, which are all there is. */}
-          {!hasOwn && emptyState}
           {filtering && (
             <div className="relative">
               <Search
@@ -343,6 +349,8 @@ export function RepoList({
             onRemoveWorkspace={onRemoveWorkspace}
             onChanged={onChanged}
           />
+          {/* First run: under the examples, which the count lists as a workspace, a small invitation to make one's own. */}
+          {!hasOwn && <OwnInvitation>{starters}</OwnInvitation>}
         </>
       )}
 

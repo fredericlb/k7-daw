@@ -16,6 +16,7 @@ import { RowGroup } from "@studio/ui/row-group";
 import { Spinner } from "@studio/ui/spinner";
 import { Switch } from "@studio/ui/switch";
 import { useCallback, useEffect, useState } from "react";
+import { ErrorNote } from "../components/ErrorNote";
 import { m } from "../paraglide/messages.js";
 import { useAccountFiles } from "../settings/useAccountFiles";
 import { accountFiles, projectHref, workspaceHref } from "./api";
@@ -112,7 +113,11 @@ export function TasksPage() {
           </div>
         ) : (
           <>
-            {error && <ErrorCard title={error} />}
+            {error && (
+              <ErrorNote
+                failure={{ title: m["tasks.listFailed"](), detail: error }}
+              />
+            )}
             {shown.length === 0 && !error && (
               // No act on the spot: a task is written inside its workspace, where the `task` commands run.
               <EmptyState glyph={<ListChecks />} title={m["tasks.noneTitle"]()}>
@@ -146,9 +151,12 @@ export function TasksPage() {
                     </a>
                   </h2>
                   {wsError && (
-                    <ErrorCard title={m["tasks.readFailed"]()}>
-                      <code>{wsError}</code>
-                    </ErrorCard>
+                    <ErrorNote
+                      failure={{
+                        title: m["tasks.readFailed"](),
+                        detail: wsError,
+                      }}
+                    />
                   )}
                   {tasks.length > 0 && (
                     <RowGroup>

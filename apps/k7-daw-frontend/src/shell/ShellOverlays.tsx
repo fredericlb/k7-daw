@@ -439,6 +439,7 @@ export function ShellOverlays({
           phone={phone}
           dismissLabel={m["common.dismiss"]()}
           regionLabel={m["toast.region"]()}
+          detailsLabel={m["pane.details"]()}
         />
       </OverlayGuard>
       {/* A LAN device asking to pair, answered here when this page runs on the engine's machine — docs/pairing.md. */}

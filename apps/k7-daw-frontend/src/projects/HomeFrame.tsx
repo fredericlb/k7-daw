@@ -46,6 +46,7 @@ export function HomeFrame({ children }: { children: ReactNode }) {
         <Toaster
           dismissLabel={m["common.dismiss"]()}
           regionLabel={m["toast.region"]()}
+          detailsLabel={m["pane.details"]()}
         />
         {children}
         {help && (
@@ -85,7 +86,6 @@ function HomeTab({
       label={label}
       selected={here}
       row={row}
-      className={row ? undefined : "max-sm:w-[68px]"}
       onClick={(e) => {
         if (e.defaultPrevented || e.button !== 0) return;
         if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -135,7 +135,7 @@ function HomeTabs() {
   );
   if (phone)
     return (
-      <div className="pointer-events-none fixed inset-x-0 bottom-7 z-(--k7-z-bar) flex justify-center px-4">
+      <div className="pointer-events-none fixed inset-x-0 bottom-7 z-(--k7-z-bar) flex justify-center px-4 max-sm:px-2">
         <TabBar
           label={m["home.nav"]()}
           className="pointer-events-auto"

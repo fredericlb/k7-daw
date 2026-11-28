@@ -1256,6 +1256,17 @@ offers Close, so one that throws does not take the engine link, the editor or a 
 the last line before a white page. `createRoot`'s `onCaughtError` / `onUncaughtError` put every
 fault in the console with its component stack, and a promise nobody caught goes to the Logs panel.
 
+**A failed action is said in the shell's words.** The headline names what did not happen ("Could not
+delete “first.k7”"), and the service's or the browser's own text is folded under it
+(`components/ErrorNote.tsx`, `@studio/ui/error-details`; an error toast takes it as `detail`). A raw
+message alone names a route or a status, which tells a person nothing to do, and a tooltip never
+reaches a finger.
+
+**A dead end has a way on.** With no engine to open the files with, the gate's screen offers Refresh,
+the engine settings and Back to Projects; the safe-mode error ends in an "Engine settings" button,
+where this machine's engine is restarted. A surface of another device gets no such button, since the
+settings it would open are this device's.
+
 **A project page loads no home page.** The routes with no project in the address — the home page
 and its sibling pages — are one lazy chunk, `projects/HomeRoutes.tsx`.
 

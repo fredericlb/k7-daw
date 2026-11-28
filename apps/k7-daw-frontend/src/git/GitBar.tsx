@@ -1,5 +1,5 @@
 // GitBar.tsx — a workspace under git, two ways: the file tree's bar (`BarBody`: remote, counts, Save, Pull, the merge)
-// and the home card's pills (`CardGitPills`: Pull in place, Save, Setup sync). Save runs in place (saveAct.ts); the merge
+// and the home card's pills (`CardGitPills`: Pull in place, Save, Set up sync). Save runs in place (saveAct.ts); the merge
 // and Sync settings are screens of their own. What a reader gets wrong: nothing here decides a rule (gitState.ts).
 
 import { showToast } from "@studio/project-shell/toast";
@@ -248,7 +248,7 @@ export function CardPullBar({
   );
 }
 
-/** The card's git pills: Update in place, Save as one act, the merge when one waits, Setup sync when there is no remote. */
+/** The card's git pills: Update in place, Save as one act, the merge when one waits, Set up sync when there is no remote. */
 export function CardGitPills({
   git: g,
   workspace,

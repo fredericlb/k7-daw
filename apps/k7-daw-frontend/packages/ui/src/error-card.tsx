@@ -1,15 +1,21 @@
 import type * as React from "react";
+import { ErrorDetails } from "./error-details";
 import { TriangleAlert } from "./icons";
 import { cn } from "./lib/utils";
 
-// A failure that stays until fixed: error border and tint, the title, and the cause in one line.
+// A failure that stays until fixed: error border and tint, the title, the cause in one line, and the raw text folded.
 export function ErrorCard({
   title,
   children,
+  detail,
+  detailsLabel = "Details",
   className,
 }: {
   title: React.ReactNode;
   children?: React.ReactNode;
+  /** The raw text of the failure, folded under `detailsLabel`. */
+  detail?: string;
+  detailsLabel?: string;
   className?: string;
 }) {
   return (
@@ -29,6 +35,7 @@ export function ErrorCard({
         {children ? (
           <p className="type-secondary text-fg-2">{children}</p>
         ) : null}
+        {detail ? <ErrorDetails label={detailsLabel} detail={detail} /> : null}
       </div>
     </div>
   );

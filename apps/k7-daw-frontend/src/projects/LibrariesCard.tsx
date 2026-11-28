@@ -11,6 +11,7 @@ import { RowGroup } from "@studio/ui/row-group";
 import { Spinner } from "@studio/ui/spinner";
 import type { AccountLibrary } from "@studio/web-protocol";
 import { useEffect, useState } from "react";
+import { ErrorNote } from "../components/ErrorNote";
 import { m } from "../paraglide/messages.js";
 import { accountFiles } from "./api";
 import type { AccountFiles } from "./workspaceOps";
@@ -152,7 +153,9 @@ export function LibrariesCard({
         </div>
       )}
 
-      {error && <ErrorCard title={error} />}
+      {error && (
+        <ErrorNote failure={{ title: m["libs.readFailed"](), detail: error }} />
+      )}
     </div>
   );
 }

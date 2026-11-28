@@ -66,7 +66,7 @@ describe("the home row's badge", () => {
     const out = row(connected);
     expect(out).toContain("main");
     expect(out).toContain("2 to update");
-    expect(out).toContain("1 to push");
+    expect(out).toContain("1 to send");
     expect(out).toContain("93 files changed");
     expect(out).toContain(">Save<");
   });

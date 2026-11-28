@@ -3,6 +3,7 @@
 
 import { GateWait } from "@studio/project-shell/progress";
 import { Button } from "@studio/ui/button";
+import { ErrorDetails } from "@studio/ui/error-details";
 import { LocalePicker } from "@studio/ui/locale-picker";
 import { SignInScreen } from "@studio/ui/sign-in-screen";
 import { type ReactNode, useEffect, useState } from "react";
@@ -57,9 +58,11 @@ export function AuthGate({ children }: { children: ReactNode }) {
       }
       className="text-center"
     >
-      <code className="mb-4 block max-w-full truncate rounded bg-row px-2 py-1 text-xs text-fg-2">
-        {phase.detail}
-      </code>
+      <ErrorDetails
+        className="mb-4 text-left"
+        label={m["pane.details"]()}
+        detail={phase.detail}
+      />
       <Button
         className="w-full"
         onClick={() => {

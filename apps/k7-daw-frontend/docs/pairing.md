@@ -1,23 +1,19 @@
 # Pairing a device with an engine
 
-An engine answers its own machine — and the server's relay, which reaches it as the machine — without
-asking anything. A phone, a tablet or another computer reaching it over the local network has to be
-paired first, once. What the engine decides and why is `apps/k7-daw-backend/packages/k7-runtime-server/docs/pairing.md`; this page
+What the engine decides and why is `apps/k7-daw-backend/packages/k7-runtime-server/docs/pairing.md`; this page
 is what k7 draws around it.
 
-## Where the request is made
+## The page sends no pairing request
 
-A device that dials an engine directly is paired from the machine's own screen: the page draws no request card.
-The Surfaces tab does not draw it: a device on the network that has not trusted this one reads "Not trusted" there, since the
-LAN door is opened only by the switch that already lets a private peer drive unpaired (`apps/k7-daw-backend/docs/lan.md`). A device that already has
-an engine to play on is not interrupted by another one asking to be paired with it; a device with none
-is told exactly why, rather than "no engine answers", which would be false.
+The page draws no request screen and no copy promises one. With **Available on the local network** off, the
+engine listens on this machine alone; with it on, a private peer drives it unpaired, and another device's
+surface goes through that device's front (`apps/k7-daw-backend/docs/lan.md`), so the page never dials an
+engine that would answer "pair first". The Surfaces tab reads "Not trusted" for a device whose engine did
+not take this one.
 
-A revoked device needs nothing of its own: the probe forgets a key the engine refused, so the engine
-reads as unpaired again and the same card comes back.
-
-Once paired, the page probes again and reads the engine as usable: making the person press anything after having
-just walked to the machine and back is a step with nothing to decide.
+`@studio/engine-browser/pairing` still holds the page's half of a paired socket: the key kept per engine,
+sent as the first frame, and forgotten when the engine refuses it. Nothing in the page writes such a key,
+so a request screen is the piece to add if an engine is ever dialled directly over the network.
 
 ## Where it is answered
 
@@ -31,9 +27,8 @@ On the machine, in two places, and the engine's list is the only state either ke
   and the paired devices with Revoke. It is the only place a device is revoked from a browser, since
   revoking is done rarely and on purpose — the reasoning that made settings a page (`settings.md`).
 
-The code is shown on both sides, big on the device and on every card, because approving is the one
-moment a stranger on the same network could slip in: the person approves the code they can see on
-the device in their hand.
+Every card shows the request's code, because approving is the one moment a stranger on the same
+network could slip in: the person approves the code the asking device shows.
 
 ## From anywhere else
 

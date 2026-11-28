@@ -4,6 +4,7 @@
 // See docs/shell.md, "A fault stays in its pane".
 
 import { PROFILING } from "@studio/project-shell/profiling";
+import { ErrorDetails } from "@studio/ui/error-details";
 import {
   Component,
   Profiler,
@@ -91,13 +92,11 @@ export class PaneBoundary extends Component<Props, State> {
           <div className="font-medium text-error">
             {m["pane.failed"]({ name: this.props.name })}
           </div>
-          {/* The raw message is for a bug report, so it stays folded until asked for. */}
-          <details className="mt-1 text-fg-2 text-xs">
-            <summary className="cursor-pointer select-none">
-              {m["pane.details"]()}
-            </summary>
-            <div className="mt-1 break-words font-mono">{error.message}</div>
-          </details>
+          <ErrorDetails
+            className="mt-1"
+            label={m["pane.details"]()}
+            detail={error.message}
+          />
           <button
             type="button"
             className="mt-2 rounded border border-hairline px-2 py-0.5 text-xs hover:bg-row"

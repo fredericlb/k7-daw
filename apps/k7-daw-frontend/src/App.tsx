@@ -299,6 +299,7 @@ const SCAFFOLD_SAMPLE = /(^|\/)clips\/sample\.mp4$/;
 
 /** How long a second Ctrl+Z has, once the text pane's own history is spent, to reach the project journal. */
 const JOURNAL_ARM_MS = 3000;
+const openEngineSettingsPage = () => void go(ENGINE_SETTINGS_ROUTE);
 
 export default function App({
   engineUrl,
@@ -798,6 +799,7 @@ export default function App({
     setStatus,
     pushLog,
     inProjectRef,
+    openEngineSettingsPage,
   );
 
   const transport = engineTransport;
@@ -949,11 +951,6 @@ export default function App({
   useEffect(() => {
     setEditorPopin(false);
   }, [chosen]);
-
-  const onOpenEngineSettings = useCallback(
-    () => void go(ENGINE_SETTINGS_ROUTE),
-    [],
-  );
 
   // Optimistic, like the mixer: the editor switches modality on the click and the write's answer settles it.
   const toggleVim = useCallback(async () => {
@@ -1747,7 +1744,7 @@ export default function App({
     videoArmed,
     setVideoArmed,
     toggleVim,
-    onOpenEngineSettings,
+    onOpenEngineSettings: openEngineSettingsPage,
     onQuitWorkspace,
     locales,
     setLocale: (l) => setLocale(l as typeof locale),
