@@ -10,7 +10,7 @@ import standalone from "../../../k7-daw-backend/standalone.json";
 export const LOCAL_PORTS = `k7=${standalone.port}`;
 
 /** One connected studio, as the supervisor lists it. */
-export interface StudioInstance {
+interface StudioInstance {
   url: string;
   removable?: boolean;
 }

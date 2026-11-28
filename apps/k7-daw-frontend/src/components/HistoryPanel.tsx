@@ -30,7 +30,6 @@ import { api } from "../api";
 import { CommitsList } from "../git/CommitsList";
 import type { GitTransport } from "../git/gitApi";
 import type { GitState } from "../git/gitTypes";
-import { onSavesList, takeSavesList } from "../git/savesList";
 import { type HistoryMark, historyMarks } from "../historyMarks";
 import { historyOffers, restoredKept, rollbackTo } from "../historySource";
 import { useQuietWrites, useRevision } from "../hooks/useRevision";
@@ -79,11 +78,7 @@ export function HistoryPanel({
   onRollback?: (redo: boolean, steps: number) => Promise<void>;
 }) {
   const [steps, setSteps] = useState<HistoryListEntry[]>([]);
-  const [list, setList] = useState<"edits" | "workspace" | "commits">(() =>
-    takeSavesList() ? "commits" : "edits",
-  );
-  // The git menu's Saves, heard while the panel is already open.
-  useEffect(() => onSavesList(() => takeSavesList() && setList("commits")), []);
+  const [list, setList] = useState<"edits" | "workspace" | "commits">("edits");
   const underGit = !!git && git.mode !== "none";
   const showCommits = underGit && list === "commits";
   // Only to tell which node of a touched chain a step's label names; a graph that will not build lights the chain.

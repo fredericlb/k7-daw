@@ -6,9 +6,6 @@ import { type TypedAbi, trapped, typed } from "./abi.ts";
 export type { TypedAbi };
 export { trapped, typed };
 
-/** A typed call answered a number it has no place for: a playhead outside the event, a tick that is not there. */
-export const NONE = 2;
-
 const decoder = new TextDecoder();
 
 let view: Float64Array | null = null;

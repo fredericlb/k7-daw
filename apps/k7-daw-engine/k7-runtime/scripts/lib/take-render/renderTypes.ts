@@ -9,7 +9,7 @@ export interface RenderManifest {
 }
 
 /** How to bounce: per-track stems beside the mix, and the folder relative clip paths resolve under. */
-export interface RenderOptions {
+interface RenderOptions {
   stems?: boolean;
   base?: string;
 }

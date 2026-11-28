@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# mac-checks.sh — the Rust checks a branch passes on the Mac before it merges: clippy and the tests of the backend and the browser crates, and the song crate's wasm build.
+# mac-checks.sh — the Rust checks a branch passes on the Mac before it merges: clippy and the tests of the backend and of every standalone crate (scripts/agent/crates.mjs), and the wasm builds.
 # It checks the worktree it is run from, skipping an area the branch did not touch since main (apps/k7-daw-engine/scripts/ci/areas.mjs); `--all` runs both.
 # `--narrow` checks only the backend crates touched since K7_CRATES_BASE and those depending on them (scripts/agent/affected-crates.mjs).
 # `--narrow` also filters the slow twins and churn tests by piece (scripts/agent/affected-tests.mjs; K7_TESTS=all runs them all).
@@ -20,7 +20,7 @@ clippy_only=""
 if [ "${1:-}" = "--all" ]; then areas="backend browser"; else areas="$(K7_AREAS_BASE="${K7_GATE_BASE:-main}" node apps/k7-daw-engine/scripts/ci/areas.mjs)"; fi
 crates="--workspace"
 # Under --narrow a piece's twins and churn tests run only when that piece changed (affected-tests.mjs); the merge gate runs them all.
-slow_filter=""
+slow_filter="" no_tests=""
 if [ "${1:-}" = "--narrow" ]; then
   crates="$(node scripts/agent/affected-crates.mjs)"
   slow_filter="$(node scripts/agent/affected-tests.mjs)"
@@ -33,7 +33,7 @@ tests() {
     # Only the backend call names crates (-p …): the filter names backend tests, and a wasm crate's flags (--features) must not carry it.
     local filter=""
     case "${1:-}" in -p | --workspace) filter="$slow_filter" ;; esac
-    K7_NEXTEST_FILTER="$filter" rerun_nextest --locked --target-dir "$target" --no-fail-fast "$@"
+    K7_NEXTEST_FILTER="$filter" rerun_nextest --locked --target-dir "$target" --no-fail-fast ${no_tests:+--no-tests=pass} "$@"
   else
     cargo test --locked --target-dir "$target" --no-fail-fast "$@"
   fi
@@ -44,19 +44,21 @@ if [[ " $areas " == *" backend "* ]]; then
 fi
 if [[ " $areas " == *" browser "* ]]; then
   # Apart from the backend's: waveform is a cdylib, whose unhashed rlib the two feature sets would overwrite (docs/rust-builds.md).
-  target="$target-browser"
-  for crate in apps/k7-daw-wasm/song-schema apps/k7-daw-wasm/chains apps/k7-daw-wasm/turntables apps/k7-daw-wasm/gesture apps/k7-daw-wasm/git-rules apps/k7-daw-wasm/k7-wasm apps/k7-daw-wasm/song; do
-    (cd "$crate" && cargo fmt --check && cargo clippy --locked --target-dir "$target" --all-targets --features ts -- -D warnings && tests)
-  done
-  (cd apps/k7-daw-wasm/k7x && cargo fmt --check && cargo clippy --locked --target-dir "$target" --all-targets -- -D warnings && tests)
-  (cd apps/k7-daw-wasm/k7x && cargo clippy --locked --target wasm32-unknown-unknown --lib --target-dir "$target" -- -D warnings)
-  (cd apps/k7-daw-wasm/song-edit && cargo fmt --check && cargo clippy --locked --target-dir "$target" --all-targets -- -D warnings && tests)
-  (cd apps/k7-daw-wasm/song-edit && cargo clippy --locked --target wasm32-unknown-unknown --lib --target-dir "$target" -- -D warnings && { [ -n "$clippy_only" ] || cargo build --locked --target wasm32-unknown-unknown --lib --target-dir "$target"; })
+  browser="$target-browser"
   node apps/k7-daw-wasm/verbs/scripts/catalogue.mjs --check
-  (cd apps/k7-daw-wasm/k7-wasm && tests --features verbs)
-  (cd apps/k7-daw-wasm/verbs && cargo fmt --check && cargo clippy --locked --target-dir "$target" --all-targets -- -D warnings && tests)
-  # The put-on harness: its socket library stays out of the module's lock, so it is checked apart.
-  (cd apps/k7-daw-wasm/put-on && cargo fmt --check && cargo clippy --locked --target-dir "$target" --all-targets -- -D warnings)
-  (cd apps/k7-daw-wasm/song && cargo clippy --locked --target wasm32-unknown-unknown --no-default-features --target-dir "$target" -- -D warnings && { [ -n "$clippy_only" ] || cargo build --locked --target wasm32-unknown-unknown --no-default-features --target-dir "$target"; })
+  plan="$(node scripts/agent/crates.mjs plan)"
+  # A harness crate has no test at all, which nextest refuses unless told.
+  no_tests=1
+  # shellcheck disable=SC2086 # the plan's flags are one word each
+  while IFS='|' read -r crate suffix lint testargs also wasm build; do
+    target="$browser$suffix"
+    echo "mac-checks: $crate"
+    (cd "$crate" && cargo fmt --check && cargo clippy --locked --target-dir "$target" --all-targets $lint -- -D warnings && tests $testargs) < /dev/null
+    if [ -n "$also" ]; then (cd "$crate" && tests $also) < /dev/null; fi
+    if [ -n "$wasm" ]; then
+      (cd "$crate" && cargo clippy --locked --target wasm32-unknown-unknown $wasm --target-dir "$target" -- -D warnings) < /dev/null
+      if [ -n "$build" ] && [ -z "$clippy_only" ]; then (cd "$crate" && cargo build --locked --target wasm32-unknown-unknown $wasm --target-dir "$target") < /dev/null; fi
+    fi
+  done <<< "$plan"
 fi
 echo "mac-checks: passed"

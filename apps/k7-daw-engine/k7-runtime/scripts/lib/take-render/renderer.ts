@@ -8,10 +8,10 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Renderer, RenderManifest } from "./renderTypes";
 
-export type { Renderer, RenderManifest, RenderOptions } from "./renderTypes";
+export type { Renderer } from "./renderTypes";
 
 /** The last stdout line of `--render` is its manifest. */
-export function parseManifest(stdout: string): RenderManifest {
+function parseManifest(stdout: string): RenderManifest {
   const line = stdout.trim().split(/\r?\n/).filter(Boolean).pop() || "";
   try {
     return JSON.parse(line) as RenderManifest;

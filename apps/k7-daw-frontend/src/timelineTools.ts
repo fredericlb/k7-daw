@@ -26,15 +26,6 @@ export const TOOLS = [
 export const isTool = (s: string): s is Tool =>
   (TOOLS as readonly string[]).includes(s);
 
-/** What each tool does, for the strip's tooltip and its accessible name (docs/timeline.md). */
-export const TOOL_LABEL: Record<Tool, () => string> = {
-  pointer: () => m["tool.pointer"](),
-  cut: () => m["tool.cut"](),
-  erase: () => m["tool.erase"](),
-  mute: () => m["tool.mute"](),
-  crossfade: () => m["tool.crossfade"](),
-};
-
 /** What a press produces: a line to run, or a refusal to say out loud; `null` is the POINTER, the gesture underneath running instead. */
 export type ToolAct = { line?: string; note: string } | null;
 

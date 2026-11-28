@@ -17,6 +17,3 @@ export interface ParaglideRuntime<L extends string = string> {
   getLocale: () => L;
   setLocale: (locale: L, options?: { reload?: boolean }) => void;
 }
-
-/** The locale type of a given runtime, for apps that want to name it. */
-export type LocaleOf<R> = R extends ParaglideRuntime<infer L> ? L : never;

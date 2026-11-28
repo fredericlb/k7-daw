@@ -56,7 +56,7 @@ export async function rolls(page: Page, beats: number): Promise<void> {
 }
 
 /** The engine's light: the header's `engine-status`, whose `data-state` is up, down or none. */
-export const engineLight = (page: Page): Locator =>
+const engineLight = (page: Page): Locator =>
   page.getByTestId("engine-status").first();
 
 /** Waits until the page says its engine is connected. */

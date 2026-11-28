@@ -63,7 +63,7 @@ export const hrefOf = (route: string): string =>
   route === "/" ? `${BASE}/` : `${BASE}${route}`;
 
 /** An address's path as a route: the base taken off. */
-export function routeOfPath(pathname: string): string {
+function routeOfPath(pathname: string): string {
   const path = pathname.startsWith(BASE)
     ? pathname.slice(BASE.length)
     : pathname;

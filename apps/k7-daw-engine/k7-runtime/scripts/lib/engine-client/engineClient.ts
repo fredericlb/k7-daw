@@ -4,19 +4,6 @@
 import type { ProjectDoc } from "@studio/engine-protocol/project";
 import { EngineControl } from "./engineControl";
 
-// Re-exported so an importer of `engineClient.ts` gets the control types too, without a second import.
-export type {
-  AudioDeviceInfo,
-  EditPluginInfo,
-  EngineState,
-  PluginInfo,
-  PluginParamInfo,
-  PluginScanStatus,
-  RecordedTake,
-  TransportAction,
-} from "./engineControl";
-export { EngineControl } from "./engineControl";
-
 export class EngineClient extends EngineControl {
   sendProject(doc: ProjectDoc): void {
     this.send({ type: "project", doc });
