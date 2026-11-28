@@ -145,12 +145,7 @@ import { useTrackControls } from "./hooks/useTrackControls";
 import { useVideoRecording } from "./hooks/useVideoRecording";
 import { useLocale } from "./i18n";
 import { effectiveKeys } from "./keys";
-import {
-  refreshLcdSounds,
-  setLcdSoundsProject,
-  shellSounds,
-  touchesSounds,
-} from "./lcdSounds";
+import { refreshLcdSounds, shellSounds, touchesSounds } from "./lcdSounds";
 import { libraryModuleRef } from "./libraryTree";
 import { confirmMenuItem } from "./menuConfirm";
 import { menuTarget } from "./menuTitle";
@@ -189,7 +184,6 @@ import { useGitState } from "./git/useGitState";
 import { useLatest } from "./hooks/useLatest";
 import { useShaderParam } from "./hooks/useShaderParam";
 import { isTyping } from "./hooks/useWindowKey";
-import { latestAnswer } from "./latestAnswer";
 import { flipMetronome } from "./metronomeToggle";
 import { guardSwipeBack } from "./noSwipeBack";
 import { PaneBoundary } from "./PaneBoundary";
@@ -233,6 +227,7 @@ import { useCommandRunner } from "./shell/useCommandRunner";
 import { type PendingWire, useGraphActions } from "./shell/useGraphActions";
 import { useKeyConditions } from "./shell/useKeyConditions";
 import { useMidiAndTakes } from "./shell/useMidiAndTakes";
+import { useProjectReads } from "./shell/useProjectReads";
 import { useProjectSession } from "./shell/useProjectSession";
 import { useProjectSurfaces } from "./shell/useProjectSurfaces";
 import { useShellPanes } from "./shell/useShellPanes";
@@ -244,14 +239,9 @@ import type { TimelineMode } from "./timelineMode";
 import type { Tool } from "./timelineTools";
 import type {
   CommandInfo,
-  EngineLoadPhase,
-  EngineScanState,
-  EngineSyncState,
-  ProjectInfo,
   RankedEngine,
   WebAutomationLane,
   WebGraph,
-  WorkspaceInfo,
 } from "./types";
 import type { GraphSlot, LocalCtx } from "./ui/commands/context";
 import { runLocal } from "./ui/commands/dispatch";
@@ -455,27 +445,18 @@ export default function App({
         : null,
     [caret],
   );
-  const [project, setProject] = useState<ProjectInfo | null>(null);
-  const [ws, setWs] = useState<WorkspaceInfo | null>(null);
-  // Every read of either is numbered as it starts; a slower, older answer is dropped (latestAnswer.ts).
-  const askProject = useMemo(() => latestAnswer(setProject), []);
-  const askWs = useMemo(() => latestAnswer(setWs), []);
-  // A screen's `lcd.sound` resolves `@project/…` against the open project, told before any screen's effect draws.
-  const lcdProject = ws?.activeProject ?? null;
-  useLayoutEffect(() => setLcdSoundsProject(lcdProject), [lcdProject]);
-  const [engineSync, setEngineSync] = useState<EngineSyncState | null>(null);
-  // Copying, applying, warming: the engine does not hold a playable project yet, whatever its socket says; undefined until the first answer.
-  const [engineLoad, setEngineLoad] = useState<
-    EngineLoadPhase | null | undefined
-  >(undefined);
-  // The engine's plugin scan this load waits for, or the one it went on without (apps/k7-daw-backend/docs/file-engine.md).
-  const [engineScan, setEngineScan] = useState<EngineScanState | null>(null);
-
-  // The song's own name in the tab, over the folder `appMain` named it from (docs/tabs.md).
-  const tabName = project?.name;
-  useEffect(() => {
-    if (tabName) document.title = tabName;
-  }, [tabName]);
+  const {
+    project,
+    ws,
+    askProject,
+    askWs,
+    engineSync,
+    setEngineSync,
+    engineLoad,
+    setEngineLoad,
+    engineScan,
+    setEngineScan,
+  } = useProjectReads();
   // The take this tab has dismissed: the server names the last one for ever, so this is what shows the review ONCE.
   const [reviewedTake, setReviewedTake] = useState<string | null>(null);
   /** Where the take now rolling STARTED, in beats — one source for two surfaces, read at the `rolling` edge rather than subscribed. */
