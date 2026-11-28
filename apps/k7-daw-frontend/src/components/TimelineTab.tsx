@@ -167,6 +167,7 @@ import {
 } from "./Ruler";
 import { AutomationPoints } from "./timeline/AutomationPoints";
 import { GROW } from "./timeline/grow";
+import { HoverLine } from "./timeline/HoverLine";
 import { LaneAlternative } from "./timeline/LaneAlternative";
 import { LaneChip } from "./timeline/LaneChip";
 import { LaneMeter } from "./timeline/LaneMeter";
@@ -4072,6 +4073,14 @@ function TimelineTabView({
                 beatHi={lastBeat}
                 ppb={ppb}
                 left0={0}
+                height={contentH}
+              />
+              {/* Where a Pencil held over the lanes would land, on the drawn grid (HoverLine). */}
+              <HoverLine
+                scroller={scrollRef}
+                ticks={bars}
+                beatLo={beatLo}
+                ppb={ppb}
                 height={contentH}
               />
             </div>

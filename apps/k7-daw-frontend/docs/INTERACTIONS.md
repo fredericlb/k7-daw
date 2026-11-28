@@ -17,7 +17,7 @@ An interaction is `<screen number>.<nn>` (`03.05`), one id shared by every devic
 |---|---|---|---|---|
 | 01 Home | 01T (41) | 01M (37) | 01D (43) | Artboard-hb0q, HomePhone, HomeDesk, HomeEmptyRemotePad, HomeEmptyRemotePhone |
 | 02 Tasks | 02T (4) | 02M (4) | 02D (4) | TasksPad, TasksPhone, TasksDesk |
-| 03 Arrangement · Audio | 03T (82) | 03M (71) | 03D (91) | ArrangePad, ArrangePhone, ArrangeDesk |
+| 03 Arrangement · Audio | 03T (84) | 03M (71) | 03D (91) | ArrangePad, ArrangePhone, ArrangeDesk |
 | 04 Arrangement · Video | 04T (8) | 04M (8) | 04D (9) | ArrangeVideoPad, ArrangeVideoPhone, ArrangeVideoDesk |
 | 05 Graph | 05T (50) | 05M (48) | 05D (53) | GraphPad, GraphPhone, GraphDesk |
 | 06 Source | 06T (23) | 06M (20) | 06D (25) | SourcePad, SourcePhone, SourceDesk |
@@ -165,7 +165,7 @@ No header row on any device: every control floats over the panes. At the bottom 
 | 03.15 | Toggle record enable | click Record (arms a track first if none); where the project records its output, Record's chevron or a right-click opens Record the output… | ⇧R; ↓ on Record opens the output menu | tap; a long-press or the chevron opens Record the output… | T M D |
 | 03.16 | Record the output (no arrangement) | click the output record button (a set); with an arrangement, Record's chevron → Record the output | — | tap | T M D |
 | 03.17† | Move the playhead or scrub from the minimap | click the strip; press and drag to scrub | — | tap to seek; drag to scrub | T M D |
-| 03.18† | Peek the full map | hover the minimap: it unfolds to every lane | — | — (stays folded; a phone in portrait has no overview) | D |
+| 03.18† | Peek the full map | hover the minimap: it unfolds to every lane | — | hold the Apple Pencil over it: it unfolds the same; a finger gets nothing (it stays folded; a phone in portrait has no overview) | T D |
 | 03.19 | Edit the tempo | click the metronome (the bpm under its icon) → a bubble above it: type the tempo, or press Tap in rhythm | Enter confirms; closing the bubble keeps it | tap the metronome in the bar → the same bubble | T M D |
 | 03.20 | Edit the meter | click the metronome → in its bubble, the beats per bar and the note value | Enter on the beats; the note value applies at once | tap the metronome → the same bubble | T M D |
 | 03.21 | Toggle the metronome | the switch in the metronome's bubble | Enter/Space on the switch | the switch in the metronome's bubble | T M D |
@@ -256,6 +256,7 @@ The timeline pane: tool strip, ruler with markers and task flags, timeline tabs,
 | 03.82 | Drop an audio or video file on a lane (audio or picture) | drag a file from the OS over the lane (caret shows where) | — | — | D |
 | 03.83 | Drop a resource on a lane | drag an audio or video resource from the Resources panel; or the lane's menu → Place <resource> | the lane's menu → Place <resource> | long-press the lane header → Place <resource> | T M D |
 | 03.84 | Place a whole timeline on a lane | drag a timeline tab onto a lane | — | — | D |
+| 03.94† | See where a touch would land | — | — | hold the Apple Pencil over the lanes: a faint line marks the grid tick a touch would land on; it goes when the tip touches | T |
 
 ### Arrange · Navigation and zoom
 
