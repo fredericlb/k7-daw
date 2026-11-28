@@ -1,6 +1,5 @@
 // useTimelineCaret.ts — the caret and what it is over: kept on a row that can hold it, the clip under it
 // (or the one picked) the Editor panel edits, its copies elsewhere and the lane m and s aim at.
-//
 
 import {
   type Dispatch,

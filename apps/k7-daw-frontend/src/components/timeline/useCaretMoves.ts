@@ -1,6 +1,5 @@
 // useCaretMoves.ts — moving by keyboard: the caret a row at a time, the selection's head over every
 // row, and the nudge of a clip in hand, each kept inside what is drawn.
-//
 
 import { type Dispatch, type SetStateAction, useCallback } from "react";
 import { useLatest } from "../../hooks/useLatest";

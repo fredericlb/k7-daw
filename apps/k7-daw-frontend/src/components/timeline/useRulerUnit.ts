@@ -1,6 +1,5 @@
 // useRulerUnit.ts — the pane's view toggles and the ruler's unit: lanes expanded, automation rows, and
 // bars or seconds. A picture arriving picks seconds only until somebody presses the clock button.
-//
 
 import { useCallback, useEffect, useRef } from "react";
 import { useShell, useShellStore } from "../../state/shellStore";
