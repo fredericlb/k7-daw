@@ -1,5 +1,5 @@
 //! ws_engine.rs — an engine that speaks the engine's WebSocket from files, for the queries part's tests:
-//! `k7-ws-engine <port>` serves `$STUDIO_ENGINE_HOST:<port>`. Its answers are `state.json` in
+//! `k7-ws-engine <port>` serves `$STUDIO_ENGINE_HOST:<port>` (loopback unless told) while its test lives. Its answers are `state.json` in
 //! `<temp>/k7-fake-engine-<port>/`, read at each request; every frame it receives is a line of `frames.ndjson`
 //! there. A reply is preceded by two frames a client must ignore: a broadcast, and a same-typed one naming a session.
 
@@ -126,6 +126,7 @@ fn answer(msg: &Value, state: &mut Value) -> Option<Value> {
 
 #[tokio::main(flavor = "current_thread")]
 async fn main() {
+    k7_local::test_owner::exit_with_owner();
     let port = std::env::args().nth(1).unwrap_or_default();
     let host = std::env::var("STUDIO_ENGINE_HOST").unwrap_or_else(|_| "127.0.0.1".into());
     let dir = dir(&port);

@@ -38,13 +38,29 @@ pub async fn land(
             if let Some(dir) = abs.parent() {
                 tokio::fs::create_dir_all(dir).await?;
             }
-            let name = abs
-                .file_name()
-                .map(|n| n.to_string_lossy().into_owned())
-                .unwrap_or_default();
-            let part = abs.with_file_name(format!(".{name}.k7-part"));
-            tokio::fs::write(&part, &b).await?;
-            tokio::fs::rename(&part, &abs).await
+            tokio::task::spawn_blocking(move || k7_sync::fsx::write_bytes_atomic(&abs, &b))
+                .await
+                .map_err(io::Error::other)?
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[tokio::test]
+    async fn a_landing_has_a_temp_of_its_own_that_nothing_left_behind_can_block() {
+        let root = std::env::temp_dir().join(format!("k7-capture-landing-{}", std::process::id()));
+        // What a crash left under the name every landing of this file once shared.
+        std::fs::create_dir_all(root.join(".a.wav.k7-part")).unwrap();
+        super::land(
+            None,
+            &root,
+            "a.wav",
+            Some(hyper::body::Bytes::from_static(b"RIFF")),
+        )
+        .await
+        .unwrap();
+        assert_eq!(std::fs::read(root.join("a.wav")).unwrap(), b"RIFF");
+        std::fs::remove_dir_all(&root).unwrap();
     }
 }

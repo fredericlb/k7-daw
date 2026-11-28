@@ -2,15 +2,23 @@
 //! send timeout, and a reader that pings, screens the Origin, answers each frame and cleans up on close.
 //! What a reader gets wrong: tungstenite answers a peer's ping and close only when something is written, so the
 //! writer flushes the sink when it ends; a peer that answers no ping for a whole interval is closed.
+//! A peer of another machine not yet trusted reads through `Capped` and is closed when it stays unpaired too long.
 
 use super::ctx::{Client, Ctx};
 use super::dispatch;
 use super::handlers::HandlerTable;
 use super::outbox::Frame;
 use crate::log::say;
+use crate::pairing::gate::MAX_UNTRUSTED_BYTES;
+use crate::pairing::net::is_loopback;
 use futures_util::{SinkExt, StreamExt};
+use std::io;
+use std::pin::Pin;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
+use std::task::{Context, Poll};
 use std::time::Duration;
+use tokio::io::{AsyncRead, AsyncWrite, ReadBuf};
 use tokio::net::TcpStream;
 use tokio::sync::watch;
 use tokio::time::{Instant, interval_at, timeout};
@@ -24,12 +32,19 @@ use tokio_tungstenite::tungstenite::protocol::frame::coding::CloseCode;
 const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(3);
 /// A message larger than this closes the socket: a frame is buffered whole before it is read, a project is megabytes.
 const MAX_MESSAGE_BYTES: usize = 64 * 1024 * 1024;
+/// What a peer not yet trusted may send between two whole messages, the handshake's headers included.
+const PRE_PAIR_BYTES: usize = 2 * MAX_UNTRUSTED_BYTES;
 
 /// The timers of a socket: a peer silent for a whole ping interval is closed, and one send may wait this long.
 #[derive(Clone, Copy)]
 pub struct Timers {
     pub ping_interval: Duration,
     pub send_timeout: Duration,
+    /// A peer of another machine still not trusted after this is closed: a pairing request lives two minutes.
+    pub unpaired_timeout: Duration,
+    /// Tests only: the peer address the server sees in place of the socket's own.
+    #[doc(hidden)]
+    pub peer_as: Option<&'static str>,
 }
 
 impl Default for Timers {
@@ -37,7 +52,60 @@ impl Default for Timers {
         Timers {
             ping_interval: Duration::from_secs(10),
             send_timeout: Duration::from_secs(5),
+            unpaired_timeout: Duration::from_secs(150),
+            peer_as: None,
         }
+    }
+}
+
+/// The bytes a peer not yet trusted has left before its read fails, refilled at each whole message.
+struct Budget {
+    left: AtomicUsize,
+    lifted: AtomicBool,
+}
+
+/// The socket as tungstenite reads it: a frame is buffered whole before it is read, so the cap is on the bytes.
+struct Capped {
+    inner: TcpStream,
+    budget: Arc<Budget>,
+}
+
+impl AsyncRead for Capped {
+    fn poll_read(
+        self: Pin<&mut Self>,
+        cx: &mut Context<'_>,
+        buf: &mut ReadBuf<'_>,
+    ) -> Poll<io::Result<()>> {
+        let this = self.get_mut();
+        if this.budget.lifted.load(Ordering::SeqCst) {
+            return Pin::new(&mut this.inner).poll_read(cx, buf);
+        }
+        let left = this.budget.left.load(Ordering::SeqCst);
+        if left == 0 {
+            return Poll::Ready(Err(io::Error::other(
+                "a frame too large for a peer not paired",
+            )));
+        }
+        let mut part = buf.take(left);
+        let polled = Pin::new(&mut this.inner).poll_read(cx, &mut part);
+        let n = part.filled().len();
+        // SAFETY: the inner read initialized and filled these `n` bytes of `buf`'s unfilled part.
+        unsafe { buf.assume_init(n) };
+        buf.advance(n);
+        this.budget.left.fetch_sub(n, Ordering::SeqCst);
+        polled
+    }
+}
+
+impl AsyncWrite for Capped {
+    fn poll_write(self: Pin<&mut Self>, cx: &mut Context<'_>, b: &[u8]) -> Poll<io::Result<usize>> {
+        Pin::new(&mut self.get_mut().inner).poll_write(cx, b)
+    }
+    fn poll_flush(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<io::Result<()>> {
+        Pin::new(&mut self.get_mut().inner).poll_flush(cx)
+    }
+    fn poll_shutdown(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<io::Result<()>> {
+        Pin::new(&mut self.get_mut().inner).poll_shutdown(cx)
     }
 }
 
@@ -51,12 +119,24 @@ pub async fn serve_socket(
     timers: Timers,
     mut stop: watch::Receiver<bool>,
 ) {
-    let ip = stream
-        .peer_addr()
-        .map(|a| a.ip().to_string())
-        .unwrap_or_default();
+    let ip = match timers.peer_as {
+        Some(ip) => ip.to_string(),
+        None => stream
+            .peer_addr()
+            .map(|a| a.ip().to_string())
+            .unwrap_or_default(),
+    };
+    let remote = !is_loopback(&ip);
     let Some(client) = ctx.register(ip) else {
         return;
+    };
+    let budget = Arc::new(Budget {
+        left: AtomicUsize::new(PRE_PAIR_BYTES),
+        lifted: AtomicBool::new(!remote),
+    });
+    let stream = Capped {
+        inner: stream,
+        budget: budget.clone(),
     };
     let origin = Arc::new(Mutex::new(None::<String>));
     let seen = origin.clone();
@@ -116,9 +196,16 @@ pub async fn serve_socket(
     let mut closed_with = (1006u16, String::new());
     let mut tick = interval_at(Instant::now() + timers.ping_interval, timers.ping_interval);
     let mut awaiting_pong = false;
+    let unpaired = tokio::time::sleep(timers.unpaired_timeout);
+    tokio::pin!(unpaired);
+    let mut timed_out = false;
     loop {
         tokio::select! {
             () = client.outbox.gone() => break,
+            () = &mut unpaired, if remote && !timed_out && !ctx.gate.is_trusted(client.id) => {
+                timed_out = true;
+                client.close(1008, "not paired in time");
+            }
             Ok(()) = stop.changed() => client.close(1001, "going away"),
             _ = tick.tick() => {
                 // A peer that answered nothing since the last ping is gone.
@@ -153,6 +240,12 @@ pub async fn serve_socket(
                         break;
                     }
                     _ => {}
+                }
+                // A whole message answered: the cap is refilled, or lifted for good once the peer is trusted.
+                if ctx.gate.is_trusted(client.id) {
+                    budget.lifted.store(true, Ordering::SeqCst);
+                } else {
+                    budget.left.store(PRE_PAIR_BYTES, Ordering::SeqCst);
                 }
             }
         }

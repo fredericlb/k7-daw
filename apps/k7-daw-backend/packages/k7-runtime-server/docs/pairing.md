@@ -86,6 +86,16 @@ trusted is refused before it is parsed (`screenFrameSize`). The socket accepts f
 than that for a paired client's documents, and parsing one is the costly part, so without the cap
 anyone on the room's Wi-Fi could make the engine parse megabytes of JSON per message for nothing.
 
+The cap above runs once a frame is whole, and tungstenite buffers a frame whole before it is read, so
+a socket of another machine not yet trusted also reads through a byte budget (`server/conn.rs`'s
+`Capped`): 32 KB between two whole messages, the handshake's headers included, past which the read
+fails and the socket closes; it lifts for good once the socket is trusted. Such a socket is also
+closed when it is still not trusted after 150 s, a pairing request's two minutes and a margin.
+
+Of the 32 sockets, 8 are kept for loopback (`LOOPBACK_RESERVED`) and at most 8 may be other machines'
+sockets not yet trusted (`MAX_UNTRUSTED_REMOTE`): a LAN peer that opens sockets in a loop cannot shut
+out the machine's own page, its supervisor or the relay.
+
 ## The flow, and why the code is shown on both sides
 
 The device sends `pair-request` with a name ("iPhone · Safari"); the engine answers with a six-digit
@@ -162,7 +172,11 @@ readable by its owner only.
 
 - **Held by fixtures in that format** (`fixtures/paired-devices.*.json`), read here and rewritten
   identical.
-- **A store of another shape pairs nobody**: any field of the wrong type empties the list.
+- **A store of another shape pairs nobody**: any field of the wrong type empties the list, and the
+  file is moved aside as `paired-devices.json.corrupt-<seconds>`, so the next save cannot overwrite
+  what a person might still recover. One that cannot be read (not absent: refused, failing) is kept,
+  and nothing is saved over it for the session. Each case is said on stderr.
+- **Written whole**: a temp of its own beside the file, synced, renamed over.
 - **The clock is a function pointer**, so a test moves time for the two-minute expiry and the hourly
   save of "last seen" without sleeping.
 - **Keys and codes come from `getrandom`**, the OS generator.

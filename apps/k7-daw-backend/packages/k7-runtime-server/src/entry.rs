@@ -9,7 +9,6 @@ use crate::log::say;
 use crate::server::{self, ServeConfig};
 use std::ffi::{CStr, c_char};
 use std::panic::catch_unwind;
-use std::sync::atomic::Ordering;
 use std::sync::{Mutex, MutexGuard};
 
 unsafe extern "C" {
@@ -139,9 +138,8 @@ fn serve(api: Api, port: i32) -> (i32, bool) {
         Ok(running) => running,
         Err(_) => return (1, false),
     };
-    let ctx = running.ctx();
     *held() = Some(running.engine());
-    let code = running.run();
+    let (code, abandoned) = running.run_to_end();
     *held() = None;
-    (code, ctx.plugins.detached.load(Ordering::SeqCst) > 0)
+    (code, abandoned)
 }

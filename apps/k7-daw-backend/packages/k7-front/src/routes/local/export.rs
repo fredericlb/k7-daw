@@ -170,14 +170,24 @@ pub async fn file(State(state): State<Arc<AppState>>, req: Request) -> Response 
     }
 }
 
-/// The body streamed to a dot-named part file, then renamed to its free name: a half file never bears the name.
+/// The body streamed to a dot-named part file of its own, synced, then given its free name without replacing anything.
 pub async fn write_into(
     folder: &Path,
     name: &str,
     mut body: axum::body::Body,
 ) -> Result<PathBuf, String> {
-    let part = folder.join(format!(".{name}.part"));
-    let mut out = std::fs::File::create(&part).map_err(|e| e.to_string())?;
+    let mut nonce = [0u8; 4];
+    let _ = getrandom::fill(&mut nonce);
+    let part = folder.join(format!(
+        ".{name}.{}.{:08x}.part",
+        std::process::id(),
+        u32::from_le_bytes(nonce)
+    ));
+    let mut out = std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&part)
+        .map_err(|e| e.to_string())?;
     let copied: Result<(), String> = async {
         while let Some(frame) = body.frame().await {
             let frame = frame.map_err(|e| e.to_string())?;
@@ -188,16 +198,32 @@ pub async fn write_into(
         out.flush().map_err(|e| e.to_string())
     }
     .await;
-    drop(out);
-    let target = unique(folder, name, Path::exists);
-    let done = copied.and_then(|()| std::fs::rename(&part, &target).map_err(|e| e.to_string()));
-    match done {
-        Ok(()) => Ok(target),
-        Err(e) => {
-            let _ = std::fs::remove_file(&part);
-            Err(e)
+    // The sync and the links block: off the runtime's workers, as a big export's flush takes seconds.
+    let (folder, name) = (folder.to_path_buf(), name.to_string());
+    tokio::task::spawn_blocking(move || {
+        let done = copied
+            .and_then(|()| out.sync_all().map_err(|e| e.to_string()))
+            .and_then(|()| land_free(&part, &folder, &name).map_err(|e| e.to_string()));
+        drop(out);
+        let _ = std::fs::remove_file(&part);
+        done
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// `part` under the first free name: a hard link fails on a name taken meanwhile, so nothing is ever replaced.
+fn land_free(part: &Path, folder: &Path, name: &str) -> std::io::Result<PathBuf> {
+    for _ in 0..1000 {
+        let target = unique(folder, name, Path::exists);
+        match std::fs::hard_link(part, &target) {
+            Ok(()) => return Ok(target),
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            // A disk with no links (FAT, exFAT): the rename, checked free just before.
+            Err(_) => return std::fs::rename(part, &target).map(|()| target),
         }
     }
+    Err(std::io::Error::other("no free name"))
 }
 
 /// `POST /api/local/export/reveal {path}`: a file of a chosen folder, or the folder, shown in the file manager.
@@ -243,6 +269,52 @@ mod tests {
         let taken = |p: &Path| p.ends_with("a.wav") || p.ends_with("a (2).wav");
         assert_eq!(unique(dir, "a.wav", taken), dir.join("a (3).wav"));
         assert_eq!(unique(dir, "b.wav", taken), dir.join("b.wav"));
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn two_exports_of_one_name_at_once_each_land_whole() {
+        use futures_util::StreamExt;
+        let dir = std::env::temp_dir().join(format!("k7-export-race-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let (tx, rx) = tokio::sync::mpsc::channel::<Result<hyper::body::Bytes, std::io::Error>>(4);
+        let chunks =
+            futures_util::stream::unfold(
+                rx,
+                |mut rx| async move { rx.recv().await.map(|b| (b, rx)) },
+            );
+        let slow = axum::body::Body::from_stream(chunks.boxed());
+        let first = tokio::spawn({
+            let dir = dir.clone();
+            async move { write_into(&dir, "cut.otio", slow).await }
+        });
+        tx.send(Ok(hyper::body::Bytes::from_static(b"one-")))
+            .await
+            .unwrap();
+        let end = std::time::Instant::now() + std::time::Duration::from_secs(10);
+        while std::fs::read_dir(&dir).unwrap().flatten().count() == 0 {
+            assert!(
+                std::time::Instant::now() < end,
+                "the first export never began"
+            );
+            tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+        }
+        let second = write_into(&dir, "cut.otio", axum::body::Body::from("two"))
+            .await
+            .unwrap();
+        tx.send(Ok(hyper::body::Bytes::from_static(b"half")))
+            .await
+            .unwrap();
+        drop(tx);
+        let first = first.await.unwrap().unwrap();
+        assert_ne!(first, second);
+        assert_eq!(std::fs::read_to_string(&first).unwrap(), "one-half");
+        assert_eq!(std::fs::read_to_string(&second).unwrap(), "two");
+        assert_eq!(
+            std::fs::read_dir(&dir).unwrap().flatten().count(),
+            2,
+            "no part file stays"
+        );
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[tokio::test]

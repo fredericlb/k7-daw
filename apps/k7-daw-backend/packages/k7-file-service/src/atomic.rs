@@ -21,6 +21,10 @@ pub trait Fs: Sync {
     fn remove(&self, path: &str);
     /// The mode bits of an existing file, `None` where there are none or no file.
     fn mode_of(&self, path: &str) -> Option<u32>;
+    /// A second name for an existing file, which keeps its old content while a new one is renamed over it.
+    fn link(&self, from: &str, to: &str) -> io::Result<()> {
+        std::fs::hard_link(from, to)
+    }
 }
 
 /// The real disk.

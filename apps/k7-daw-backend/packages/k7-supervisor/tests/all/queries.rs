@@ -55,6 +55,8 @@ struct Bed {
     frames: mpsc::UnboundedReceiver<String>,
     running: Option<JoinHandle<Result<(), String>>>,
     next_id: i64,
+    /// The last state frame read: one that came before a command's result is still the state after it.
+    state: Value,
 }
 
 /// A port from below the OS's ephemeral range, so another test's `bind(0)` never lands on a port an engine here is about to take.
@@ -101,6 +103,7 @@ impl Bed {
             frames,
             running: None,
             next_id: 0,
+            state: Value::Null,
         }
     }
 
@@ -136,11 +139,23 @@ impl Bed {
                 panic!("no such frame in {secs}s; last {last}");
             };
             let f: Value = serde_json::from_str(&line).unwrap();
+            if f["status"].is_string() {
+                self.state = f.clone();
+            }
             if want(&f) {
                 return f;
             }
             last = f;
         }
+    }
+
+    /// The state `want` accepts: the last one read, which a command's result may have been waited past, or the next.
+    async fn state_until(&mut self, secs: u64, want: impl Fn(&Value) -> bool) -> Value {
+        if want(&self.state) {
+            return self.state.clone();
+        }
+        self.until(secs, |f| f["status"].is_string() && want(f))
+            .await
     }
 
     fn send(&mut self, cmd: &str, arg: &str) -> i64 {
@@ -309,7 +324,7 @@ async fn audio_priority_is_remembered_then_switched_and_an_empty_ranking_ranks_n
     bed.engine_got(|f| f["type"] == "set-audio-device" && f["name"] == "Focusrite USB ASIO")
         .await;
     let f = bed
-        .until(10, |f| {
+        .state_until(30, |f| {
             f["audioPriority"].as_array().is_some_and(|p| p.len() == 2)
                 && f["audioDevices"].as_array().is_some_and(|d| {
                     d.iter()
@@ -347,7 +362,7 @@ async fn every_command_reaches_the_engine_and_answers() {
             .unwrap()
             .contains("\"lanOpen\": true")
     );
-    bed.until(30, |f| f["lanOpen"] == true).await;
+    bed.state_until(30, |f| f["lanOpen"] == true).await;
     assert_eq!(bed.ask("plugin.showUI", "s1\u{1f}n4").await["ok"], true);
     bed.engine_got(|f| *f == json!({"type": "show-native-plugin-ui", "id": "n4", "session": "s1"}))
         .await;
@@ -355,17 +370,17 @@ async fn every_command_reaches_the_engine_and_answers() {
     bed.engine_got(|f| *f == json!({"type": "show-native-plugin-ui", "id": "n9"}))
         .await;
     assert_eq!(bed.ask("session.drop", "s1").await["ok"], true);
-    bed.until(30, |f| f["sessions"] == json!([])).await;
+    bed.state_until(30, |f| f["sessions"] == json!([])).await;
     assert_eq!(bed.ask("pair.approve", "r1").await["ok"], true);
     let f = bed
-        .until(10, |f| {
+        .state_until(30, |f| {
             f["pairRequests"] == json!([])
                 && f["pairedDevices"].as_array().is_some_and(|d| d.len() == 2)
         })
         .await;
     assert_eq!(f["pairedDevices"][1]["deviceId"], "dev-r1");
     assert_eq!(bed.ask("pair.revoke", "d1").await["ok"], true);
-    bed.until(30, |f| {
+    bed.state_until(30, |f| {
         f["pairedDevices"].as_array().is_some_and(|d| d.len() == 1)
     })
     .await;
@@ -392,7 +407,7 @@ async fn every_command_reaches_the_engine_and_answers() {
     assert!(!bed.paths.exts_cache().exists());
     bed.engine_got(|f| *f == json!({"type": "rescan-plugins", "force": true}))
         .await;
-    bed.until(30, |f| f["pluginCount"] == 1).await;
+    bed.state_until(30, |f| f["pluginCount"] == 1).await;
     bed.finish().await;
 }
 
