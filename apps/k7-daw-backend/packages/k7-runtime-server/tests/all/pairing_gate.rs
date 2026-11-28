@@ -189,18 +189,66 @@ fn a_paired_phone_drives_on_a_new_socket_with_its_key_but_manages_nothing() {
 }
 
 #[test]
-fn the_engines_token_pairs_a_socket_without_a_device() {
+fn the_engines_token_pairs_from_the_machine_only() {
     let g = gate();
+    for ip in [PUBLIC, LAN] {
+        assert_eq!(
+            code(&reply(say(
+                &g,
+                PHONE,
+                ip,
+                json!({"type": "pair", "key": TOKEN})
+            ))),
+            "unpaired",
+            "{ip}"
+        );
+        assert!(!g.is_trusted(PHONE));
+    }
     assert_eq!(
         reply(say(
             &g,
-            PHONE,
-            PUBLIC,
+            MACHINE,
+            LOCAL,
             json!({"type": "pair", "key": TOKEN})
         )),
         json!({"type": "paired"})
     );
-    assert!(say(&g, PHONE, PUBLIC, json!({"type": "project"})).is_none());
+}
+
+#[test]
+fn the_doors_key_is_given_while_open_and_drawn_anew_at_a_close_or_an_unpair() {
+    let g = gate();
+    let (_, id) = pair_phone(&g, PHONE);
+    let open = |on: bool| say(&g, MACHINE, LOCAL, json!({"type": "lan-open", "open": on}));
+    assert_eq!(g.lan_key(), None, "no key while the LAN is closed");
+    open(true);
+    let first = g.lan_key().expect("a key while open");
+    assert_eq!(first.len(), 64);
+    open(true);
+    assert_eq!(
+        g.lan_key().as_ref(),
+        Some(&first),
+        "said again, the key stays"
+    );
+    open(false);
+    assert_eq!(g.lan_key(), None);
+    open(true);
+    let second = g.lan_key().unwrap();
+    assert_ne!(
+        second, first,
+        "a peer that held it before the close holds nothing"
+    );
+    say(
+        &g,
+        MACHINE,
+        LOCAL,
+        json!({"type": "unpair-device", "deviceId": id}),
+    );
+    assert_ne!(
+        g.lan_key().unwrap(),
+        second,
+        "an unpaired device's key is gone"
+    );
 }
 
 #[test]

@@ -203,6 +203,17 @@ fn reenter(user: &str, headers: &hyper::HeaderMap) -> routes::Reenter {
             let Some(files) = super::launched() else {
                 return unanswered();
             };
+            // A verb a LAN peer ran through the door asks again only what the door itself lets through.
+            if headers.contains_key(crate::routes::lan::LAN_DOOR) {
+                let ws = headers
+                    .get("x-studio-workspace")
+                    .and_then(|v| v.to_str().ok());
+                if let Some(why) =
+                    crate::routes::lan::reentered_refusal(&method, &target, ws, &body)
+                {
+                    return json_answer(403, &json!({ "error": why }));
+                }
+            }
             let mut b = Request::builder().method(method).uri(&target);
             for (k, v) in &headers {
                 if k != CONTENT_LENGTH && k != CONTENT_TYPE {

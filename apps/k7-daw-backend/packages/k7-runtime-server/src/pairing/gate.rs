@@ -53,6 +53,15 @@ pub struct Gate {
     cfg: GateConfig,
     lan_open: AtomicBool,
     trust: Mutex<Trust>,
+    /// What a LAN peer shows at this device's door: drawn anew whenever the LAN closes or a device is unpaired.
+    lan_key: Mutex<String>,
+}
+
+/// 32 random bytes as hex, from the OS's generator.
+fn fresh_key() -> String {
+    let mut buf = [0u8; 32];
+    getrandom::fill(&mut buf).expect("the OS has no random generator");
+    buf.iter().map(|b| format!("{b:02x}")).collect()
 }
 
 fn refuse(code: &str, message: &str) -> Out {
@@ -67,7 +76,22 @@ impl Gate {
             cfg,
             lan_open: AtomicBool::new(false),
             trust: Mutex::default(),
+            lan_key: Mutex::new(fresh_key()),
         }
+    }
+
+    /// The door's key while the LAN is open, None while it is closed (`docs/pairing.md`, "The door's key").
+    pub fn lan_key(&self) -> Option<String> {
+        self.lan_open().then(|| {
+            self.lan_key
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .clone()
+        })
+    }
+
+    fn rotate_lan_key(&self) {
+        *self.lan_key.lock().unwrap_or_else(|e| e.into_inner()) = fresh_key();
     }
 
     fn trust(&self) -> std::sync::MutexGuard<'_, Trust> {
@@ -165,7 +189,7 @@ impl Gate {
             "pair-request" => {
                 return Some(self.pair_request(id, peer_ip, text("name"), is_local, on_lan));
             }
-            "pair" => return Some(self.pair(id, text("key"))),
+            "pair" => return Some(self.pair(id, text("key"), is_local)),
             _ => {}
         }
         if !trusted {
@@ -227,9 +251,9 @@ impl Gate {
         ]
     }
 
-    fn pair(&self, id: SocketId, key: &str) -> Vec<Out> {
-        // The engine's own token pairs too: it is what the server holds, for a relay dialling us over the LAN.
-        if !key.is_empty() && same_key(key, &self.cfg.engine_token) {
+    fn pair(&self, id: SocketId, key: &str, is_local: bool) -> Vec<Out> {
+        // The engine's own token pairs only from the machine itself: it never leaves loopback (`docs/pairing.md`).
+        if is_local && !key.is_empty() && same_key(key, &self.cfg.engine_token) {
             self.trust_socket(id, false);
             return vec![Out::Reply(json!({"type": "paired"}))];
         }
@@ -292,6 +316,8 @@ impl Gate {
                     self.untrust(live);
                     out.push(Out::Close(live));
                 }
+                // The door's key it may have read goes with it.
+                self.rotate_lan_key();
                 out.push(Out::ToLocals(self.devices_json()));
                 out
             }
@@ -300,8 +326,11 @@ impl Gate {
     }
 
     fn set_lan_open(&self, open: bool) -> Vec<Out> {
-        self.lan_open.store(open, Ordering::SeqCst);
+        let was = self.lan_open.swap(open, Ordering::SeqCst);
         let mut dropped: Vec<SocketId> = Vec::new();
+        if was && !open {
+            self.rotate_lan_key();
+        }
         if !open {
             dropped = self.trust().lan_trusted.iter().copied().collect();
             dropped.sort_unstable();

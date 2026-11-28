@@ -1,11 +1,13 @@
 //! whoami.rs — `whoami` and `hello`: the identity probe, answered to the asking socket on its own task and never
 //! through the message thread, since the reads are atomics a wedged message thread cannot hold up.
 //! What a reader gets wrong: a `hello` with `role: "driver"` also starts counting the socket as a driver, once
-//! per socket, because the keepalive re-sends whoami.
+//! per socket, because the keepalive re-sends whoami. The engine's token goes to loopback only; a LAN peer
+//! is given the door's key instead, while the LAN is open (`docs/pairing.md`).
 
 use super::ctx::Request;
 use super::handlers::HandlerTable;
 use super::msg::Malformed;
+use crate::pairing::net::is_loopback;
 use crate::wire::version::{ENGINE_PROTOCOL, build};
 use serde_json::{Value, json};
 use std::collections::hash_map::Entry;
@@ -34,6 +36,16 @@ fn safe_mode(r: &Request) -> Value {
     out
 }
 
+/// The token for a loopback peer alone, and the door's key for any trusted peer while the LAN is open.
+fn secrets(reply: &mut Value, ip: &str, token: &str, lan_key: Option<String>) {
+    if is_loopback(ip) {
+        reply["token"] = token.into();
+    }
+    if let Some(key) = lan_key {
+        reply["lanKey"] = key.into();
+    }
+}
+
 fn answer(r: &Request) -> Result<(), Malformed> {
     let (frames, rate) = r
         .ctx
@@ -43,7 +55,6 @@ fn answer(r: &Request) -> Result<(), Malformed> {
     let mut reply = json!({
         "type": "whoami",
         "id": r.ctx.identity.id,
-        "token": r.ctx.identity.token,
         "boot": r.ctx.identity.boot_id,
         "protocol": ENGINE_PROTOCOL,
         "build": build(),
@@ -53,6 +64,12 @@ fn answer(r: &Request) -> Result<(), Malformed> {
         // How long the message thread has been silent: the supervisor restarts an engine wedged there.
         "messageThreadMs": r.ctx.engine.message_thread_age_ms().unwrap_or(0.0),
     });
+    secrets(
+        &mut reply,
+        &r.client.ip,
+        &r.ctx.identity.token,
+        r.ctx.gate.lan_key(),
+    );
     if r.ctx.safe_mode_crashes > 0 {
         reply["safeMode"] = safe_mode(r);
     }
@@ -81,4 +98,28 @@ fn answer(r: &Request) -> Result<(), Malformed> {
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_engines_token_never_reaches_a_peer_off_the_machine() {
+        for (ip, token) in [
+            ("127.0.0.1", true),
+            ("::ffff:127.0.0.1", true),
+            ("::1", true),
+            ("192.168.1.20", false),
+            ("8.8.8.8", false),
+        ] {
+            let mut reply = json!({});
+            secrets(&mut reply, ip, "t0k", Some("door".into()));
+            assert_eq!(reply.get("token").is_some(), token, "{ip}");
+            assert_eq!(reply["lanKey"], "door", "{ip}");
+        }
+        let mut closed = json!({});
+        secrets(&mut closed, "192.168.1.20", "t0k", None);
+        assert_eq!(closed, json!({}));
+    }
 }
