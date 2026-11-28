@@ -80,7 +80,7 @@ the precache is empty but for the fallback, so dev keeps `navigateFallback`, lim
 
 The precache takes `.wasm` with the scripts: k7 mounts only once its WebAssembly module is compiled
 (`apps/k7-daw-wasm/song-schema/docs/wasmBoundary.md`), so a module left to the network
-would put a download of its 3 MB before every opening.
+would put a download of several megabytes before every opening.
 
 ## Every deploy reaches every open tab
 
