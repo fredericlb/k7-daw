@@ -67,6 +67,11 @@ at the top of its own drag.
 **A cut lands on the grid, as a drag does**, and Shift frees it (`apps/k7-daw-wasm/gesture/src/snap.rs`). A cut at the raw
 pointer would fall between the lines you can see, and on a picture between two frames.
 
+**A Pencil held over the lanes draws a faint line at the tick it would land on** (`HoverLine`), the drawn
+grid every gesture snaps to, so a touch can be aimed before the tip touches. Only a pen draws it: a mouse
+already has its cursor, and a finger has no hover. It moves itself from the scroller's events and never
+re-renders the pane, as the playhead does. Hover in general is `apps/k7-daw-frontend/packages/ui/docs/hover.md`.
+
 **There is no pencil**, and the reason is worth writing down: `event add` places a clip that
 already exists, so drawing one would be `sequence new` and then `event add` — two journal entries
 for one gesture, and an undo that goes half way back. There is no fade tool either: every clip

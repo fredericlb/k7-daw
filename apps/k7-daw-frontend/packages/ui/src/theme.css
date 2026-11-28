@@ -13,6 +13,18 @@
 @import "@fontsource/jetbrains-mono/400.css";
 @import "@fontsource/jetbrains-mono/600.css";
 
+/* `hover:` holds for a pointer that can hover, a Pencil over an iPad included, never for a finger's tap (docs/hover.md). */
+@custom-variant hover {
+  @media (hover: hover) {
+    &:hover {
+      @slot;
+    }
+  }
+  :where(:root[data-hover]) &:hover {
+    @slot;
+  }
+}
+
 /* A desk is a mouse on a window that is not phone-sized (useShellLayout): its controls are 32 px, not 44 (docs/tokens.md). */
 @custom-variant desk {
   @media (pointer: fine) and (min-width: 821px) and (min-height: 521px) {

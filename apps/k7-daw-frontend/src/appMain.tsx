@@ -10,6 +10,7 @@ import {
 import { GateWait, releaseSplash } from "@studio/project-shell/progress";
 import { clearDevPerfEntries } from "@studio/ui/dev-perf";
 import { DialogCloseLabel } from "@studio/ui/dialog";
+import { trackHoverPointer } from "@studio/ui/lib/hover";
 import { registerWorker } from "@studio/vite-config/register";
 import { projectLabel } from "@studio/web-protocol/projects";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -221,6 +222,8 @@ function DialogLabels({ children }: { children: ReactNode }) {
 }
 
 followSystemTextSize();
+// Hover styling follows the pointer in hand, so an iPad's Pencil lights what a finger never does (@studio/ui/lib/hover).
+trackHoverPointer();
 
 // The gates before the editor, and NO React.StrictMode — its double-mount freezes Firefox's WebGL context (docs/shell.md).
 wasmReady().finally(() => {
