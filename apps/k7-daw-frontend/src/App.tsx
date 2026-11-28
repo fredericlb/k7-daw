@@ -24,18 +24,6 @@ import { orderCommands, prefsView } from "@studio/k7-wasm/ui";
 import { projectsUrl } from "@studio/project-shell/launch";
 import { onToast, showToast } from "@studio/project-shell/toast";
 import { type HistoryDeps, runRedo, runUndo } from "@studio/project-shell/undo";
-import {
-  AudioLines,
-  Columns3,
-  Disc3,
-  FileCode,
-  Image,
-  Maximize,
-  Network,
-  Rows3,
-  Spline,
-  Workflow,
-} from "@studio/ui/icons";
 import { LcdSoundsContext, SongClockProvider } from "@studio/ui-chains-react";
 import { flushAutosaves } from "@studio/ui-editor/autosave-buffers";
 import type { BuilderPane } from "@studio/ui-module-builder";
@@ -119,7 +107,6 @@ import { projectTransport } from "./git/transports";
 import { useGitState } from "./git/useGitState";
 import { useLatest } from "./hooks/useLatest";
 import { useShaderParam } from "./hooks/useShaderParam";
-import { flipMetronome } from "./metronomeToggle";
 import { guardSwipeBack } from "./noSwipeBack";
 import { PaneBoundary } from "./PaneBoundary";
 import { useAnyPopin, usePopin } from "./popins";
@@ -138,18 +125,9 @@ import { DockBody } from "./shell/DockBody";
 import { useEngineLostToast, useProgressToast } from "./shell/engineToasts";
 import { unsavedCount } from "./shell/HeaderGit";
 import { PanelHost } from "./shell/PanelHost";
-import { PanelRail, type RailView } from "./shell/PanelRail";
+import { PanelRail } from "./shell/PanelRail";
 import { Panes } from "./shell/Panes";
-import type { HeaderPane, HeaderPanel } from "./shell/ProjectHeader";
-import {
-  DOCK_OF_PANEL,
-  DockFrame,
-  PANEL_DEFS,
-  PANEL_OF_DOCK,
-  type PanelId,
-  shownPanel,
-  TOOLBAR_PANELS,
-} from "./shell/panels";
+import { DOCK_OF_PANEL, DockFrame, PANEL_OF_DOCK } from "./shell/panels";
 import { RightPanelBody } from "./shell/RightPanelBody";
 import { ShellBar } from "./shell/ShellBar";
 import { ShellHeader } from "./shell/ShellHeader";
@@ -164,6 +142,7 @@ import { useMidiAndTakes } from "./shell/useMidiAndTakes";
 import { useProjectReads } from "./shell/useProjectReads";
 import { useProjectSession } from "./shell/useProjectSession";
 import { useProjectSurfaces } from "./shell/useProjectSurfaces";
+import { useRailPanels } from "./shell/useRailPanels";
 import { useRecordingSlot } from "./shell/useRecordingSlot";
 import { useRowFocus } from "./shell/useRowFocus";
 import { useShellMenus } from "./shell/useShellMenus";
@@ -1622,166 +1601,44 @@ export default function App({
       });
   }, [formatTooNew]);
 
-  // The one panel on screen, and the buttons that stand for it (shell/panels.tsx).
-  const shownId = shownPanel(sidePanel, rightPanel);
-  const pressedButton = shownId ? PANEL_DEFS[shownId].button : null;
-  const closeAnyPanel = useCallback(() => {
-    setSidePanel(null);
-    setRightPanel(null);
-  }, [setRightPanel]);
-  // One RIGHT panel at a time, whichever of the two states opened it; the dock is not one of them.
-  useEffect(() => {
-    if (rightPanel) setSidePanel(null);
-  }, [rightPanel]);
-  useEffect(() => {
-    if (sidePanel) setRightPanel(null);
-  }, [sidePanel, setRightPanel]);
-  const PANEL_LINE: Partial<Record<PanelId, string>> = {
-    resources: "ui resources",
-    playlists: "ui playlists",
-    mixer: "ui mixer",
-    events: "ui panel event",
-    logs: "ui panel logs",
-    tasks: "ui tasks",
-    export: "ui share",
-  };
-  // A mastering surface keeps the Mixer reachable: its Master section is the only way in.
-  const mixerDead =
-    mixerStrips.length === 0 &&
-    !masteringSurface &&
-    !(dock.open && dock.occupant === "mixer");
-  const pressPanel = (id: PanelId) => {
-    // The Mixer button is the dock's: it switches it, or closes it when the Mixer is up; a right panel stays.
-    if (id === "events" || id === "mixer")
-      return void runCommand(PANEL_LINE[id] ?? "");
-    if (pressedButton === id) return closeAnyPanel();
-    const line = PANEL_LINE[id];
-    if (line) void runCommand(line);
-  };
-  const problemCount = projectErrors + placed.count + logProblems;
-  const headerPanels: HeaderPanel[] = TOOLBAR_PANELS.map((id) => ({
-    id,
-    badge: id === "logs" ? problemCount : undefined,
-    pressed:
-      id === "mixer"
-        ? dock.open && dock.occupant === "mixer"
-        : pressedButton === id,
-    disabled: (id === "mixer" && mixerDead) || (id === "export" && share.busy),
-    title:
-      id === "mixer" && mixerDead
-        ? m["footer.mixNone"]()
-        : id === "export" && share.busy
-          ? m["shell.exportBusy"]()
-          : undefined,
-    // With problems reported, Logs opens on them.
-    onPress: () =>
-      id === "logs" && problemCount > 0 && pressedButton !== "logs"
-        ? openProblems()
-        : pressPanel(id),
-  }));
-  const switcherPanes: HeaderPane[] = [
-    ...(hasTimeline
-      ? [
-          {
-            id: "timeline",
-            label: m["shell.pane.arrangement"](),
-            icon: AudioLines,
-            shortcut: "2",
-            blocked: remote.reasonOf("timeline"),
-          },
-        ]
-      : []),
-    ...(hasTurntables
-      ? [
-          {
-            id: "turntables",
-            label: m["shell.pane.turntables"](),
-            icon: Disc3,
-            shortcut: "4",
-            blocked: remote.reasonOf("turntables"),
-          },
-        ]
-      : []),
-    {
-      id: "chains",
-      label: m["shell.pane.graph"](),
-      icon: Workflow,
-      shortcut: "3",
-    },
-    {
-      id: "editor",
-      label: m["shell.pane.source"](),
-      icon: FileCode,
-      shortcut: "1",
-    },
-  ];
-  const metronomeIsOn = optMetronome ?? metronomeOn;
-  const toggleMetronome = () =>
-    void flipMetronome(metronomeIsOn, setOptMetronome, runCommand);
-  const laneViewsOf = (): RailView[] => [
-    {
-      id: "lanes",
-      label: m["shell.lane.lanesShort"](),
-      icon: Rows3,
-      on: lanesExpanded,
-      onPress: () => void runCommand("ui lanes"),
-    },
-    {
-      id: "auto",
-      label: m["shell.lane.automationShort"](),
-      icon: Spline,
-      on: automationShown,
-      onPress: () => void runCommand("ui automation"),
-    },
-    ...(hasViewport
-      ? [
-          {
-            id: "picture",
-            label: m["shell.lane.picture"](),
-            icon: Image,
-            on: viewportOpen,
-            onPress: () => void runCommand("ui viewport"),
-          },
-        ]
-      : []),
-  ];
-  // The bar's capsule follows the pane: the lane views on the arrangement, the graph's on the Graph, none elsewhere.
-  const graphViewsOf = (): RailView[] =>
-    !graphView
-      ? []
-      : [
-          {
-            id: "fit",
-            label: m["graph.zoomFit"](),
-            icon: Maximize,
-            on: false,
-            action: true,
-            onPress: graphView.fit,
-          },
-          ...(graphCmds.organize
-            ? [
-                {
-                  id: "organize",
-                  label: m["graph.autoLayout"](),
-                  icon: Network,
-                  on: false,
-                  action: true,
-                  onPress: graphCmds.organize,
-                },
-              ]
-            : []),
-          ...(graphCmds.stack
-            ? [
-                {
-                  id: "stack",
-                  label: m["graph.stack"](),
-                  icon: Columns3,
-                  on: stackView,
-                  onPress: graphCmds.stack,
-                },
-              ]
-            : []),
-        ];
+  const {
+    shownId,
+    closeAnyPanel,
+    problemCount,
+    headerPanels,
+    switcherPanes,
+    metronomeIsOn,
+    toggleMetronome,
+    laneViewsOf,
+    graphViewsOf,
+  } = useRailPanels({
+    automationShown,
+    dock,
+    graphCmds,
+    graphView,
+    hasTimeline,
+    hasTurntables,
+    hasViewport,
+    lanesExpanded,
+    logProblems,
+    masteringSurface,
+    metronomeOn,
+    mixerStrips,
+    openProblems,
+    optMetronome,
+    placed,
+    projectErrors,
+    remote,
+    rightPanel,
+    runCommand,
+    setOptMetronome,
+    setRightPanel,
+    setSidePanel,
+    share,
+    sidePanel,
+    stackView,
+    viewportOpen,
+  });
   const outputRecord = output.available
     ? {
         recording: output.recording,
