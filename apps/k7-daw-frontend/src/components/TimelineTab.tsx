@@ -22,14 +22,7 @@ import { laneMixOf } from "../laneMix";
 import { cursorOf } from "../modeIcons";
 import { m } from "../paraglide/messages.js";
 import { usePaneProjectDoc } from "../queries/projectDoc";
-import {
-  findRow,
-  isCellRow,
-  projectRows,
-  type RowTarget,
-  rowKey,
-  stepRow,
-} from "../rows";
+import { projectRows, type RowTarget, rowKey } from "../rows";
 import type { EditFocus } from "../shellEquality";
 import {
   useReloadKey,
@@ -53,7 +46,6 @@ import { laneDrop } from "./timeline/laneDrop";
 import { Playhead } from "./timeline/Playhead";
 import {
   type Caret,
-  type Cell,
   EXPAND_EXTRA,
   LABEL,
   type Move,
@@ -69,6 +61,7 @@ import {
 import { TimelineRuler } from "./timeline/TimelineRuler";
 import { TimelineSwitch } from "./timeline/TimelineSwitch";
 import { TrackRow } from "./timeline/TrackRow";
+import { useCaretMoves } from "./timeline/useCaretMoves";
 import { useClipDrag } from "./timeline/useClipDrag";
 import { useRowGestures } from "./timeline/useRowGestures";
 import { useTimelineCaret } from "./timeline/useTimelineCaret";
@@ -543,73 +536,16 @@ function TimelineTabView({
     [allTracks, proj, videoTracks],
   );
 
-  // One row up/down: every row when a label is selected, only clip-holding lanes otherwise. Stays put at the ends.
-  const step = useCallback(
-    (c: Caret, delta: number): Caret =>
-      clampCaret({
-        ...c,
-        row: stepRow(
-          rowsRef.current,
-          c.row,
-          delta,
-          c.beat === LABEL ? undefined : isCellRow,
-        ),
-      }),
-    [clampCaret],
-  );
-
-  // The selection's head: unlike the caret it holds a real beat and walks EVERY row, groups and pattern lanes too.
-  const clampCell = useCallback(
-    (c: Cell): Cell => {
-      const row = findRow(visRows, c.row) ?? visRows[0];
-      if (!row) return c;
-      return {
-        row: rowKey(row),
-        beat: Math.max(beatLo, Math.min(c.beat, beatHi)),
-      };
-    },
-    [visRows, beatLo, beatHi],
-  );
-
-  // A ref so the key handler can branch on "is a selection live" without rebinding the listener on every head move.
-  const selRef = useLatest<Selection | null>(sel);
-
-  const moveHead = useCallback(
-    (dBeat: number, dRow: number) =>
-      setSel((s) =>
-        s
-          ? {
-              ...s,
-              // Reshaped by hand: a rectangle now, no longer the events that were picked.
-              clips: undefined,
-              head: clampCell({
-                row: dRow
-                  ? stepRow(rowsRef.current, s.head.row, dRow)
-                  : s.head.row,
-                beat: s.head.beat + dBeat,
-              }),
-            }
-          : s,
-      ),
-    [clampCell],
-  );
-
-  // Nudge the pickup by `d` beats, kept inside what is drawn. `offset` is relative to origStart, so the ghost never moves.
-  const nudgeMove = useCallback(
-    (d: number) =>
-      setMove((m) =>
-        m
-          ? {
-              ...m,
-              offset:
-                Math.max(0, Math.min(m.origStart + m.offset + d, beatHi + 1)) -
-                m.origStart,
-            }
-          : m,
-      ),
-    [beatHi],
-  );
-
+  const { step, clampCell, selRef, moveHead, nudgeMove } = useCaretMoves({
+    beatHi,
+    beatLo,
+    clampCaret,
+    rowsRef,
+    sel,
+    setMove,
+    setSel,
+    visRows,
+  });
   // The drags, in a hook of their own (timeline/useClipDrag.ts).
   const {
     ppbRef,
