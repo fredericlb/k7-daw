@@ -8,6 +8,11 @@
 set -euo pipefail
 
 tree=$PWD
+# The stop below kills every process run from the tree, and the engine build replaces its dist/: the main checkout runs the user's dev app.
+if [ "$(git rev-parse --path-format=absolute --git-dir)" = "$(git rev-parse --path-format=absolute --git-common-dir)" ]; then
+  echo "e2e-macos.sh: $tree is the main checkout; run the bed from a worktree (scripts/agent/bed.sh)"
+  exit 2
+fi
 suite=${E2E_SUITE:-web}
 filter=${E2E_FILTER:-}
 out="${K7_CI_WORKSPACE:?}/e2e-out"
@@ -145,9 +150,11 @@ node apps/k7-daw-backend/packages/k7-picture/page.mjs >> "$logs/chromium.log" 2>
 lap "chromium"
 
 echo "=== a fresh bed ==="
-# The dev env.yaml e2e/docs/e2e.md asks for, a DEVICE's front (STUDIO_LOCAL_USER, as the desktop app sets it), its token new at each run; the suites read it at the tree's root.
+# A DEVICE's env file (STUDIO_LOCAL_USER, as the desktop app sets it), its token new at each run, never the tree's own env.yaml.
 # It holds what every bed shares: a key it names beats the environment, so each bed's folders reach its processes as variables instead.
-cat > env.yaml << EOF
+# Absolute: the processes read it from folders of their own.
+envfile="$(cd "$out" && pwd)/env.yaml"
+cat > "$envfile" << EOF
 # Written by apps/k7-daw-engine/scripts/ci/e2e-macos.sh for the macOS e2e bed; rewritten at every run.
 common:
   K7_SESSION_TOKEN: "$(openssl rand -hex 32)"
@@ -163,7 +170,7 @@ start() {
   local name=$1 dir=$2
   shift 2
   (cd "$dir" && exec env HOME="$home" STUDIO_PORTS="k7=$front" CARGO_HOME="$HOME/.cargo" RUSTUP_HOME="$HOME/.rustup" \
-    STUDIO_MEDIATEK="$mediatek" STUDIO_FILES_ROOT="$files" K7_FRONT_CACHE="$bed/front-cache" "$@") > "$blogs/$name.log" 2>&1 &
+    K7_ENV_FILE="$envfile" STUDIO_MEDIATEK="$mediatek" STUDIO_FILES_ROOT="$files" K7_FRONT_CACHE="$bed/front-cache" "$@") > "$blogs/$name.log" 2>&1 &
   echo $! > "$bed/$name.pgid"
 }
 # The engines this run starts play to no speaker; set K7_BED_SOUND=1 to hear them (apps/k7-daw-engine/k7-runtime/docs/audioDevice.md).
@@ -229,7 +236,7 @@ for n in "${slots[@]}"; do
 done
 lap "bed up"
 
-export E2E_ENV_FILE="$tree/env.yaml"
+export E2E_ENV_FILE="$envfile"
 # The engine listed for the e2e account: every project spec stops at "No engines found" otherwise.
 for n in "${slots[@]}"; do
   bed_of "$n"

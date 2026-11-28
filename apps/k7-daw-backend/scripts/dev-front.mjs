@@ -9,7 +9,11 @@ import { loadServiceEnv } from "@studio/env";
 import { sccacheEnv } from "../../k7-daw-engine/scripts/sccache.mjs";
 
 const backendRs = join(dirname(fileURLToPath(import.meta.url)), "..");
-const service = loadServiceEnv("k7-front");
+// The e2e bed names a file of its own, so the checkout's env.yaml is neither written nor read.
+const service = loadServiceEnv(
+  "k7-front",
+  process.env.K7_ENV_FILE || undefined,
+);
 const env = {
   ...process.env,
   ...service,
