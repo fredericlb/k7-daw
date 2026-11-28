@@ -6,4 +6,4 @@ export const SOURCES = "3a9023ee428f73a1";
 export const TYPES = "2bd42f11e77c7696";
 
 /** The size of k7Wasm.wasm, in bytes. */
-export const BYTES = 10651457;
+export const BYTES = 10651329;
