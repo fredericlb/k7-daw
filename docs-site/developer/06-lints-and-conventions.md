@@ -80,11 +80,10 @@ the start of its own comment.
 `knip.json` configures [knip](https://knip.dev) 6 over the workspaces:
 
 - test and bench files are entry points through the Vitest plugin;
-- per-workspace entries cover scripts and generated files knip cannot reach by imports (root
-  `scripts/**/*.mjs`, `apps/k7-daw-engine/k7-runtime/scripts`, `apps/k7-daw-wasm/song/scripts`,
-  `packages/dsp/modules/**/jsdsp.ts` and others);
-- binaries used from scripts (`cmake`, `ctest`, `ffmpeg`, `tilt`, `where.exe`, `osascript`) and a few
-  tool dependencies (`tsx`, `concurrently`, Vite plugins, `esbuild`, `yaml`) are ignored.
+- per-workspace entries cover the scripts and files knip cannot reach by imports (root `scripts/**/*.mjs`,
+  `apps/k7-daw-engine/k7-runtime/scripts`, the modules' `widgets.js` and others);
+- binaries used from scripts (`cmake`, `ctest`, `ffmpeg`, `openssl`, `tilt`, `uptime`) and a few
+  tool dependencies are ignored.
 
 It is a report, not a gate. Check a finding before deleting code: an entry missing from `knip.json`
 looks exactly like dead code.

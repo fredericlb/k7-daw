@@ -21,10 +21,10 @@ the per-account file service that serves them.
 
 ```text
  browser editor ──PUT /file──▶ the front ──▶ k7-file-service (one runtime per account)
-   │  validateFile()                                 │ change → journal
-   │  (song-schema, in the browser)                  │ revision token moves
+   │  file.validate                                 │ change → journal
+   │  (song crate, in the browser)                  │ revision token moves
    │                                                 ▼
-   │                                     @studio/song loadProject(dir)
+   │                                     song crate: compile the folder
    │                                       loader → resolve extends → compile
    │                                                 │
    │                                                 ▼ ProjectDoc (engine-protocol)
@@ -36,10 +36,9 @@ the per-account file service that serves them.
 
 - **The engine never parses song files.** It receives a compiled `ProjectDoc`
   (`apps/k7-daw-frontend/packages/engine-protocol/project.ts`) with absolute paths, diffs it against what it holds, and
-  plays. Everything about folders, inheritance and k7x lives in TypeScript.
-- **The browser validates what the compiler would read**, with the same zod schemas, before the
-  buffer is written. That is why `song-schema` has no `node:` import, and why
-  `@studio/song` (which reads disks) is a separate package.
+  plays. Everything about folders, inheritance and k7x lives in the Rust crates.
+- **The browser validates what the compiler would read**, with the same Rust decoders, through the
+  WebAssembly module, before the buffer is written. The module reads no disk.
 - **Writes are surgical.** A knob drag or a timeline drag changes one value in one file and keeps
   every comment and every other byte, so a change is a one-line diff and the live-sync layer can
   express it as a key-path operation.

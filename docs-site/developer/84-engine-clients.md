@@ -1,20 +1,16 @@
 # Engine clients
 
-Two packages speak the [engine protocol](./83-engine-protocol.md): `@studio/engine-client` in Node, used by the server-side services, and `@studio/engine-browser` in the browser, used by every page that drives an engine. Each is the only implementation for its runtime. Keeping two browser clients in step was tried and they diverged, so any browser surface that drives the engine uses `engine-browser`.
+The page speaks the [engine protocol](./83-engine-protocol.md) through `@studio/engine-browser`, the only
+browser implementation: two browser clients kept in step diverge, so any surface that drives the engine uses it.
+The Rust front has its own engine link (`apps/k7-daw-backend/packages/k7-front/src/routes/files/service/native/engine/`).
 
-## `@studio/engine-client` (Node)
+## The engine scripts' Node client
 
-`apps/k7-daw-engine/k7-runtime/scripts/lib/engine-client/`, consumed as source through its `exports`:
-
-| Subpath | What |
-|---|---|
-| `./engineControl` | `EngineControl`: the WebSocket link minus the project. Connect, send a command, emit the reply as an event. Messages sent before the socket opens are buffered (at most `ENGINE_OUTBOX_MAX` = 200, each dropped after `ENGINE_OUTBOX_TTL_MS` = 30 s). Methods: `transport`, `preview`, `arm`, `setRecordEnabled`, `flush`, `listPlugins`, `rescanPlugins`, `listPluginParams`, `snapshotPluginBase`, `listEditPlugins`, `showNativePluginUI`, `showNativePluginUIOf`, `watchPluginParams`, `listSessions`, `dropSession`, `listAudioDevices`, `setAudioDevice`, `ioLevels`, `setInputStereo`, `close`. |
-| `./engineClient` | `EngineClient extends EngineControl` adding `sendProject(doc)`, which folds groups onto their members (`withGroupMix`) before sending. It imports `@studio/song` (the compiler, a few MB), which is why it is a separate subpath: a process that only asks questions imports `engineControl` and carries none of it. |
-| `./engineBinary` | `findEngineBinary()`: `$STUDIO_ENGINE`, then a copy beside a packaged bundle, then the newest build under `apps/k7-daw-engine/k7-runtime/build/*/` (Debug last) |
-| `./paths` | The `~/.k7` layout (twin of the supervisor's `Paths.cpp`): `studioDir`, `rootDir`, `mediatekDir`, `webEndpointsDir`, `slugify` |
-| `./pluginCache` | Reading `exts.json` |
-
-The main consumers are the account's engine link in the Rust front (`apps/k7-daw-backend/packages/k7-front/src/routes/files/service/native/engine/`), plus `apps/k7-daw-wasm/verbs`' test host, and `apps/k7-daw-frontend/packages/audio-passes`.
+`apps/k7-daw-engine/k7-runtime/scripts/lib/engine-client/` serves the engine's harnesses only:
+`engineControl.ts` (the WebSocket link, which buffers what is sent before the socket opens), `engineClient.ts`
+(adds sending a project), `engineBinary.ts` (`findEngineBinary()`: `$STUDIO_ENGINE`, then a copy beside a
+packaged bundle, then the newest build under `apps/k7-daw-engine/k7-runtime/build/*/`, Debug last) and `paths.ts`
+(the `~/.k7` layout, the twin of the supervisor's `src/paths.rs`).
 
 ## `@studio/engine-browser` (browser)
 
@@ -64,7 +60,9 @@ A 20 Hz frame held in React state re-rendered the whole tree on every frame. `En
 
 **Probe** (`probe.ts`): for each engine, every candidate is tried at once (loopback; LAN IPs only on an `http:` page; the relay `wss://…/api/engine/<id>/ws?ticket=…`), and the fastest `whoami` that **matches the expected id** wins, so a lookalike listener cannot pass. Timeout: 3 s. The latency is the round trip plus twice the reported buffer period (`engine_latency` in `apps/k7-daw-wasm/song-schema/src/engine/quality.rs`, reached through `@studio/k7-wasm/engine`), banded Q1 (< 20 ms), Q2 (< 50 ms), Q3. A reply with `needsPairing` marks the row as reachable but unusable until paired.
 
-**Policy** (`choose.ts`): anyone may register an engine, so only a **trusted** engine is ever taken without a click. `mayAutoPick(r, remembered)` is true for the account's remembered engine, and for one `reachedDirectly` (answered on a plain `ws:` socket to one of its own loopback or private LAN addresses, never the relay). `chooseEngine` takes the remembered engine if it answered, else the only reachable one if it may be auto-picked, else reports `ambiguous`. `bestEngine`, which k7's `EngineGate` uses, sorts candidates (reachable, with a token, not `assigned`, and `mayAutoPick`) by compatibility with the project, then the remembered id, then "on this machine" (answered over loopback), then quality band, then performance score, then milliseconds.
+**Policy** (`choose.ts` asks the rules in `apps/k7-daw-wasm/song-schema/src/engine/`): anyone may register an engine, so only
+a **trusted** engine is ever taken without a click; which one wins is written in
+`apps/k7-daw-frontend/packages/engine-browser/docs/access.md`, "Who is taken unasked".
 
 **Lease** (`lease.ts`): `select` without a secret opens a claim and always wins (the newcomer takes over); renewing every `ENGINE_ASSIGN_RENEW_MS` (5 s) with the secret can be refused. A refusal (`ClaimLost`) carries why: `project` (the project was opened elsewhere), `engine` (another project took the engine; `tookFor` names it) or `lapsed` (the claim aged out after `ENGINE_ASSIGN_TTL_MS`, 90 s), after which the loop simply reopens. On `project` or `engine`, `onLost` is called once and the caller must stop driving. `release` goes by `sendBeacon` from a closing page.
 
@@ -76,7 +74,6 @@ When `whoami` says `audioToBrowser` (the server's engine plays into a null sink)
 
 ```sh
 npm test --workspace @studio/engine-browser
-npm test --workspace @studio/engine-client
 npm test --workspace @studio/engine-protocol
 ```
 

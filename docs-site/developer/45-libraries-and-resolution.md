@@ -114,6 +114,6 @@ The reference template is `k7-core/assemblies/turntable/`.
 
 ## Tests
 
-`npm test -w @studio/song` covers the loader, `moduleResolve`, assemblies
+`cargo test -p song` in `apps/k7-daw-wasm` covers the loader, `moduleResolve`, assemblies
 (`apps/k7-daw-wasm/song/tests/all/assemblies.rs`) and the library folders;
 `cargo test --manifest-path apps/k7-daw-wasm/song-schema/Cargo.toml` covers the value rules, and `npm test -w @studio/k7-wasm` what the page sees of the module vocabulary.

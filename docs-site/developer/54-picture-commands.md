@@ -76,26 +76,23 @@ heard over its visible span minus what later shots cover, at its speed (`varispe
 stretcher for a shot saying `pitch("keep")`), with fades as crossfades. Rerunning does only what is
 missing. The `event …` verbs refuse the sound row, except remove, which sets `silent: true` on the shot.
 
-## Media preparation — `apps/k7-daw-frontend/packages/video-prep/`
+## Media preparation
 
-Node-only, no dependencies beyond Node. Three subpaths:
-
-| subpath | role |
-|---|---|
-| `./probe` | `probeVideo`: ffprobe's first video stream (codec, size, pixel format, fps), duration and container; `NoFfmpegError` when the binary is missing (never a guess). `FFPROBE_BIN` overrides the binary |
-| `./plan` | `planVideo`: pure. Optimized copy `transcode` when the codec is not h264/vp8/vp9/av1 or the pixel format not 8-bit 4:2:0; `remux` when only the container (not mp4/webm) is wrong; a proxy when taller than 1080 lines |
-| `./transcode` | `copyArgs` (pure ffmpeg arguments) and `makeCopy`; `FFMPEG_BIN` overrides the binary |
+The probe is `k7-mediatek`'s `video_probe.rs`, the plan is `plan_video` in
+`apps/k7-daw-wasm/verbs/src/verbs/picture_media.rs` and the ffmpeg arguments are `k7-mediatek`'s `video_copy.rs`.
+An optimized copy is a transcode when a browser cannot decode the stream (or would not apply its rotation), a
+remux when only the container is wrong; a proxy is made when the picture is taller than 1080 lines.
 
 Choices that the code encodes:
 
 - Copies are **video only** (`-an`); sound is `picture sound`'s.
-- Optimized: H.264 `yuv420p`, CRF 18, preset medium, `+faststart`. Proxy: 720 lines, CRF 26,
+- Optimized: H.264, CRF 18, preset medium, `+faststart`. Proxy: 720 lines, CRF 26,
   preset veryfast. Both with a keyframe every 30 frames, so a scrub lands without decoding far back.
-- Written to `<dest>.part` and renamed on success, so a compile never sees a half copy.
-- Named `<source stem>.optimized.mp4` / `.proxy.mp4` beside the source (`copyPathOf`).
+- Written to a `.part` file and renamed on success, so a compile never sees a half copy.
+- Named `<source stem>.optimized.mp4` / `.proxy.mp4` beside the source.
 - The proxy is made from whatever decodes: the optimized copy when there is one.
 
-`verbs/pictureMedia.ts` probes each distinct video clip of a lane, says the plan's reason per clip,
+`picture prepare` probes each distinct video clip of a lane, says the plan's reason per clip,
 and runs the work in the background under the tag `picture prepare <absolute source>`, writing
 `optimized` / `proxy` into the clip file when each copy lands. The reload that follows the clip
 file write is how the lane picks the copy up.

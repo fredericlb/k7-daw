@@ -75,8 +75,8 @@ property the whole write path is built to keep.
 | `apps/k7-daw-frontend/packages/ui-timeline/src/` | `panZoom.test.ts` (which wheel zooms, the factor, the ceiling), `ticks.test.ts`, `drag.test.ts` |
 | `apps/k7-daw-frontend/packages/ui-waveform/src/` | `ticks.test.ts`, `spectrum.test.ts`, `spectrumColour.test.ts` |
 | `apps/k7-daw-frontend/packages/k7-plugins/src/turntables/` | `key.test.ts` (the Camelot wheel) |
-| `apps/k7-daw-engine/k7-runtime/scripts/lib/take-render/` | `recordTake.test.ts`, `materialRender.test.ts` |
-| `apps/k7-daw-frontend/packages/audio-passes/src/` | `processChain.test.ts`, `peakPass.test.ts`, `coldPass.test.ts` |
+| `apps/k7-daw-engine/k7-runtime/scripts/lib/take-render/` | `renderProject.test.ts` |
+| `apps/k7-daw-wasm/verbs/tests/` | the verbs on their effects, renders and offline passes among them |
 | `apps/k7-daw-backend/packages/k7-import/tests/` | `import.rs`, `golden.rs` |
 | `apps/k7-daw-frontend/packages/engine-browser/src/` | `meter.test.ts` (meter fill, clip latch, peak hold) |
 | `apps/k7-daw-backend/packages/k7-file-service/` | the journal, the arm, the renders and the change set, as Rust tests beside their sources and in `tests/` |

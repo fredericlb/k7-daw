@@ -29,7 +29,7 @@ A separation runs an ONNX model on an **engine's machine**, inside the superviso
 
 ### Two ways a cut starts
 
-1. **`playlist stems <playlist> [chain]`** (`apps/k7-daw-wasm/verbs/src/verbs/playlist.rs`): resolves the chain against the open project (`resolveChain`, `@studio/audio-passes/processChain`), refuses one with no cold step, then hands the playlist's records to the host (`playlistStems`), which finds each one in the workspace, skips those whose `stems/` already holds audio, and cuts the rest sequentially. A per-record failure is a log line; the loop continues. A set is prepared this way beforehand: the desk separates nothing itself.
+1. **`playlist stems <playlist> [chain]`** (`apps/k7-daw-wasm/verbs/src/verbs/playlist.rs`): resolves the chain against the open project (`resolve_chain`, `chain_resolve.rs`), refuses one with no cold step, then hands the playlist's records to the host (`playlistStems`), which finds each one in the workspace, skips those whose `stems/` already holds audio, and cuts the rest sequentially. A per-record failure is a log line; the loop continues. A set is prepared this way beforehand: the desk separates nothing itself.
 2. **The playlists panel's "Separate the stems"** (`apps/k7-daw-frontend/src/components/PlaylistPane.tsx`, `StemsBar.tsx`): the same verb, run through the shell so it can be watched and stopped.
 
 The desk only reads the result: a record with its four stems beside it plays on the stem platters (`SetEntry.stems`), an unprepared one plays on the deck's own lane.

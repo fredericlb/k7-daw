@@ -64,8 +64,8 @@ remote engine, so the link speaks plain `ws://` and does not know how far away t
 ### Engine machines and the tunnel
 
 An engine machine never accepts inbound connections from the server. Its supervisor dials the
-backend at `/api/engine-tunnel` (`apps/k7-daw-backend/packages/k7-engine/src/tunnel/` is the server end, the C++
-supervisor the machine end), and
+backend at `/api/engine-tunnel` (`apps/k7-daw-backend/packages/k7-engine/src/tunnel/` is the server end, the
+supervisor's `tunnel/` the machine end), and
 everything the server needs from the engine travels as channels over that socket.
 
 A browser reaches an engine in one of two ways:
@@ -91,7 +91,7 @@ Where engine machines run:
 1. The browser edits a file through `/api/files/*`; the file hub hands it to the account's file service.
 2. The capture (`apps/k7-daw-backend/packages/k7-capture`) records the edit as an operation in the workspace's log
    and orders it in the workspace's own history room.
-3. The file service recompiles the project folder (`@studio/song`) to a `ProjectDoc` and `GraphDoc`.
+3. The file service recompiles the project folder (the `song` crate) to a `ProjectDoc` and `GraphDoc`.
 4. It sends the document to the bound engine over the tunnel, using the wire format in `@studio/engine-protocol`.
 5. The engine diffs it against what it is playing and applies the minimal change; transport and
    meter frames come back to the browser through the relay.

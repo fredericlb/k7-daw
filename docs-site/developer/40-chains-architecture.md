@@ -6,7 +6,7 @@ and each is a separate package so that a lower layer never drags in a higher one
 | Layer | Where | Role |
 |---|---|---|
 | Wire types | `apps/k7-daw-frontend/packages/graph-model` | `WebGraph` and its parts, as the browser receives them. Types only, plus the few values both ends must agree on. |
-| Compile | `apps/k7-daw-backend/packages/k7-front/src/routes/files/service/native/docs.rs` (route `GET /graph`, `apps/k7-daw-backend/packages/k7-front/src/routes/files/service/routes.rs`) | Reads the project folder through `@studio/song` and answers a `WebGraph`. |
+| Compile | `apps/k7-daw-backend/packages/k7-front/src/routes/files/service/native/docs.rs` (route `GET /graph`, `apps/k7-daw-backend/packages/k7-front/src/routes/files/service/routes.rs`) | Reads the project folder through the `song` crate and answers a `WebGraph`. |
 | Layout | `apps/k7-daw-frontend/packages/ui-chains` | Pure TypeScript: `WebGraph` to positioned nodes and edges, via dagre. No React, no DOM. |
 | Rendering | `apps/k7-daw-frontend/packages/ui-chains-react` | `DomChains`: HTML cards over a canvas of cables, with an SVG layer for labels and hit paths. |
 | Host | `apps/k7-daw-frontend/src/components/ChainsTab.tsx` and siblings | Fetches the graph, runs the layout, mounts `DomChains`, turns gestures into commands. |
@@ -14,7 +14,7 @@ and each is a separate package so that a lower layer never drags in a higher one
 ## Data flow
 
 ```text
-project folder ── @studio/song (loadGraph, loadCurves, assemblies)
+project folder ── song crate (graph, curves, assemblies)
    │
    ▼
 file service GET /graph  ──►  WebGraph (JSON)

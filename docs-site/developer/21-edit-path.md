@@ -71,7 +71,7 @@ handler with a `CommandHost`. Handlers follow a shape you will see everywhere in
 2. Resolve against the **compiled** project (`h.project()`): the track, the event at that start,
    whether the destination lane can take this content type. Refuse with a sentence naming what is
    wrong, before touching disk.
-3. Call one writer in `@studio/song-edit`.
+3. Call one writer of the `song-edit` crate.
 4. `h.log([...])` a line saying what changed, then `await h.reload()`.
 
 A refusal is its own outcome (`refused: true` on the reply), neither success nor error, and the
@@ -79,7 +79,7 @@ browser shows it on its own channel.
 
 ## 5. The writer changes the value and nothing else
 
-`@studio/song-edit` writes k7x surgically, through a `K7Document` scope: the comments, key order,
+The `song-edit` crate writes k7x surgically, through a `K7Document` scope: the comments, key order,
 layout and every other event stay byte for byte. A placement is addressed by its **start in beats**, since one clip can
 be placed several times. The test that pins this lives in `apps/k7-daw-wasm/song-edit/tests/replay/time_goldens.rs`:
 
