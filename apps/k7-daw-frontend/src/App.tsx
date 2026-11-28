@@ -60,7 +60,6 @@ import { aiOrganize, api } from "./api";
 import { go } from "./appNav";
 import { DECK_ICONS, STUDIO_ICONS } from "./chainsIcons";
 import type { AudioClipHandle } from "./components/AudioClipPanel";
-import { BenchSaveButton } from "./components/BenchSaveButton";
 import { ChainsTab } from "./components/ChainsTab";
 import type {
   CommandBarHandle,
@@ -156,14 +155,10 @@ import type { Pane, Panel } from "./routes";
 import type { RowKey } from "./rows";
 import { DockBody } from "./shell/DockBody";
 import { useEngineLostToast, useProgressToast } from "./shell/engineToasts";
-import { HeaderGit, unsavedCount } from "./shell/HeaderGit";
+import { unsavedCount } from "./shell/HeaderGit";
 import { PanelHost } from "./shell/PanelHost";
 import { PanelRail, type RailView } from "./shell/PanelRail";
-import {
-  type HeaderPane,
-  type HeaderPanel,
-  ProjectHeader,
-} from "./shell/ProjectHeader";
+import type { HeaderPane, HeaderPanel } from "./shell/ProjectHeader";
 import {
   DOCK_OF_PANEL,
   DockFrame,
@@ -175,6 +170,7 @@ import {
 } from "./shell/panels";
 import { RightPanelBody } from "./shell/RightPanelBody";
 import { ShellBar } from "./shell/ShellBar";
+import { ShellHeader } from "./shell/ShellHeader";
 import { ShellOverlays } from "./shell/ShellOverlays";
 import { useBuilderElements } from "./shell/useBuilderElements";
 import { useCardProps } from "./shell/useCardProps";
@@ -2028,37 +2024,28 @@ export default function App({
     />
   );
   const header = (
-    <ProjectHeader
-      layout={layoutKind}
-      statusStore={statusStore}
-      engine={engine ? (connected ? "up" : "down") : "none"}
-      problems={problemCount}
-      extra={<BenchSaveButton size="icon" runCommand={runCommand} />}
-      git={
-        gitWorkspace ? (
-          <HeaderGit
-            git={gitHandle}
-            workspace={gitWorkspace}
-            phone={isMobile}
-          />
-        ) : null
-      }
-      panels={headerPanels.filter((p) => p.id === "mixer")}
-      views={viewCapsule}
-      onCommandBar={isMobile || portrait ? undefined : summonBar}
-      rail={
-        isMobile
-          ? undefined
-          : {
-              open: railOpen,
-              onToggle: () => setRailOpen((o) => !o),
-              unsaved: gitWorkspace ? unsavedCount(gitHandle) : 0,
-            }
-      }
-      lockBanner={merging ? lockedSay() : null}
+    <ShellHeader
+      {...{
+        connected,
+        engine,
+        gitHandle,
+        gitWorkspace,
+        headerPanels,
+        isMobile,
+        layoutKind,
+        lockedSay,
+        merging,
+        portrait,
+        problemCount,
+        railOpen,
+        runCommand,
+        setRailOpen,
+        statusStore,
+        summonBar,
+        viewCapsule,
+      }}
     />
   );
-
   const dockBody = (
     <DockBody
       {...{
