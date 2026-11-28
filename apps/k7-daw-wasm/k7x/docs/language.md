@@ -2,8 +2,19 @@
 
 The text format of a workspace's files, `.k7x`. It reads like a Strudel pattern and holds exactly
 what a workspace file holds: maps with string keys, lists, strings, numbers, booleans and null. The grammar is
-`src/parse.rs`; this page is why it is shaped the way it is. The plan it belongs to is
-[k7x-plan.md](../../../../docs/k7x-plan.md).
+`src/parse.rs`; this page is why it is shaped the way it is.
+
+## What is not k7x
+
+| files | why they stay |
+|---|---|
+| `.strudel` | code the engine runs; k7x borrows its look precisely so these need not change |
+| `.glsl` | code, in the language its compiler reads |
+| `.json` | amp-model weights, written by tools |
+| `.md` | prose |
+| `env.yaml`, `commands.yaml`, a machine's `preferences.yaml` | the repository's and the machine's configuration, read by name, never edited as a workspace file |
+
+The engine receives a compiled `ProjectDoc`: no C++ or Kotlin reads a workspace file.
 
 ```js
 // nodes/synth-pad.k7x

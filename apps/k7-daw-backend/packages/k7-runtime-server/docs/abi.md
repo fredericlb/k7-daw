@@ -1,14 +1,30 @@
 # The engine's C ABI
 
 The Rust server reaches the C++ Tracktion host through one C interface, and through nothing else:
-`apps/k7-daw-engine/k7-runtime/engine/capi/k7_engine.h` and one `k7_engine_<area>.h` per area. The
-plan this belongs to is `docs/rust-engine-server-plan.md`.
+`apps/k7-daw-engine/k7-runtime/engine/capi/k7_engine.h` and one `k7_engine_<area>.h` per area.
+
+## Where the line runs
+
+The engine is two things in one process: the Tracktion host that plays a `ProjectDoc`, and the
+WebSocket server k7 speaks to. The line between them is JUCE: what calls JUCE or Tracktion stays C++,
+everything else on the server side is Rust.
+
+- **The C++ targets link the Rust server as a static library** (`link.md`); `k7-runtime`, Android's
+  `libk7runtime.so` and iOS's `k7runtime.framework` keep their names and entry points, which call
+  Rust's `serve`.
+- **Rust parses the `ProjectDoc`; the diff and the apply stay C++** (`project.md`).
+- **On a phone the server lives inside the engine library**, not in `k7-embed`: the engine is one
+  library with one door.
+- **The wire is held byte for byte** for every installed client: the JSON as nlohmann prints it,
+  sorted keys and number format included (`fixtures/nlohmann_dump.txt`, `tests/WireJson_test.cpp`),
+  `kEngineProtocol`, the audio framing, the sessions, the pairing, the Origin, frame-size and nesting
+  screens, a ping every 10 s and a send that times out after 5 s.
 
 ## One symbol, a table of area tables
 
 The engine exports one function, `k7_engine_api()`, which returns a table whose fields are the
 area tables: core, project, transport, state, plugins, machine, render, cli. Each area is the
-functions one milestone of the plan needed, and an area an engine lacks is `NULL`.
+functions one part of the server needs, and an area an engine lacks is `NULL`.
 
 - **One symbol, not one per function.** A static library linked into three hosts (the desktop
   CLI, Android's `.so`, iOS's framework) is the place where a missing or renamed symbol is found
@@ -16,8 +32,7 @@ functions one milestone of the plan needed, and an area an engine lacks is `NULL
   on every platform, by the same code.
 - **One area, one header, one `.cpp`, one Rust module.** An area's C header, its C++ implementation
   (`engine/capi/<Area>Api.cpp`) and its safe Rust module (`src/engine/<area>.rs`, with its fake in
-  `fake.rs`) are written together by its milestone and touch no other area's files. That is what lets
-  the plan's milestones run in parallel without conflicting in the ABI.
+  `fake.rs`) change together and touch no other area's files.
 - **`ffi.rs` mirrors the headers field for field**, and `tests/all/engine_abi.rs` holds every table's
   field names to its header, in order. A header changed without its mirror fails a test, not a call.
 - **The signatures and the layouts are held too** (`tests/all/engine_abi_layout.rs`): every function

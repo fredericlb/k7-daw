@@ -1,6 +1,6 @@
 # The verbs — why each one is shaped the way it is
 
-The verbs are the Rust crate `apps/k7-daw-wasm/verbs` (`docs/verbs-port.md` at the root): one stable SID per
+The verbs are the Rust crate `apps/k7-daw-wasm/verbs` ([runner.md](../runner.md)): one stable SID per
 capability, mapped to a handler that acts through a `Host`. The code states *what* each handler does; this page states
 *why*, for the cases where the answer is longer than a line.
 

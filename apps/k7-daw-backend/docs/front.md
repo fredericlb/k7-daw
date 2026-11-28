@@ -2,8 +2,8 @@
 
 `k7-front` is k7's backend: it listens on a device's loopback port (8789 by default) and answers the
 session, the preferences, the file hub, the engine core, the apps' downloads and the built page. A request
-no family takes ends in the last routes (`last.md`), never in another process. The plan and its phases are
-`docs/rust-backend-plan.md`.
+no family takes ends in the last routes (`last.md`), never in another process. No node runs on any
+device: every host runs this one backend inside its own process.
 
 ## The choices
 

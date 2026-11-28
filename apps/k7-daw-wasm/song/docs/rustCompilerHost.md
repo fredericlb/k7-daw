@@ -44,7 +44,7 @@ Numbered from 700; 790 on are host mechanics, which change nothing the compile a
 | 730 | the compile lists no source to build: a DSP graph is decoded or read, never built | nothing in the compile runs a module's code (docs/dsp-literal-plan.md) |
 | 731 | a module whose graph cannot play gets one ERROR on its `own_label`, `module "<name>": its DSP does not build (<reason>) — it passes the sound through untouched`, the TypeScript's own sentence; the errors list says it once | the message and severity are `jsDspBuildIssues`' |
 | 732 | the host asks once per call: there is no build to wait for | no refresh step stands between an ask and its answer |
-| 733 | every host decodes a `dsp.k7x` with the song crate; the TypeScript in node, which has no decoder, reads the `jsdsp.json` beside it, which a test keeps equal | one decoder, and the committed graph is the node host's copy of it |
+| 733 | every host decodes a `dsp.k7x` with the song crate | one decoder |
 | 735 | `renders_used` is touched by the host after a `song.compile` that carries `touch`, which the TypeScript sets in `on` for every view one compile makes (`engine`, `web`, `errors`, `graph`), the graph's answer carrying what its compile used: a render whose `max(atime, mtime)` is under an hour old is left, else its atime alone is set to now; every failure is silent | `markUsed`; a stat is one per render, and an atime moves no stamp |
 
 ### Roots and the rig

@@ -1,7 +1,7 @@
 # How the C++ engine links the Rust server
 
 The server is a static library, `k7_runtime_server`, that the C++ targets link; CMake stays the
-only build that links JUCE. The plan and its decision: `docs/rust-engine-server-plan.md`.
+only build that links JUCE. The line between the two: `abi.md`.
 
 ## A static library, built by CMake, in the build folder
 

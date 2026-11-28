@@ -23,7 +23,7 @@ sha1.workspace = true
 k7-js.workspace = true
 # The server's own edits of a person's files (3j): the editor is pure and holds no disk, `edits` hands it one.
 song-edit = { path = "../../../k7-daw-wasm/song-edit" }
-# A command line run natively over the staged workspace (`edits/verb.rs`, docs/verbs-port.md).
+# A command line run natively over the staged workspace (`edits/verb.rs`, apps/k7-daw-wasm/verbs/docs/runner.md).
 verbs = { path = "../../../k7-daw-wasm/verbs" }
 # A foreign project translated for the import route (`edits/import.rs`, docs/import.md).
 k7-import.workspace = true

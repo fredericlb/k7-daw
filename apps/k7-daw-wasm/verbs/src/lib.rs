@@ -1,5 +1,5 @@
 // lib.rs — k7's verbs in Rust: a command line run over a project's files, answering its lines, its refusal and its effects.
-// A reader would get wrong that a verb writes the disk: it writes the `Fs` it is given, whose writes the caller lands (docs/verbs-port.md).
+// A reader would get wrong that a verb writes the disk: it writes the `Fs` it is given, whose writes the caller lands (docs/runner.md).
 
 #![cfg_attr(not(test), deny(clippy::unwrap_used, clippy::expect_used, clippy::panic))]
 

@@ -60,7 +60,7 @@ fn a_kept_cache_compiles_the_song_a_fresh_one_does() {
     assert!(kept.text("project.k7x").contains("96"));
 }
 
-// The numbers the port reports (docs/verbs-port.md): `cargo test --release --test cache -- --ignored --nocapture`.
+// What the kept compile cache saves (docs/runner.md): `cargo test --release --test cache -- --ignored --nocapture`.
 #[test]
 #[ignore]
 fn what_the_cache_saves() {

@@ -1,13 +1,13 @@
-# The verbs in Rust
+# How a verb runs
 
 k7's editing commands are the crate `apps/k7-daw-wasm/verbs`: every line typed in the command bar and every gesture that
 edits a project is a command line the crate runs over the project's files. The web page runs a line through the backend's
 `POST /verb` (`apps/k7-daw-backend/docs/file-changes.md`, "A verb run by the backend"); the page holds no verb of its own.
 The catalogue is `apps/k7-daw-wasm/verbs/commands.yaml`, which the crate takes as `commands.json` and serves to the
 palette as `GET /verb/catalogue`. The picture's document and its scene are the crate's `picture/` module; an import is the
-backend's `k7-import` crate (`apps/k7-daw-backend/docs/import.md`). The page runs no editing code of its own. This page
-holds how a verb runs, how it reaches the machine, how it is tested, and what is ported; each verb family's choices are
-in `apps/k7-daw-wasm/verbs/docs/verbs/`, the picture's in `apps/k7-daw-wasm/verbs/docs/picture/`.
+backend's `k7-import` crate (`apps/k7-daw-backend/docs/import.md`). This page holds how a verb runs, how it reaches the
+machine and how it is tested; each verb family's choices are in `apps/k7-daw-wasm/verbs/docs/verbs/`, the picture's in
+`apps/k7-daw-wasm/verbs/docs/picture/`.
 
 ## Where a line runs
 
@@ -65,29 +65,6 @@ A verb that needs the machine names a route of the front: `h.call("POST /verb-ho
 | a chain project (`chains/`, `tracks/`) is a fixture of the crate's own, `apps/k7-daw-wasm/verbs/tests/fixtures/chain-lanes.k7` and `chain-rack.k7`, opened with `Project::open_crate` | e2e's fixtures are all graph projects, and the graph, lane and tap verbs write both layouts |
 | the catalogue crosses as `verbs/commands.json`, written from `commands.yaml` by `apps/k7-daw-wasm/verbs/scripts/catalogue.mjs`; `--check` runs in `mac-checks.sh` | the crate parses no YAML and takes no new dependency for it |
 | a route a verb calls is answered in its test by a closure (`answered` in `tests/support`), the line run again from the files it started on | the backend runs the line again with each answer, so the test does what the backend does |
-
-## Where it stands
-
-The catalogue names 192 verbs, and the crate has a handler for every one of them: `tests/project.rs` fails on a
-catalogue verb with none.
-
-
-| area | ported | tests (`apps/k7-daw-wasm/verbs/tests/`) |
-|---|---|---|
-| M0 | the catalogue, the dispatch, the argument shapes, the format and sounding-lane refusals | `project.rs` |
-| M1 | 18 of 18; `events add` checks each pasted field with song's own `Placement` types, so its messages are serde's, not zod's | `events.rs`, `events_add.rs`, `tracks.rs`, `project.rs` |
-| M2 | 25 of 25; `event trim` reads `GET /waveform`, `event/clip/track process` resolve project and library chains and call `peak`, `render` and `separate`, an audio `selection consolidate` calls `render` | `strip.rs`, `takes.rs`, `clip.rs`, `renders.rs` |
-| M3 | 27 of 27: the sequences and their note editor, curves and their points, track and node automation | `sequences.rs`, `curves.rs` |
-| M4 | 36 of 36: lanes (group, arrange, duplicate, input, hide), timelines, time splice, aspect, master, console, tags, surfaces, tasks, libraries, playlists; `playlist stems` sends the chain's resolved cold steps | `lanes_m4.rs`, `timelines.rs`, `project_m4.rs`, `playlists.rs`, `tracks.rs` |
-| M4 | `track highlight` | `tracks.rs` |
-| M5 | 44 of 44: nodes, modules, assemblies, the graph's wiring and layout, taps, presets, alternatives, engines, params, freeze (the bounce through `render`, then `frozen:`), `chain save` through `POST /bench/save` | `graph_nodes.rs`, `taps.rs`, `node_state.rs`, `node_values.rs`, `chain_fixture.rs`, `renders.rs` |
-| M6 | 22 of 22: lanes (new, order, rename, delete, mute, solo, rect), shots (add, move, length, head, split, delete, key, unkey, speed, silence), sound, prepare, interchange, import, render; a timeline's copy of a picture lane and `event remove` on a sounding lane | `pictures.rs`, `pictures_lanes.rs`, `pictures_media.rs` |
-| M7 | 19 of 19; `system stems` and `system instrumental` check their chain against the open project, `system onnx` bare says the machine's list, `transport arm` words the engine's answer | `system.rs`, `transport.rs` |
-| `track transcribe` | the film the lane's first shot places, heard by whisper through `POST /verb-host/transcribe` (a job); the subtitles land as `clips/<out>.srt`, a caption clip and its placement on a picture lane of their own | `transcribe.rs` |
-| the picture | the document (lanes in draw order, runs, lenses, shapes, captions, transitions, stretches, a timeline's pictures) and the scene, for the preview and `picture render` | `picture.rs`, `pictures_media.rs` |
-| the palette | the catalogue as `CommandInfo[]`, each provider's class and clue | `palette.rs` (unit tests) |
-| M8 | completion: the 25 providers, their labels and the command words | `complete.rs` |
-| the compile cache | kept from line to line; on `clip-lane`, 1.1 ms a line fresh and 0.7 ms kept, in release | `cache.rs` |
 
 ## Completion
 

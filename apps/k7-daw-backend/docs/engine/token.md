@@ -84,5 +84,3 @@ gate are.
 - **A browser is trusted by its session**, the cookie k7 mints; through the relay it probes the
   engines its account may use and drives only one it holds a claim on (`proxy.md`, `claim.md`,
   `ownership.md`).
-
-See `docs/constat.md` for where this sits in the whole.

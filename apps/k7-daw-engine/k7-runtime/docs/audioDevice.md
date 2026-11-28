@@ -218,7 +218,7 @@ is 21.3 ms, **over the Q1 line before a packet moves** — every machine reads Q
 round trip really is twice what it was. And by then `audio-cost` had measured the callback: at 512
 under a driven scratch it cost 0.201 ms of mean against a 10.67 ms deadline, worst block 0.456 ms —
 **about 5 %**. An engine with twenty times the headroom it needs is not an engine the buffer is
-protecting; paying Q1 for it buys a margin nothing was consuming. `docs/constat.md` holds the
+protecting; paying Q1 for it buys a margin nothing was consuming. `apps/k7-daw-engine/k7-runtime/docs/callbackCost.md` holds the
 numbers.
 
 So the crash stays where the dump put it: inside a retail driver (4.144.0.362) that executes a

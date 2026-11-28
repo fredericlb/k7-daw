@@ -1,7 +1,7 @@
 # The DSP graph — a module's DSP described as data
 
 `apps/k7-daw-engine/k7-runtime/engine/DspGraph.{h,cpp}` is the interpreter; `GraphDspPlugin` exposes it as an audio
-plugin and `MidiGraphPlugin` as a MIDI one. What the graph receives is the JSON `@studio/dsp` emits.
+plugin and `MidiGraphPlugin` as a MIDI one. What the graph receives is the JSON the song crate decodes from a module's `dsp.k7x`.
 
 **The describing side has its own page and it is not repeated here**:
 [`docs/dsp-literal-plan.md`](../../../../docs/dsp-literal-plan.md) holds the vocabulary of a module's `dsp.k7x`

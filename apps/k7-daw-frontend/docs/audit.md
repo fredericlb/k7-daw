@@ -1,19 +1,16 @@
 # Audit — stability and speed of k7
 
-A standing audit of `apps/k7-daw-frontend` and its backend: the backend that mints the origin's session, and the SPA. The audio
-axis as a whole — the engine, the file service and the costed web routes — is `docs/constat.md`'s
-and `docs/audit-perf-web.md`'s, and this page does not repeat them. Findings are either an
-invariant this app holds, written down so it is not broken again, or a numbered lot still open, and
-why. Every entry was read in the code, not reported second hand.
+The invariants k7's page holds for stability and speed, written down so they are not broken again, and the
+lots still open. The engine's own side is `apps/k7-daw-engine/k7-runtime/docs/audit-stabilite.md`.
 
 ## A read of the file service has a budget
 
 `fget` (`@studio/project-shell/fileApi`) joins a GET already in flight, so a request that never
 answers is never answered for ANY caller waiting on it — and the revision poller, which never
 stacks a second ask, would stop noticing changes for the rest of the session. Nothing on the way
-bounds it: the images carry no nginx, and a half-open connection after a laptop sleeps can hang
+bounds it: a half-open connection after a laptop sleeps can hang
 for minutes. A read is dropped after two minutes with a sentence, freeing the route for the
-next caller; a write is not, since a write that timed out may have landed (`fileApi.md`).
+next caller; a write is not, since a write that timed out may have landed (`apps/k7-daw-frontend/packages/project-shell/docs/fileApi.md`).
 
 ## The editor does not ask for the project per keystroke
 
@@ -26,14 +23,12 @@ token (`hooks/useDocPerRevision.ts`), and the effect re-runs once when a save la
 ## A keystroke parses the buffer at most once, and late
 
 Beyond its text, the editor reads three things off the open buffer: whether it is a slice rack
-(the docked slicer's drags write into it), whether it is an input, and on which channels. Read
-one by one, each is a `parseDocument` of its own on every keystroke of every file.
+(the docked slicer's drags write into it), whether it is an input, and on which channels.
 `readBuffer` (`@studio/k7-wasm/buffer`, `apps/k7-daw-wasm/song-edit/src/buffer_text.rs`) answers the three from ONE parse, and parses nothing when the text cannot hold
 the keys a read looks for (`rack_type`, the word `io`, `extends`) — gates that are exact, since a
 key the parser would find is spelled in the text. The reads run on a `useDeferredValue` of the open
-file, so they trail the keystroke rather than delay it; the picture lane's placements read the same
-deferred file, and only on a picture lane's file (`isVideoTrackFile`). The slice colouring that runs
-inside CodeMirror on every project file takes the same `rack_type` gate (`scanSlices`).
+file, so they trail the keystroke rather than delay it. The slice colouring that runs
+inside CodeMirror on every project file takes the same `rack_type` gate.
 
 A poll that answers what it answered before keeps the old object (`keepIfSame`,
 `src/shellEquality.ts`): the editor's `hints`, from which every CodeMirror extension is rebuilt, its
@@ -60,7 +55,8 @@ and renders nothing. What holds it here:
 
 ## The shell keeps still while you type or drag
 
-`App` is one 5 000-line component, so each of its renders reconciles every mounted pane. Three
+`App` is one large component, so each of its renders reconciles every mounted pane.
+The panes are memoised and handed only stable props (`src/paneProps.test.ts`, `shell.md`). Three
 things a pane says at the rate of input are kept out of its state, or bail when unchanged:
 
 - **The editor names an open sequence by path.** Its text is re-sent on every keystroke, and the
@@ -96,13 +92,10 @@ a package holding lazy views declares itself free of side effects. The chunks to
 
 ## The backend
 
-- **The process** logs a stray rejection and survives; an uncaught exception is logged and exits,
-  the container restarting it. The AI organize route catches its own failures and stops the Claude
-  call when the tab closes.
-- **The session is a signed cookie** (`cookie-session`), held by no server memory: a restart
-  signs nobody out, and there is no store to grow.
-- **A preference file is written beside and renamed** (`@studio/user-prefs`): a crash mid-write
-  would read back as "no preferences", costing a person their command layout and their Claude key.
+The session is the install's token, held by no server memory (`apps/k7-daw-backend/docs/sessions.md`). A
+preference file is written beside and renamed (`apps/k7-daw-backend/packages/k7-front/src/routes/prefs.rs`),
+since a crash mid-write would read back as "no preferences" and cost a person their command layout and their
+Claude key. A closed tab drops an AI organize run, and the request to Claude with it.
 
 ## AI organize keeps a kit's pads
 
@@ -129,23 +122,15 @@ builder and this app's page call the same `bindableNames`.
 
 ## Left as lots
 
-1. **`ui-waveform`'s `Waveform.tsx` is past 1 000 lines.** The layer split added to it rather than
-   splitting it; the draw effect and the pointer handling are the two halves a split would take.
-2. **`App.tsx` is 4 000 lines.** The panes are memoised and handed only stable props
-   ([`shell.md`](shell.md), "The panes are memoised"), so a change of shell state no longer
-   reconciles a hidden pane; a reload still does, by design. The before/after is in
-   `docs/constat.md`: a hidden pane costs 0.0 ms where it cost 1–7 ms per gesture, and opening
-   the palette costs the shell a quarter less. `TimelineTab.tsx` (4 000),
-   `EditorTab.tsx` (1 600), `PianoRoll.tsx` (1 160) and six more are over this repo's 500-line bar
-   too; splitting them is the remaining work.
-3. **Writes to the file service have no budget.** Deliberately, for the reason above; a hung write
+1. **Files over the 500-line bar**: `App.tsx` (about 2,100 lines), `TimelineTab.tsx` and `EditorTab.tsx` (about
+   1,000 each), `PianoRoll.tsx` (900) and `ui-waveform`'s `Waveform.tsx` (700). Splitting them is the
+   remaining work.
+2. **Writes to the file service have no budget**, deliberately, for the reason above; a hung write
    still holds its caller until the connection dies.
 
 ## What a change here should be verified with
 
 ```
-cd apps/k7-daw-frontend && npx tsc --noEmit -p . && npx vitest run
-cd apps/k7-daw-frontend/packages/ui-waveform && npx vitest run
-cd apps/k7-daw-frontend/packages/project-shell && npx vitest run
-cd apps/k7-daw-frontend/packages/user-prefs && npx vitest run
+npm run typecheck -w k7-frontend && npm run test -w k7-frontend
+npm run test -w @studio/ui-waveform && npm run test -w @studio/project-shell
 ```

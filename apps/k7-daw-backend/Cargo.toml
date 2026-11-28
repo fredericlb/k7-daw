@@ -77,7 +77,7 @@ quick-xml = "0.42"
 flate2 = { version = "1.1", default-features = false, features = ["zlib-rs"] }
 zip = { version = "4", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 webpki-roots = "1"
-# The OS trust store read with its trust settings: macOS keychain, Windows ROOT stores, the Linux bundles (docs/rust-supervisor-plan.md).
+# The OS trust store read with its trust settings: macOS keychain, Windows ROOT stores, the Linux bundles (packages/k7-supervisor/docs/supervisor.md).
 rustls-native-certs = "0.8"
 tokio-tungstenite = "0.29"
 # The dev session's watch of the file service's source, which the hub stops the services on (docs/files.md).

@@ -138,15 +138,14 @@ module map.
 
 The audio flows through the second input. A module's DSP reads it with `input(1)`:
 
-```ts
-// modules/audio/crossfade/jsdsp.ts — what the builder prints for the dsp.k7x beside it, which is the same
-// graph as data (docs/dsp-literal-plan.md).
-import type { GraphBuilder } from "@studio/dsp";
-
-export default (g: GraphBuilder) => {
-  const mix = g.param("Mix", { min: 0, max: 1, default: 0.5 });
-  g.output(g.aadd(g.amul(g.input(0), g.sub(1, mix)), g.amul(g.input(1), mix)));
-};
+```js
+// modules/audio/crossfade/dsp.k7x (docs/dsp-literal-plan.md)
+params({
+  Mix: { min: 0, max: 1, default: 0.5 },
+})
+graph([
+  output(aadd(amul(input(0), sub(1, "Mix")), amul(input(1), "Mix"))),
+])
 ```
 
 That module is real and shipped: `demos/crossfade-demo` is two decks meeting at it,
