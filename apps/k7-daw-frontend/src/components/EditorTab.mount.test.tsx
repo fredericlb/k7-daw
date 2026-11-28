@@ -10,6 +10,9 @@ vi.mock("react", async (original) =>
   (await import("../test/storeSnapshot")).serverStores(original),
 );
 
+// The first import of a pane transforms its whole tree, which a loaded machine makes slow.
+vi.setConfig({ testTimeout: 30_000 });
+
 beforeAll(() => stubBrowser());
 
 async function render(extra: { moduleBuilder?: React.ReactNode } = {}) {

@@ -28,6 +28,9 @@ vi.mock("./hooks/useSurfaces", () => {
   return { useSurfaces: () => state };
 });
 
+// The first import of a pane transforms its whole tree, which a loaded machine makes slow.
+vi.setConfig({ testTimeout: 30_000 });
+
 beforeAll(() => stubBrowser());
 
 async function render(): Promise<string> {
