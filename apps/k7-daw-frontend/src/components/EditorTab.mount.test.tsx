@@ -10,10 +10,11 @@ vi.mock("react", async (original) =>
   (await import("../test/storeSnapshot")).serverStores(original),
 );
 
-// The first import of a pane transforms its whole tree, which a loaded machine makes slow.
-vi.setConfig({ testTimeout: 30_000 });
-
-beforeAll(() => stubBrowser());
+// The first import transforms the pane's whole tree, which a loaded machine makes slow: paid here, once.
+beforeAll(async () => {
+  stubBrowser();
+  await import("./EditorTab");
+}, 180_000);
 
 async function render(extra: { moduleBuilder?: React.ReactNode } = {}) {
   const { EditorTab } = await import("./EditorTab");
