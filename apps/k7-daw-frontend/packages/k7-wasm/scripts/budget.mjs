@@ -7,5 +7,5 @@ export const BUDGET = 11 * 1024 * 1024;
 /** Why `bytes` is refused, or null. */
 export const overBudget = (bytes) =>
   bytes > BUDGET
-    ? `k7Wasm.wasm is ${bytes} bytes, past its budget of ${BUDGET} (packages/k7-wasm/scripts/budget.mjs)`
+    ? `k7Wasm.wasm is ${bytes} bytes, past its budget of ${BUDGET} (apps/k7-daw-frontend/packages/k7-wasm/scripts/budget.mjs)`
     : null;
