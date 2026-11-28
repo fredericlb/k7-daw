@@ -83,11 +83,11 @@ pub fn with_block(existing: &str) -> String {
 /// `<gitdir>/info/exclude`, always carrying the list.
 pub fn write_exclude(gitdir: &Path) -> Result<()> {
     let file = gitdir.join("info").join("exclude");
-    let old = std::fs::read_to_string(&file).unwrap_or_default();
+    let old = crate::lfs::attributes::read_or_empty(&file)?;
     let new = with_block(&old);
     if new != old {
         std::fs::create_dir_all(gitdir.join("info"))?;
-        std::fs::write(&file, new)?;
+        k7_sync::fsx::write_atomic(&file, &new)?;
     }
     Ok(())
 }
@@ -96,7 +96,7 @@ pub fn write_exclude(gitdir: &Path) -> Result<()> {
 pub fn write_gitignore(workdir: &Path) -> Result<()> {
     let file = workdir.join(".gitignore");
     if !file.exists() {
-        std::fs::write(&file, block())?;
+        k7_sync::fsx::write_atomic(&file, &block())?;
     }
     Ok(())
 }

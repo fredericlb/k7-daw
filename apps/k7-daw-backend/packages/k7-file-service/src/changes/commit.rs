@@ -1,11 +1,13 @@
-//! commit.rs — a planned set landed whole or not at all (3-D7): every new file staged beside its target, every old one renamed
-//! aside, the new ones renamed in; any failure renames everything back and removes what the set made.
+//! commit.rs — a planned set landed whole or not at all (3-D7): every new file staged beside its target, the manifest
+//! written (`intent.rs`), every old one kept under a second name (a link, else renamed aside), the new ones renamed over;
+//! any failure renames everything back and removes what the set made, and a crash is undone from the manifest.
 //! What a reader gets wrong: the caller holds the write lock; the disk is `Fs`, so a test makes the Nth rename fail.
 
 use std::fs::File;
 use std::io;
 use std::time::Duration;
 
+use super::intent::{Entry, Intent, Manifest, same_file};
 use super::plan::{Act, Planned};
 use crate::atomic::{Fs, rename_retrying, temp_for};
 use crate::filter::{code_of, is_binary, rename_retry};
@@ -38,6 +40,8 @@ enum Undo {
 
 struct Step {
     target: String,
+    /// The old content's second name while the set lands; `None` when the target is new.
+    backup: Option<String>,
     /// The new content, staged; `None` for a removal and for a move (its source is renamed).
     staged: Option<String>,
     /// A move's source.
@@ -87,9 +91,14 @@ impl Rollback<'_> {
     fn run(self) {
         for u in self.undo.iter().rev() {
             match u {
+                Undo::Restore { backup, target } if same_file(backup, target) => {
+                    self.fs.remove(backup)
+                }
                 Undo::Restore { backup, target } => {
-                    let _ = std::fs::remove_file(target);
-                    let _ = rename(self.fs, backup, target);
+                    if rename(self.fs, backup, target).is_err() {
+                        let _ = std::fs::remove_file(target);
+                        let _ = rename(self.fs, backup, target);
+                    }
                 }
                 Undo::Remove(t) => self.fs.remove(t),
                 Undo::Back { from, to } => {
@@ -137,13 +146,23 @@ pub fn commit(
             }
         }
     }
+    let mut intent = match Intent::write(manifest(&steps, &rb.made)) {
+        Ok(i) => i,
+        Err(e) => {
+            rb.run();
+            return Err(failed(&e, "write"));
+        }
+    };
     let mut backups = Vec::new();
     for s in &steps {
         if let Err(e) = land(&mut rb, s, &mut backups, &mut landed) {
             rb.run();
+            intent.remove();
             return Err(e);
         }
     }
+    // A manifest that cannot say `done` is removed below all the same: the set has landed, never to be undone.
+    let _ = intent.done();
     for b in &backups {
         fs.remove(b);
     }
@@ -152,7 +171,29 @@ pub fn commit(
             fs.remove(c);
         }
     }
+    intent.remove();
     Ok(landed)
+}
+
+fn manifest(steps: &[Step], made: &[String]) -> Manifest {
+    Manifest {
+        entries: steps
+            .iter()
+            .map(|s| Entry {
+                target: s.target.clone(),
+                backup: s.backup.clone(),
+                staged: s.staged.clone(),
+                source: s.source.clone(),
+                consumed: s.consumed.clone(),
+            })
+            .collect(),
+        made: made.to_vec(),
+        done: false,
+    }
+}
+
+fn backup_of(abs: &str) -> Option<String> {
+    exists(abs).then(|| temp_for(abs))
 }
 
 /// The staging: parents made and each new file written beside its target; no target is touched.
@@ -168,6 +209,7 @@ fn stage(rb: &mut Rollback<'_>, planned: &Planned) -> Result<Vec<Step>, Failed> 
                 }
                 let tmp = stage_with(rb, &abs, &mut text.as_bytes())?;
                 steps.push(Step {
+                    backup: backup_of(&abs),
                     target: abs,
                     staged: Some(tmp),
                     source: None,
@@ -180,6 +222,7 @@ fn stage(rb: &mut Rollback<'_>, planned: &Planned) -> Result<Vec<Step>, Failed> 
                     continue;
                 }
                 steps.push(Step {
+                    backup: backup_of(&abs),
                     target: abs,
                     staged: None,
                     source: None,
@@ -191,6 +234,7 @@ fn stage(rb: &mut Rollback<'_>, planned: &Planned) -> Result<Vec<Step>, Failed> 
                 let tmp = stage_with(rb, &abs, &mut f)?;
                 let consumed = matches!(a, Act::Adopt { .. }).then(|| from.clone());
                 steps.push(Step {
+                    backup: backup_of(&abs),
                     target: abs,
                     staged: Some(tmp),
                     source: None,
@@ -203,6 +247,7 @@ fn stage(rb: &mut Rollback<'_>, planned: &Planned) -> Result<Vec<Step>, Failed> 
                     rb.made.push(d);
                 }
                 steps.push(Step {
+                    backup: backup_of(&abs),
                     target: abs,
                     staged: None,
                     source: Some(from.clone()),
@@ -236,15 +281,18 @@ fn land(
     landed: &mut Landed,
 ) -> Result<(), Failed> {
     let fs = rb.fs;
-    if exists(&s.target) {
-        let backup = temp_for(&s.target);
-        rename(fs, &s.target, &backup).map_err(|e| failed(&e, "rename"))?;
+    let replaced = s.staged.is_some() || s.source.is_some();
+    if let Some(backup) = &s.backup {
+        // A replacement keeps the target in place under a second name; a removal, or a disk with no links, moves it aside.
+        if !(replaced && fs.link(&s.target, backup).is_ok()) {
+            rename(fs, &s.target, backup).map_err(|e| failed(&e, "rename"))?;
+        }
         // Logged after the rename it undoes: a refused one leaves the old file where it is, and nothing to restore.
         rb.undo.push(Undo::Restore {
             backup: backup.clone(),
             target: s.target.clone(),
         });
-        backups.push(backup);
+        backups.push(backup.clone());
         if s.staged.is_none() && s.source.is_none() {
             landed.structural = true;
         }

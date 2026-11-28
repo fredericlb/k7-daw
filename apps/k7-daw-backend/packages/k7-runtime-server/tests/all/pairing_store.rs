@@ -321,3 +321,42 @@ fn a_request_expires_after_two_minutes_and_last_seen_is_saved_hourly() {
     assert_ne!(std::fs::read_to_string(&file).unwrap(), saved);
     assert_eq!(Pairing::open(&file).devices()[0].last_seen_ms, clock());
 }
+
+#[test]
+fn a_store_that_is_not_the_stores_format_is_kept_aside_and_never_saved_over() {
+    let file = temp_store("broken");
+    std::fs::write(&file, "{\"devices\": [").unwrap();
+    let p = Pairing::open(&file);
+    assert!(p.devices().is_empty());
+    let r = p.request("phone", "192.168.1.9", Some(PHONE)).unwrap();
+    assert!(p.approve(&r.id).is_some());
+    let aside: Vec<_> = std::fs::read_dir(file.parent().unwrap())
+        .unwrap()
+        .flatten()
+        .filter(|e| {
+            e.file_name()
+                .to_string_lossy()
+                .starts_with("broken.json.corrupt-")
+        })
+        .collect();
+    assert_eq!(aside.len(), 1, "the broken store is kept aside");
+    assert_eq!(
+        std::fs::read_to_string(aside[0].path()).unwrap(),
+        "{\"devices\": ["
+    );
+    assert_eq!(Pairing::open(&file).devices().len(), 1);
+}
+
+#[cfg(unix)]
+#[test]
+fn a_store_that_cannot_be_read_is_never_saved_over() {
+    use std::os::unix::fs::PermissionsExt;
+    let file = temp_store("unreadable");
+    std::fs::write(&file, "{\"devices\": []}").unwrap();
+    std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o200)).unwrap();
+    let p = Pairing::open(&file);
+    let r = p.request("phone", "192.168.1.9", Some(PHONE)).unwrap();
+    assert!(p.approve(&r.id).is_some());
+    std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o600)).unwrap();
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), "{\"devices\": []}");
+}

@@ -43,7 +43,7 @@ fn a_failure_at_any_step_writes_nothing() {
         commit(&fs, &p, &mut |_| {}).unwrap();
         fs.renames.load(Ordering::SeqCst)
     };
-    assert!(renames >= 6, "{renames}");
+    assert!(renames >= 5, "{renames}");
     for n in 0..renames {
         let fx = Fx::new(&format!("c-atomic-{n}"));
         seed(&fx);
