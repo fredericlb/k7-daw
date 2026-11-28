@@ -249,7 +249,9 @@ pub async fn until(ok: impl Fn() -> bool, ms: u64) {
 /// An engine: a WebSocket server that records what it receives and says what it is told.
 pub struct Engine {
     pub port: u16,
+    /// Every frame received but the tokens shown, which go to `pairs` and are answered `paired`.
     pub got: Arc<Mutex<Vec<Got>>>,
+    pub pairs: Arc<Mutex<Vec<String>>>,
     pub connections: Arc<AtomicUsize>,
     out: Outbox,
 }
@@ -260,10 +262,12 @@ impl Engine {
         let e = Engine {
             port: listener.local_addr().unwrap().port(),
             got: Arc::default(),
+            pairs: Arc::default(),
             connections: Arc::default(),
             out: Arc::default(),
         };
         let (got, connections, out) = (e.got.clone(), e.connections.clone(), e.out.clone());
+        let pairs = e.pairs.clone();
         tokio::spawn(async move {
             while let Ok((sock, _)) = listener.accept().await {
                 let Ok(ws) = accept_async(sock).await else {
@@ -273,7 +277,7 @@ impl Engine {
                 let (mut sink, mut stream) = ws.split();
                 let (tx, mut rx) = mpsc::unbounded_channel::<Message>();
                 *out.lock().unwrap() = Some(tx);
-                let got = got.clone();
+                let (got, pairs) = (got.clone(), pairs.clone());
                 tokio::spawn(async move {
                     loop {
                         tokio::select! {
@@ -282,6 +286,11 @@ impl Engine {
                                 Some(m) => if sink.send(m).await.is_err() { return; },
                             },
                             m = stream.next() => match m {
+                                Some(Ok(Message::Text(t))) if t.as_str().contains(r#""type":"pair""#) => {
+                                    let v: Value = serde_json::from_str(t.as_str()).unwrap_or(Value::Null);
+                                    pairs.lock().unwrap().push(v["key"].as_str().unwrap_or("").to_string());
+                                    if sink.send(Message::text(r#"{"type":"paired"}"#)).await.is_err() { return; }
+                                }
                                 Some(Ok(Message::Text(t))) => got.lock().unwrap().push(Got::Text(serde_json::from_str(t.as_str()).unwrap_or(Value::Null))),
                                 Some(Ok(Message::Binary(b))) => got.lock().unwrap().push(Got::Binary(Value::Null, b.to_vec())),
                                 Some(Ok(_)) => {}

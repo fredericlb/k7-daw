@@ -52,6 +52,7 @@ pub fn register(jobs: &mut Jobs, cx: &Ctx, rendering: &Arc<Rendering>) {
                 let r = rendering.clone();
                 Via::Engine {
                     port: cx.engine.borrow().port,
+                    token: cx.identity.token.clone(),
                     scratch_under: cx.paths.studio_dir().join("render-tmp"),
                     rendering: Arc::new(move |d| r.add(d)),
                 }

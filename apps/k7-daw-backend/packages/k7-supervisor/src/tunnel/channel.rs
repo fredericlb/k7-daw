@@ -1,7 +1,8 @@
 //! channel.rs — one virtual channel the hub opened: its two queues (a frame waiting on a download is never
 //! overtaken by the next), its path map, and, on an engine channel, the real socket to the local engine. A
 //! close is delivered AFTER the frames queued before it, within a bound (`apps/k7-daw-backend/docs/engine/tunnel.md`).
-//! What a reader gets wrong: `shut` is the only way a channel ends, and it never waits for anything.
+//! What a reader gets wrong: `shut` is the only way a channel ends, and it never waits for anything. The
+//! engine socket shows the engine's token first, for the browser the hub already authenticated (`pairing.md`).
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
@@ -38,6 +39,11 @@ impl Payload {
             Payload::Bin(b) => b.len(),
         }
     }
+}
+
+/// The engine's answer to the token, which the browser never asked for.
+fn is_paired_reply(text: &str) -> bool {
+    serde_json::from_str::<serde_json::Value>(text).is_ok_and(|v| v == json!({"type": "paired"}))
 }
 
 /// Bytes a queued frame holds, given back once its task ends however it ends.
@@ -249,15 +255,19 @@ impl Shared {
         mut out: mpsc::UnboundedReceiver<Message>,
     ) {
         let port = (self.opts.engine_port)();
+        let token = self.opts.token.clone();
         let mut closed = c.closed.subscribe();
         let dial = async {
             let tcp = TcpStream::connect(("127.0.0.1", port))
                 .await
                 .map_err(|e| e.to_string())?;
-            client_async(format!("ws://127.0.0.1:{port}"), tcp)
+            let (mut ws, _) = client_async(format!("ws://127.0.0.1:{port}"), tcp)
                 .await
-                .map(|(ws, _)| ws)
-                .map_err(|e| e.to_string())
+                .map_err(|e| e.to_string())?;
+            if let Some(pair) = crate::engine_client::pair_frame(&token) {
+                ws.send(pair).await.map_err(|e| e.to_string())?;
+            }
+            Ok::<_, String>(ws)
         };
         let dialed = tokio::select! {
             _ = raised(&mut closed) => return,
@@ -269,6 +279,7 @@ impl Shared {
         };
         c.open.send_replace(true);
         self.tell(&json!({"t": "opened", "ch": c.ch}));
+        let mut owed_paired = !token.is_empty();
         let reason = loop {
             tokio::select! {
                 _ = raised(&mut closed) => {
@@ -287,6 +298,7 @@ impl Shared {
                     None => return,
                 },
                 got = stream.next() => match got {
+                    Some(Ok(Message::Text(t))) if owed_paired && is_paired_reply(t.as_str()) => owed_paired = false,
                     Some(Ok(Message::Text(t))) => self.to_hub(&c, Payload::Text(t.to_string())),
                     Some(Ok(Message::Binary(b))) => self.to_hub(&c, Payload::Bin(b.to_vec())),
                     Some(Ok(Message::Close(_))) | None => break None,

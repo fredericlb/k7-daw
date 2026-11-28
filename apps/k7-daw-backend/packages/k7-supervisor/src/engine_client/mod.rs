@@ -5,6 +5,7 @@
 //! `apps/k7-daw-backend/packages/k7-supervisor/docs/supervisorPolicy.md`, "EngineQueries".
 
 mod conn;
+pub use conn::pair_frame;
 pub mod replies;
 
 use std::sync::Arc;
@@ -30,6 +31,8 @@ pub const PAIRING: Duration = Duration::from_millis(4000);
 
 struct Inner {
     port: AtomicU16,
+    /// The engine's token, shown first on every socket; empty shows nothing.
+    token: String,
     /// Bumped by `close`; a call that started in an older one returns nothing.
     generation: watch::Sender<u64>,
     conn: Mutex<Option<Conn>>,
@@ -39,9 +42,10 @@ struct Inner {
 pub struct EngineClient(Arc<Inner>);
 
 impl EngineClient {
-    pub fn new(port: u16) -> EngineClient {
+    pub fn new(port: u16, token: &str) -> EngineClient {
         EngineClient(Arc::new(Inner {
             port: AtomicU16::new(port),
+            token: token.to_string(),
             generation: watch::channel(0).0,
             conn: Mutex::new(None),
         }))
@@ -86,7 +90,12 @@ impl EngineClient {
             *slot = None;
         }
         if slot.is_none() {
-            *slot = Conn::dial(self.0.port.load(Ordering::Relaxed), generation).await;
+            *slot = Conn::dial(
+                self.0.port.load(Ordering::Relaxed),
+                &self.0.token,
+                generation,
+            )
+            .await;
         }
         slot.as_mut()
     }

@@ -125,6 +125,16 @@ async fn an_engine_channel_pipes_text_and_binary_both_ways() {
 }
 
 #[tokio::test]
+async fn an_engine_channel_shows_the_token_and_keeps_the_engines_answer_from_the_browser() {
+    let r = rig().await;
+    open(&r, 1, json!([]), false).await;
+    until(|| r.engine.pairs.lock().unwrap().len() == 1, 3000).await;
+    assert_eq!(*r.engine.pairs.lock().unwrap(), ["tok"]);
+    r.engine.say(json!({"type": "whoami", "id": "x"}));
+    assert_eq!(r.next_data().await, json!({"type": "whoami", "id": "x"}));
+}
+
+#[tokio::test]
 async fn a_root_name_that_could_climb_is_refused() {
     let r = rig().await;
     r.hub.send(json!({"t": "open", "ch": 4, "roots": [{"remote": "/s", "name": "../x", "writable": true}], "kind": "engine"}));
