@@ -183,6 +183,10 @@ cannot overwrite what the user could still mend; a `--config` file is the user's
 A file that is there but cannot be read is left alone and nothing is saved over it for the session.
 Each case is a line in the merged log.
 
+A part changes the settings through the core, which saves them with a sync; a part's reply to the command
+that changed them waits for the core to say it saved (`update_settings` hands back that word), since the
+reply comes straight from the part and would otherwise reach the app before the file says so.
+
 ### Shutdown order
 
 Deregister **first**, while the entry still means something, but bounded by

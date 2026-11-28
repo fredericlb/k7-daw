@@ -203,13 +203,17 @@ impl State {
         let tokens = self.tokens.clone();
         if dropped.is_empty() {
             if had_tokens {
-                self.cx.update_settings(move |s| s.device_tokens = tokens);
+                // The reply that follows says the token is gone: it is, on the disk, once the core says so.
+                let _ = self
+                    .cx
+                    .update_settings(move |s| s.device_tokens = tokens)
+                    .await;
             }
             self.publish();
             return;
         }
         self.pinned.clone_from(&kept);
-        self.cx.update_settings(move |s| {
+        let saved = self.cx.update_settings(move |s| {
             s.device_tokens = tokens;
             s.registry_urls = kept;
         });
@@ -224,5 +228,7 @@ impl State {
         if self.up() {
             self.leave(registry::resolve(&dropped)).await;
         }
+        // The command's reply follows this: the list and the token are gone from the disk by then.
+        let _ = saved.await;
     }
 }
