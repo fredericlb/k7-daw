@@ -17,16 +17,22 @@ fn owned(fd: i32) -> Option<File> {
 /// Runs until the app closes the write end of `commands_fd` (its quit) or the supervisor exits; blocks the calling thread.
 #[unsafe(no_mangle)]
 pub extern "C" fn k7_supervisor_run(commands_fd: i32, frames_fd: i32) -> i32 {
-    match (owned(commands_fd), owned(frames_fd)) {
-        (Some(commands), Some(frames)) => k7_supervisor::run::embedded(commands, frames),
-        _ => 1,
-    }
+    crate::door("k7_supervisor_run", 1, || {
+        match (owned(commands_fd), owned(frames_fd)) {
+            (Some(commands), Some(frames)) => k7_supervisor::run::embedded(commands, frames),
+            _ => 1,
+        }
+    })
 }
 
 /// Stem cuts queued or running in this process: the app stays alive behind another while it is above zero.
 #[unsafe(no_mangle)]
 pub extern "C" fn k7_supervisor_cuts_in_flight() -> i32 {
-    k7_supervisor::separation::cuts_in_flight()
+    crate::door(
+        "k7_supervisor_cuts_in_flight",
+        0,
+        k7_supervisor::separation::cuts_in_flight,
+    )
 }
 
 /// Appends one `[tag] text` line to the machine log, as a child's line is appended; any thread, any time.
@@ -39,5 +45,7 @@ pub unsafe extern "C" fn k7_supervisor_log(tag: *const c_char, text: *const c_ch
     }
     // SAFETY: the caller hands two NUL-terminated strings.
     let (tag, text) = unsafe { (CStr::from_ptr(tag), CStr::from_ptr(text)) };
-    k7_supervisor::log::line(&tag.to_string_lossy(), &text.to_string_lossy());
+    crate::door("k7_supervisor_log", (), || {
+        k7_supervisor::log::line(&tag.to_string_lossy(), &text.to_string_lossy());
+    });
 }

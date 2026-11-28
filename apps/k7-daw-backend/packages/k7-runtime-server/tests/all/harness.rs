@@ -128,8 +128,14 @@ impl Wire {
 }
 
 /// Polls `f` until it holds or five seconds pass.
-pub async fn eventually(what: &str, mut f: impl FnMut() -> bool) {
-    for _ in 0..500 {
+pub async fn eventually(what: &str, f: impl FnMut() -> bool) {
+    eventually_for(5, what, f).await;
+}
+
+/// Polls `f` until it holds or `secs` pass.
+pub async fn eventually_for(secs: u64, what: &str, mut f: impl FnMut() -> bool) {
+    let end = std::time::Instant::now() + Duration::from_secs(secs);
+    while std::time::Instant::now() < end {
         if f() {
             return;
         }

@@ -1,7 +1,7 @@
 //! server_timers.rs — the socket's clocks, shortened: a ping each interval, a peer that answers none closed,
 //! and a send to a peer that stopped reading ended at the send timeout instead of waiting for it for ever.
 
-use crate::harness::{Server, eventually};
+use crate::harness::{Server, eventually, eventually_for};
 use futures_util::StreamExt;
 use k7_runtime_server::server::ServeConfig;
 use serde_json::json;
@@ -40,9 +40,10 @@ async fn a_peer_that_answers_no_ping_is_closed() {
     drop(w);
 }
 
-#[tokio::test]
+// The reader runs on a worker of its own: on one thread, the broadcasts' printing starved it past the send timeout.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_send_to_a_peer_that_stopped_reading_times_out_and_drops_only_that_socket() {
-    let s = Server::start(cfg(60_000, 1000));
+    let s = Server::start(cfg(60_000, 2500));
     let mut stuck = s.connect().await;
     let mut fine = s.connect().await;
     stuck.ask(r#"{"type":"whoami"}"#).await;
@@ -58,7 +59,10 @@ async fn a_send_to_a_peer_that_stopped_reading_times_out_and_drops_only_that_soc
     for _ in 0..24 {
         s.ctx.broadcast(&big);
     }
-    eventually("the stuck socket is dropped", || s.ctx.client_count() == 1).await;
+    eventually_for(30, "the stuck socket is dropped", || {
+        s.ctx.client_count() == 1
+    })
+    .await;
     // The other socket was behind it in no queue of its own: it heard everything and still works.
     let mut fine = drain.await.unwrap();
     assert!(fine.ask(r#"{"type":"whoami"}"#).await.contains("whoami"));

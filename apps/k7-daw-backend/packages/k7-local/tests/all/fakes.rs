@@ -1,6 +1,8 @@
 //! fakes.rs — `k7-fake-supervisor` leaves with the test that started it, even in a mode that never reads its
 //! stdin again, and the engine it spawns watches the same test.
 
+#![cfg(unix)]
+
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 

@@ -12,6 +12,7 @@ use super::plugin_state::PluginState;
 use super::supersede::Supersede;
 use crate::engine::Engine;
 use crate::pairing::gate::{Gate, Out};
+use crate::pairing::net::is_loopback;
 use crate::wire::json;
 use serde_json::Value;
 use std::collections::{HashMap, HashSet};
@@ -20,6 +21,10 @@ use std::sync::{Arc, Mutex, MutexGuard};
 
 /// Connections past this are dropped at accept.
 pub const MAX_CONNECTIONS: usize = 32;
+/// The sockets only the machine itself may take: a LAN peer can never hold the last of them.
+pub const LOOPBACK_RESERVED: usize = 8;
+/// The most sockets from other machines not yet trusted at once.
+pub const MAX_UNTRUSTED_REMOTE: usize = 8;
 /// The most sessions an engine holds (`EngineHost::kMaxSessions`).
 pub const MAX_SESSIONS: usize = 64;
 /// A ceiling on a session id, not a shape: naming one creates it.
@@ -129,11 +134,24 @@ impl Ctx {
         self.bindings.lock().unwrap_or_else(|e| e.into_inner())
     }
 
-    /// A socket accepted, or `None` at the connection limit.
+    /// A socket accepted, or `None` at the connection limit, at the remote share of it, or at the untrusted remote cap.
     pub fn register(&self, ip: String) -> Option<Arc<Client>> {
         let mut clients = self.clients();
         if clients.len() >= MAX_CONNECTIONS {
             return None;
+        }
+        if !is_loopback(&ip) {
+            let remote: Vec<&Arc<Client>> =
+                clients.values().filter(|c| !is_loopback(&c.ip)).collect();
+            let untrusted = remote
+                .iter()
+                .filter(|c| !self.gate.is_trusted(c.id))
+                .count();
+            if remote.len() >= MAX_CONNECTIONS - LOOPBACK_RESERVED
+                || untrusted >= MAX_UNTRUSTED_REMOTE
+            {
+                return None;
+            }
         }
         let id = self.next_id.fetch_add(1, Ordering::Relaxed);
         let client = Arc::new(Client {
