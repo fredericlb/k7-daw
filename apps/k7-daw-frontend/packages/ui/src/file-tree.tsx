@@ -229,7 +229,7 @@ function Row<N extends TreeNode>(props: RowProps<N>) {
         const r = e.currentTarget.getBoundingClientRect();
         onMenuAt(node, r.left, r.bottom);
       }}
-      className="flex h-6 w-6 shrink-0 items-center justify-center rounded text-fg-2 opacity-0 hover:text-fg-1 focus-visible:opacity-100 group-hover/row:opacity-100 group-focus-within/row:opacity-100 [@media(hover:none)]:h-8 [@media(hover:none)]:w-8 [@media(hover:none)]:opacity-100"
+      className="flex h-6 w-6 shrink-0 items-center justify-center rounded text-fg-2 opacity-0 hover:text-fg-1 focus-visible:opacity-100 group-hover/row:opacity-100 group-focus-within/row:opacity-100 [@media(hover:none)]:opacity-100 pointer-coarse:h-11 pointer-coarse:w-11"
     >
       <EllipsisVertical className="h-4 w-4" />
     </button>
@@ -328,8 +328,11 @@ function Row<N extends TreeNode>(props: RowProps<N>) {
                   : undefined
               }
               className={cn(
-                "flex min-w-0 items-center gap-1 py-0.5 text-left text-sm text-fg-2 hover:text-fg-1",
-                opens ? "shrink-0" : "flex-1",
+                "flex min-w-0 items-center gap-1 py-0.5 text-left text-sm text-fg-2 hover:text-fg-1 pointer-coarse:min-h-11",
+                // A chevron of its own is a 44 px square under a finger; a folding row is as tall.
+                opens
+                  ? "shrink-0 pointer-coarse:min-w-11 pointer-coarse:justify-center"
+                  : "flex-1",
               )}
             >
               <ChevronRight
@@ -354,7 +357,7 @@ function Row<N extends TreeNode>(props: RowProps<N>) {
               type="button"
               {...dragProps}
               onClick={() => onOpen?.(node)}
-              className="flex min-w-0 flex-1 items-center gap-1 py-0.5 text-left text-sm text-fg-2 hover:text-fg-1"
+              className="flex min-w-0 flex-1 items-center gap-1 py-0.5 text-left text-sm text-fg-2 hover:text-fg-1 pointer-coarse:min-h-11"
             >
               {icon?.(node, isOpen) ?? <Folder className="h-4 w-4 shrink-0" />}
               <span className="truncate">{node.name}</span>
@@ -406,7 +409,7 @@ function Row<N extends TreeNode>(props: RowProps<N>) {
           onContext(node, e);
         }}
         className={cn(
-          "flex min-w-0 flex-1 items-center gap-1 py-0.5 text-left text-sm",
+          "flex min-w-0 flex-1 items-center gap-1 py-0.5 text-left text-sm pointer-coarse:min-h-11",
           disabled
             ? "cursor-default text-fg-2/50"
             : "text-fg-1/80 hover:text-fg-1",

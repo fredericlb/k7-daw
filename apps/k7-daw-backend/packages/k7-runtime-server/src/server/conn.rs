@@ -10,7 +10,6 @@ use super::handlers::HandlerTable;
 use super::outbox::Frame;
 use crate::log::say;
 use crate::pairing::gate::MAX_UNTRUSTED_BYTES;
-use crate::pairing::net::is_loopback;
 use futures_util::{SinkExt, StreamExt};
 use std::io;
 use std::pin::Pin;
@@ -126,7 +125,8 @@ pub async fn serve_socket(
             .map(|a| a.ip().to_string())
             .unwrap_or_default(),
     };
-    let remote = !is_loopback(&ip);
+    // Another machine's socket, or a loopback one while loopback pairs: capped and timed until trusted.
+    let remote = !ctx.gate.trusts_address(&ip);
     let Some(client) = ctx.register(ip) else {
         return;
     };

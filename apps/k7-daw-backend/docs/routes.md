@@ -30,7 +30,7 @@ loopback lock, CORS and the cross-site write refusal. `src/session.rs` is `requi
 | choice | why |
 |---|---|
 | a request the front would answer differently is declined BEFORE that chain (`claim` in `src/lib.rs`): a method it does not own | the last routes apply the chain once, and running it twice would send `Vary` and the CORS headers twice, which a browser refuses |
-| only a MISSING preferences file reads as `{}`: an unreadable one answers 500, a damaged one is renamed to `<name>.corrupt-<millis>` and answers 500 once | a document read as empty is overwritten by the next save, which loses it |
+| only a MISSING preferences file reads as `{}`: an unreadable one answers 500, a damaged one is renamed to `<name>.corrupt-<millis>` and answers 500 once; the AI settings file follows the same rule | a document read as empty is overwritten by the next save, which loses it |
 | the preferences schema is copied (`src/prefs_schema.rs`): zod's key order, nested strangers stripped, an unknown top-level key refused | a stored document must still pass the gate on its next save; a field added to the schema is added there (`src/prefs_schema.rs`) |
 
 ## The remote cameras

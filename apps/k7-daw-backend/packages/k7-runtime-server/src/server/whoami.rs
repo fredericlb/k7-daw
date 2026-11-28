@@ -1,13 +1,12 @@
 //! whoami.rs — `whoami` and `hello`: the identity probe, answered to the asking socket on its own task and never
 //! through the message thread, since the reads are atomics a wedged message thread cannot hold up.
 //! What a reader gets wrong: a `hello` with `role: "driver"` also starts counting the socket as a driver, once
-//! per socket, because the keepalive re-sends whoami. The engine's token goes to loopback only; a LAN peer
-//! is given the door's key instead, while the LAN is open (`docs/pairing.md`).
+//! per socket, because the keepalive re-sends whoami. The engine's token goes to the machine's own sockets only;
+//! a LAN peer is given the door's key instead, while the LAN is open (`docs/pairing.md`).
 
 use super::ctx::Request;
 use super::handlers::HandlerTable;
 use super::msg::Malformed;
-use crate::pairing::net::is_loopback;
 use crate::wire::version::{ENGINE_PROTOCOL, build};
 use serde_json::{Value, json};
 use std::collections::hash_map::Entry;
@@ -36,9 +35,9 @@ fn safe_mode(r: &Request) -> Value {
     out
 }
 
-/// The token for a loopback peer alone, and the door's key for any trusted peer while the LAN is open.
-fn secrets(reply: &mut Value, ip: &str, token: &str, lan_key: Option<String>) {
-    if is_loopback(ip) {
+/// The token for the machine's own sockets alone, and the door's key for any trusted peer while the LAN is open.
+fn secrets(reply: &mut Value, local: bool, token: &str, lan_key: Option<String>) {
+    if local {
         reply["token"] = token.into();
     }
     if let Some(key) = lan_key {
@@ -66,7 +65,7 @@ fn answer(r: &Request) -> Result<(), Malformed> {
     });
     secrets(
         &mut reply,
-        &r.client.ip,
+        r.ctx.gate.is_local(r.client.id),
         &r.ctx.identity.token,
         r.ctx.gate.lan_key(),
     );
@@ -105,21 +104,15 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_engines_token_never_reaches_a_peer_off_the_machine() {
-        for (ip, token) in [
-            ("127.0.0.1", true),
-            ("::ffff:127.0.0.1", true),
-            ("::1", true),
-            ("192.168.1.20", false),
-            ("8.8.8.8", false),
-        ] {
+    fn the_engines_token_goes_to_the_machines_own_sockets_alone() {
+        for local in [true, false] {
             let mut reply = json!({});
-            secrets(&mut reply, ip, "t0k", Some("door".into()));
-            assert_eq!(reply.get("token").is_some(), token, "{ip}");
-            assert_eq!(reply["lanKey"], "door", "{ip}");
+            secrets(&mut reply, local, "t0k", Some("door".into()));
+            assert_eq!(reply.get("token").is_some(), local);
+            assert_eq!(reply["lanKey"], "door");
         }
         let mut closed = json!({});
-        secrets(&mut closed, "192.168.1.20", "t0k", None);
+        secrets(&mut closed, false, "t0k", None);
         assert_eq!(closed, json!({}));
     }
 }

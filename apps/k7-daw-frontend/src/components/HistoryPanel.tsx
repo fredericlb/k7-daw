@@ -42,6 +42,7 @@ import {
   type SyncChange,
   type SyncHistory,
 } from "../syncHistory";
+import { detailOf, ErrorNote, type Failure } from "./ErrorNote";
 import { RollbackButton } from "./HistoryRollback";
 import { PanelError } from "./PanelError";
 
@@ -263,7 +264,7 @@ function SyncHistorySection({
   const workspace = cfg().workspace;
   const syncHistory = historyClient;
   const [hist, setHist] = useState<SyncHistory | null>(null);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<Failure | null>(null);
   /** A failed read of the list, apart from a failed action: Retry only fits the first. */
   const [readError, setReadError] = useState("");
   const [notice, setNotice] = useState("");
@@ -293,9 +294,13 @@ function SyncHistorySection({
     try {
       setChanges(await syncHistory.diff(workspace, from, to));
     } catch (e) {
-      setError((e as Error).message);
+      failed(m["synchist.diffFailed"](), e);
     }
   };
+
+  /** What did not happen, with the service's text folded under it. */
+  const failed = (title: string, e: unknown) =>
+    setError({ title, detail: detailOf(e) });
 
   const name = async () => {
     if (!offers.write) return;
@@ -309,7 +314,7 @@ function SyncHistorySection({
     if (!n) return;
     await syncHistory
       .checkpoint(workspace, n.trim())
-      .catch((e: Error) => setError(e.message));
+      .catch((e) => failed(m["synchist.nameFailed"](), e));
     void refresh();
   };
 
@@ -328,12 +333,17 @@ function SyncHistorySection({
     await syncHistory
       .restore(workspace, seq)
       .then((r) => setNotice(keptNotice(restoredKept(r))))
-      .catch((e: Error) => setError(e.message));
+      .catch((e) => failed(m["synchist.restoreFailed"](), e));
     void refresh();
   };
 
   if (!workspace) return null;
   const head = hist?.head ?? 0;
+  const shown: Failure | null =
+    error ??
+    (hist?.error
+      ? { title: m["synchist.noRoom"](), detail: hist.error }
+      : null);
   const row = (
     key: string,
     ts: number,
@@ -409,11 +419,7 @@ function SyncHistorySection({
           onRetry={() => void refresh()}
         />
       )}
-      {(error || hist?.error) && (
-        <div className="shrink-0 px-3 py-1 text-error">
-          {error || m["synchist.noRoom"]({ error: hist?.error ?? "" })}
-        </div>
-      )}
+      {shown && <ErrorNote failure={shown} className="mx-2 my-1 shrink-0" />}
       <RowGroup className="min-h-0 flex-1 overflow-y-auto">
         {hist && hist.checkpoints.length === 0 && hist.entries.length === 0 && (
           <p className="px-3.5 py-3 text-fg-2">{m["synchist.empty"]()}</p>

@@ -7,6 +7,7 @@ import type { ParamMeta } from "@studio/engine-protocol";
 import { builtinPluginForRef } from "@studio/k7-wasm/schema";
 import { askText } from "@studio/project-shell/ask";
 import { useCallback, useEffect, useState } from "react";
+import { useBuilderLabels } from "./labels";
 import { extendsRefOf } from "./moduleUi";
 import type { ModuleStore } from "./store";
 
@@ -29,6 +30,7 @@ export function usePluginProbe({
   } | null>;
   onShowNativeUI?: (base: string) => Promise<unknown>;
 }) {
+  const t = useBuilderLabels();
   /** What a deliberate scan answered, kept while the builder is open and NEVER persisted — docs/builder.md. */
   const [scanned, setScanned] = useState<{
     names: string[];
@@ -52,15 +54,15 @@ export function usePluginProbe({
         setScanned(found);
         setScanNote(
           !found
-            ? "this machine cannot load that plugin — the engine's log says which of the two it is: not found, or refused to instantiate. That is a licence or an installation, not the plugin."
+            ? t.scanCannot
             : found.names.length
-              ? `${found.names.length} parameters read from the plugin`
-              : "the plugin loads and publishes no parameter to its host",
+              ? t.scanRead(found.names.length)
+              : t.scanEmpty,
         );
       })
-      .catch((e: Error) => setScanNote(`cannot read: ${e.message}`))
+      .catch((e: Error) => setScanNote(t.scanFailed(e.message)))
       .finally(() => setScanning(false));
-  }, [onScanParams, scanning, scanBase]);
+  }, [onScanParams, scanning, scanBase, t]);
 
   /** A NARROWER base than the scan's, only an installed plugin having a window — see docs/builder.md. */
   const nativeUiBase =
@@ -73,13 +75,11 @@ export function usePluginProbe({
     void onShowNativeUI(nativeUiBase)
       .then(() =>
         // Said once the ENGINE has drawn one, and said EVERY time — see docs/builder.md.
-        setScanNote(
-          "the plugin's window is open on the engine's machine — that is a separate instance, and nothing touched there is saved",
-        ),
+        setScanNote(t.windowOpen),
       )
-      .catch((e: Error) => setScanNote(`cannot open: ${e.message}`))
+      .catch((e: Error) => setScanNote(t.windowFailed(e.message)))
       .finally(() => setOpeningUi(false));
-  }, [onShowNativeUI, openingUi, nativeUiBase]);
+  }, [onShowNativeUI, openingUi, nativeUiBase, t]);
 
   /** The bases this module may be set to, asked of the HOST because the useful list is its ancestors' too. */
   const [bases, setBases] = useState<string[]>([]);
@@ -101,16 +101,16 @@ export function usePluginProbe({
   const snapBase = useCallback(async () => {
     if (!store.snapshotBase || snapping || !nativeUiBase) return;
     const name = await askText({
-      title: "Keep the plugin's current state",
-      body: "It is written into base/, where a parameter can then bind to it.",
-      placeholder: "the base's name",
-      confirmLabel: "Garder",
+      title: t.keepTitle,
+      body: t.keepBody,
+      placeholder: t.keepPlaceholder,
+      confirmLabel: t.keep,
       // It becomes a FILE name, so the characters a path cannot hold are refused here rather than by the write.
       validate: (v) =>
         !v.trim()
-          ? "a base carries a name"
+          ? t.baseNeedsName
           : /[/\\:*?"<>|]/.test(v)
-            ? 'no / \\ : * ? " < > | — it is a file name'
+            ? t.baseBadName
             : "",
     });
     if (!name?.trim()) return;
@@ -119,13 +119,13 @@ export function usePluginProbe({
     void store
       .snapshotBase(path, name.trim(), nativeUiBase)
       .then((w) => {
-        setScanNote(`base kept: ${w.path}`);
+        setScanNote(t.baseKept(w.path));
         setBasesKey((k) => k + 1); // it is bindable now, so the row has to know about it
       })
       // The message is the HOST's: only the side that asked the engine knows what failed.
-      .catch((e: Error) => setScanNote(`base impossible : ${e.message}`))
+      .catch((e: Error) => setScanNote(t.baseFailed(e.message)))
       .finally(() => setSnapping(false));
-  }, [store, snapping, nativeUiBase, path]);
+  }, [store, snapping, nativeUiBase, path, t]);
 
   return {
     scanned,

@@ -18,6 +18,7 @@ import { RowGroup } from "@studio/ui/row-group";
 import { SectionHeading } from "@studio/ui/section-heading";
 import type { AccountLibrary, AccountWorkspace } from "@studio/web-protocol";
 import { useCallback, useEffect, useState } from "react";
+import { detailOf, ErrorNote, type Failure } from "../components/ErrorNote";
 import { m } from "../paraglide/messages.js";
 import { accountFiles } from "./api";
 import { workspaceFiles } from "./workspaceFiles";
@@ -44,6 +45,69 @@ async function readPins(
   }
 }
 
+/** One library as one workspace plays it. A `draft` pin has no number to compare, so it is neither newest nor behind. */
+export function PinRow({
+  workspace,
+  library: l,
+  pinned,
+  busy,
+  onUpgrade,
+}: {
+  workspace: string;
+  library: AccountLibrary;
+  pinned: number | "draft";
+  busy: boolean;
+  onUpgrade: (to: number) => void;
+}) {
+  const newest = newestRunnable(l);
+  const draft = pinned === "draft";
+  const behind = !draft && newest !== null && pinned < newest;
+  const says = () => {
+    if (draft) return m["libs.playsDraft"]({ name: l.name });
+    if (behind)
+      return m["libs.upgradeReady"]({
+        name: l.name,
+        from: String(pinned),
+        to: newest,
+      });
+    return m["libs.plays"]({ name: l.name, version: String(pinned) });
+  };
+  return (
+    <div
+      role="group"
+      aria-label={m["libs.pinsOf"]({ workspace })}
+      className="flex min-h-14 flex-wrap items-center gap-2 px-3.5 py-2"
+    >
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="type-label truncate">{workspace}</span>
+        <span className="type-secondary text-fg-2">{says()}</span>
+        {draft && (
+          <span className="type-status text-fg-3">
+            {m["libs.draftMeans"]()}
+          </span>
+        )}
+      </span>
+      {behind && (
+        <Button
+          size="sm"
+          variant="glass"
+          disabled={busy}
+          aria-label={m["libs.upgradeTo"]({ name: l.name, to: newest })}
+          onClick={() => onUpgrade(newest)}
+        >
+          {m["libs.upgrade"]()}
+        </Button>
+      )}
+      {!behind && !draft && (
+        <span className="type-secondary flex shrink-0 items-center gap-1.5 text-ok">
+          <Check className="size-4" aria-hidden />
+          {m["libs.onNewest"]()}
+        </span>
+      )}
+    </div>
+  );
+}
+
 export function LibraryPins({
   fileService,
   libraries,
@@ -55,7 +119,7 @@ export function LibraryPins({
     { ws: AccountWorkspace; pins: Pins; unread: string | null }[]
   >([]);
   const [busy, setBusy] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Failure | null>(null);
 
   const load = useCallback(async () => {
     const all = await accountFiles.workspaces(fileService);
@@ -70,7 +134,9 @@ export function LibraryPins({
     );
   }, [fileService]);
   useEffect(() => {
-    void load().catch((e: Error) => setError(e.message));
+    void load().catch((e) =>
+      setError({ title: m["libs.pinsFailed"](), detail: detailOf(e) }),
+    );
   }, [load]);
 
   const upgrade = async (ws: string, pins: Pins, lib: string, to: number) => {
@@ -85,7 +151,10 @@ export function LibraryPins({
       );
       await load();
     } catch (e) {
-      setError((e as Error).message);
+      setError({
+        title: m["libs.upgradeFailed"]({ name: lib }),
+        detail: detailOf(e),
+      });
     } finally {
       setBusy(null);
     }
@@ -95,11 +164,7 @@ export function LibraryPins({
   if (!rows.length || !versioned.length) return null;
   return (
     <>
-      {error && (
-        <p role="alert" className="type-secondary text-error">
-          {error}
-        </p>
-      )}
+      {error && <ErrorNote failure={error} />}
       <section
         aria-label={m["libs.pinnedBy"]()}
         className="flex flex-col gap-2"
@@ -112,70 +177,25 @@ export function LibraryPins({
             unread !== null
               ? [
                   // An unread file is not an empty one: Upgrade would write the other libraries' pins away.
-                  <p
+                  <ErrorNote
                     key={ws.name}
-                    role="alert"
-                    className="type-secondary px-3.5 py-3 text-error"
-                  >
-                    {m["libs.pinsUnread"]({
-                      workspace: ws.name,
-                      reason: unread,
-                    })}
-                  </p>,
+                    failure={{
+                      title: m["libs.pinsUnread"]({ workspace: ws.name }),
+                      detail: unread,
+                    }}
+                    className="m-2"
+                  />,
                 ]
-              : versioned.map((l) => {
-                  const pinned = pins[l.name] ?? UNPINNED_VERSION;
-                  const newest = newestRunnable(l);
-                  const behind =
-                    typeof pinned === "number" &&
-                    newest !== null &&
-                    pinned < newest;
-                  return (
-                    <div
-                      key={`${ws.name}/${l.name}`}
-                      role="group"
-                      aria-label={m["libs.pinsOf"]({ workspace: ws.name })}
-                      className="flex min-h-14 flex-wrap items-center gap-2 px-3.5 py-2"
-                    >
-                      <span className="flex min-w-0 flex-1 flex-col">
-                        <span className="type-label truncate">{ws.name}</span>
-                        <span className="type-secondary text-fg-2">
-                          {behind
-                            ? m["libs.upgradeReady"]({
-                                name: l.name,
-                                from: String(pinned),
-                                to: newest,
-                              })
-                            : m["libs.plays"]({
-                                name: l.name,
-                                version: String(pinned),
-                              })}
-                        </span>
-                      </span>
-                      {behind ? (
-                        <Button
-                          size="sm"
-                          variant="glass"
-                          disabled={busy !== null}
-                          aria-label={m["libs.upgradeTo"]({
-                            name: l.name,
-                            to: newest,
-                          })}
-                          onClick={() =>
-                            void upgrade(ws.name, pins, l.name, newest)
-                          }
-                        >
-                          {m["libs.upgrade"]()}
-                        </Button>
-                      ) : (
-                        <span className="type-secondary flex shrink-0 items-center gap-1.5 text-ok">
-                          <Check className="size-4" aria-hidden />
-                          {m["libs.onNewest"]()}
-                        </span>
-                      )}
-                    </div>
-                  );
-                }),
+              : versioned.map((l) => (
+                  <PinRow
+                    key={`${ws.name}/${l.name}`}
+                    workspace={ws.name}
+                    library={l}
+                    pinned={pins[l.name] ?? UNPINNED_VERSION}
+                    busy={busy !== null}
+                    onUpgrade={(to) => void upgrade(ws.name, pins, l.name, to)}
+                  />
+                )),
           )}
         </RowGroup>
         <p className="type-status px-1 text-fg-3">{m["libs.pinsNote"]()}</p>

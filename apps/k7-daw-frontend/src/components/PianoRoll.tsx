@@ -853,7 +853,7 @@ export function PianoRoll({
                 })}
                 {draftBox && (
                   <div
-                    className="pointer-events-none absolute z-10 rounded-[1px] bg-emerald-300/80 outline outline-1 outline-emerald-200"
+                    className="pointer-events-none absolute z-10 rounded-[1px] bg-ok/80 outline outline-1 outline-ok"
                     style={{
                       top: draftBox.top,
                       height: Math.max(1, rowH - 1),

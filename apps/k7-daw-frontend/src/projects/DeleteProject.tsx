@@ -13,6 +13,7 @@ import {
 } from "@studio/ui/dialog";
 import { Spinner } from "@studio/ui/spinner";
 import { useState } from "react";
+import { ErrorNote } from "../components/ErrorNote";
 import { m } from "../paraglide/messages.js";
 
 export function DeleteProject({
@@ -67,9 +68,12 @@ export function DeleteProject({
           </p>
         )}
         {error && (
-          <p className="rounded-xl border border-(--k7-error-line) bg-(--k7-error-fill) px-3 py-2 type-secondary text-error">
-            {error}
-          </p>
+          <ErrorNote
+            failure={{
+              title: m["project.deleteFailed"]({ label }),
+              detail: error,
+            }}
+          />
         )}
 
         <DialogFooter>

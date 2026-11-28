@@ -67,7 +67,7 @@ pub(crate) enum ToCore {
         engine_scoped: bool,
         patch: Patch,
     },
-    Settings(Box<dyn FnOnce(&mut Settings) + Send>),
+    Settings(Box<dyn FnOnce(&mut Settings) + Send>, oneshot::Sender<()>),
     Origins(String),
     SafeMode(SafeMode),
     Engine(EngineAsk),
@@ -103,9 +103,14 @@ impl Ctx {
         });
     }
 
-    /// A settings change, applied and saved by the core, then seen on `settings`.
-    pub fn update_settings(&self, f: impl FnOnce(&mut Settings) + Send + 'static) {
-        let _ = self.to_core.send(ToCore::Settings(Box::new(f)));
+    /// A settings change, applied and saved by the core, then seen on `settings`; the receiver hears once it is saved.
+    pub fn update_settings(
+        &self,
+        f: impl FnOnce(&mut Settings) + Send + 'static,
+    ) -> oneshot::Receiver<()> {
+        let (saved, heard) = oneshot::channel();
+        let _ = self.to_core.send(ToCore::Settings(Box::new(f), saved));
+        heard
     }
 
     /// The origins the next engine start lets in (`STUDIO_ENGINE_ALLOWED_ORIGINS`).

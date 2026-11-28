@@ -20,7 +20,7 @@ pub fn temp_store(tag: &str) -> PathBuf {
     dir.join(format!("{tag}.json"))
 }
 
-fn fixture(name: &str) -> String {
+pub fn fixture(name: &str) -> String {
     super::repo_file(&format!(
         "apps/k7-daw-backend/packages/k7-runtime-server/fixtures/{name}"
     ))

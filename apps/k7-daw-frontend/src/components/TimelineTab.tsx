@@ -106,6 +106,7 @@ import type { ResourceDropEvent } from "../hooks/useTimelineDrop";
 import { useVideoDrag } from "../hooks/useVideoDrag";
 import { isTyping } from "../hooks/useWindowKey";
 import { laneMixOf } from "../laneMix";
+import { togglePicked } from "../lanePick";
 import { cursorOf } from "../modeIcons";
 import { m } from "../paraglide/messages.js";
 import { useEscapeLayer } from "../popins";
@@ -961,6 +962,13 @@ function TimelineTabView({
 
   // The lanes shift-clicked together, by track id — what the right-click offers to group (docs/timeline.md).
   const [picked, setPicked] = useState<string[]>([]);
+  // Select mode, a finger's Shift: while it is on, a tap on a track's name picks the lane or drops it.
+  const [picking, setPicking] = useState(false);
+  const togglePicking = useCallback(() => {
+    setPicking((on) => !on);
+    setPicked([]);
+  }, []);
+  useEscapeLayer(active && picking, togglePicking);
   // Click a header: the row itself is selected, and a live rectangle is dropped, or a click would leave two selections drawn.
   const selectRow = useCallback((row: Row) => {
     setSel(null);
@@ -972,17 +980,15 @@ function TimelineTabView({
     (row: Row) => {
       if (row.kind !== "track") return selectRow(row);
       const id = row.track.id;
-      const anchor = caret.row.startsWith("track:")
-        ? caret.row.slice("track:".length)
-        : null;
+      const anchor =
+        !picking && caret.row.startsWith("track:")
+          ? caret.row.slice("track:".length)
+          : null;
       setSel(null);
-      setPicked((cur) => {
-        const base = cur.length || !anchor || anchor === id ? cur : [anchor];
-        return base.includes(id) ? base.filter((x) => x !== id) : [...base, id];
-      });
+      setPicked((cur) => togglePicked(cur, id, anchor));
       setCaret({ row: rowKey(row), beat: LABEL });
     },
-    [selectRow, caret.row],
+    [selectRow, caret.row, picking],
   );
 
   // Double-click a header: the shell points its other panes at the row. Nothing is written.
@@ -1048,12 +1054,12 @@ function TimelineTabView({
       // Swallowed after a drag: the same press cannot both move the lane and select it.
       onClick: (e: React.MouseEvent) => {
         if (rowMoved.current) return;
-        if (e.shiftKey) pickRow(row);
+        if (e.shiftKey || picking) pickRow(row);
         else selectRow(row);
       },
       onDoubleClick: () => focusRow(row),
     }),
-    [selectRow, pickRow, focusRow, beginRowDrag],
+    [selectRow, pickRow, picking, focusRow, beginRowDrag],
   );
 
   // How a lane READS: muted, its group muted, or soloed away — mirroring withGroupMix and the engine's solo rule (laneMix.ts).
@@ -2457,6 +2463,8 @@ function TimelineTabView({
                 {/* The tool, left of "+ lane"; a host with no tool line (a second device) draws the pointer alone. */}
                 {onToolLine && (
                   <ToolMenu
+                    picking={picking}
+                    onPicking={togglePicking}
                     tool={tool}
                     onTool={(t) => {
                       setTool(t);
@@ -2641,7 +2649,7 @@ function TimelineTabView({
                 {/* The transport loop region over its bar range; the ENGINE does the wrapping, this only shows what is looping. */}
                 {loop && (
                   <div
-                    className="pointer-events-none absolute top-0 z-10 h-full border-x-2 border-amber-400 bg-amber-400/20"
+                    className="pointer-events-none absolute top-0 z-10 h-full border-x-2 border-warn bg-warn/20"
                     style={{
                       left: x(loop.lo),
                       width: (loop.hi + 1 - loop.lo) * ppb,
@@ -2683,7 +2691,7 @@ function TimelineTabView({
                     key={`task:${t.line}`}
                     className={cn(
                       "absolute bottom-0 z-20 -translate-x-1/2 border-0 bg-transparent p-0",
-                      t.done ? "text-faint" : "text-amber-400",
+                      t.done ? "text-faint" : "text-warn",
                     )}
                     style={{ left: x(t.beat) }}
                     aria-label={t.text}
@@ -3009,7 +3017,7 @@ function TimelineTabView({
                               frames ? "items-start" : "items-center",
                               onVideoEdit ? "cursor-grab" : "",
                               provisional
-                                ? "border border-dashed border-amber-400 bg-amber-600/50"
+                                ? "border border-dashed border-warn bg-warn/50"
                                 : "bg-(--k7-picture-fill)",
                               live?.pending && "opacity-60",
                             )}
@@ -3478,7 +3486,7 @@ function TimelineTabView({
                         move.trackId !== t.id &&
                         DROP_LANE,
                       dropAt?.lane === t.id && DROP_LANE,
-                      mark?.lanes.has(t.id) && "bg-amber-500/15",
+                      mark?.lanes.has(t.id) && "bg-warn/15",
                       UNDER_NAMES,
                     )}
                     style={{ width: laneW }}
@@ -3688,7 +3696,7 @@ function TimelineTabView({
                                   expanded ? "flex-col" : "items-center",
                                   // Touched by the hovered History row, matched on the MATERIAL its file names.
                                   mark?.clips.has(c.name) &&
-                                    "outline outline-2 outline-amber-500",
+                                    "outline outline-2 outline-warn",
                                   // A TIMELINE placed whole: dashed, its length fixed and its content drawn inside.
                                   c.timeline &&
                                     "outline-dashed outline-1 -outline-offset-1 outline-fg-1/50",

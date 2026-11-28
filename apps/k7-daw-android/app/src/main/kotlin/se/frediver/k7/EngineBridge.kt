@@ -48,6 +48,8 @@ object EngineBridge {
         setenv("STUDIO_ENGINE_ID", id)
         setenv("STUDIO_ENGINE_TOKEN", token)
         setenv("STUDIO_ENGINE_ALLOWED_ORIGINS", origins)
+        // With a launch secret any other app of the phone is a stranger: loopback shows the token (k7-runtime-server/docs/pairing.md).
+        setenv("STUDIO_ENGINE_PAIR_LOOPBACK", if (LaunchLink.secret.isEmpty()) "0" else "1")
         // An app process has no HOME, and Surge XT's storage throws without one: it writes nothing there (docs/surgePlugin.md).
         setenv("HOME", context.filesDir.absolutePath, false)
         val mic = context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED

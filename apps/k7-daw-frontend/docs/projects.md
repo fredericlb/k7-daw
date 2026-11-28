@@ -618,7 +618,8 @@ workspace of one's own: the demos are then the reference rather than the work. *
 in the ⋮ beside the page's heading (`ProjectsMenu.tsx`), brings it back. Until that toggle is used
 it is on only while Examples is the only workspace, since a new account's page would otherwise show
 nothing at all; once used, the browser keeps the choice. While Examples is all there is it cannot be hidden (the
-item is disabled and says why), and the page's empty state, with New workspace and Clone from git, stands above its card.
+item is disabled and says why), and a small invitation under its card, with New workspace and Clone from git, says the
+workspace listed and counted is an example. The full empty state is for a page with no workspace at all.
 
 ### Renaming a project
 

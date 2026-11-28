@@ -19,6 +19,7 @@ import type { TransportAction } from "@studio/engine-protocol";
 import type { Deck } from "@studio/k7-plugins/turntables/engine";
 import type { ProjectSurface } from "@studio/k7-wasm/types";
 import { surfacesUrl } from "@studio/project-shell/launch";
+import { Toaster } from "@studio/project-shell/toast";
 import { Button } from "@studio/ui/button";
 import { ChevronLeft, House, Unplug } from "@studio/ui/icons";
 import { Spinner } from "@studio/ui/spinner";
@@ -68,7 +69,21 @@ const QUIET_UI = new Set([
 
 const noPlace = { current: () => false };
 
-export function ExternalSurface({
+/** The surface with its own toasts: nothing above this screen draws them, so a failed preferences load would go unsaid. */
+export function ExternalSurface(props: Parameters<typeof Surface>[0]) {
+  return (
+    <>
+      <Toaster
+        dismissLabel={m["common.dismiss"]()}
+        regionLabel={m["toast.region"]()}
+        detailsLabel={m["pane.details"]()}
+      />
+      <Surface {...props} />
+    </>
+  );
+}
+
+function Surface({
   name,
   project,
   engineUrl,

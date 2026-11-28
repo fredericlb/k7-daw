@@ -1,7 +1,8 @@
 //! gate.rs — the gate every message passes first: who is trusted, and what an unpaired
 //! LAN peer may say. Pure: it takes a socket's id, its peer address and the parsed message, and returns
 //! what to send and whom to close; it owns no socket. The seam for the socket core is in the plan.
-//! What a reader gets wrong: a loopback peer is the machine, relayed traffic included (`docs/pairing.md`).
+//! What a reader gets wrong: a loopback peer is the machine, relayed traffic included, unless the host runs with a
+//! launch secret: then loopback pairs with the engine's token like any other peer (`docs/pairing.md`).
 
 use super::SocketId;
 use super::net::{is_loopback, is_private, origin_allowed, same_key};
@@ -38,6 +39,8 @@ pub struct GateConfig {
     pub boot_id: String,
     /// `STUDIO_ENGINE_ALLOWED_ORIGINS`, parsed by `parse_origins`.
     pub allowed_origins: Vec<String>,
+    /// `STUDIO_ENGINE_PAIR_LOOPBACK=1`: a loopback socket is trusted once it shows the engine's token, not by its address.
+    pub pair_loopback: bool,
 }
 
 #[derive(Default)]
@@ -103,7 +106,17 @@ impl Gate {
         self.trust().trusted.contains(&id)
     }
 
-    /// The loopback sockets, for `Out::ToLocals`.
+    /// Whether a peer at `peer_ip` is trusted by its address alone: loopback, unless loopback pairs.
+    pub fn trusts_address(&self, peer_ip: &str) -> bool {
+        is_loopback(peer_ip) && !self.cfg.pair_loopback
+    }
+
+    /// Whether the socket is the machine's own: given the token, and allowed the machine's verbs.
+    pub fn is_local(&self, id: SocketId) -> bool {
+        self.trust().local.contains(&id)
+    }
+
+    /// The machine's own sockets, for `Out::ToLocals`.
     pub fn locals(&self) -> Vec<SocketId> {
         let mut v: Vec<SocketId> = self.trust().local.iter().copied().collect();
         v.sort_unstable();
@@ -133,7 +146,7 @@ impl Gate {
 
     /// A frame too large for a socket not yet trusted is answered `unpaired` before it is parsed.
     pub fn screen_frame_size(&self, id: SocketId, peer_ip: &str, bytes: usize) -> Option<Out> {
-        if bytes <= MAX_UNTRUSTED_BYTES || is_loopback(peer_ip) || self.is_trusted(id) {
+        if bytes <= MAX_UNTRUSTED_BYTES || self.trusts_address(peer_ip) || self.is_trusted(id) {
             return None;
         }
         Some(refuse(
@@ -177,12 +190,12 @@ impl Gate {
     ) -> Option<Vec<Out>> {
         let is_local = is_loopback(peer_ip);
         let on_lan = self.lan_open() && is_private(peer_ip);
-        if is_local {
+        if self.trusts_address(peer_ip) {
             self.trust_socket(id, true);
         } else if on_lan {
             self.trust_lan(id);
         }
-        let trusted = is_local || self.is_trusted(id);
+        let trusted = self.is_trusted(id);
         let text = |k: &str| msg.get(k).and_then(Value::as_str).unwrap_or_default();
 
         match ty {
@@ -208,7 +221,7 @@ impl Gate {
         if !LOCAL_ONLY.contains(&ty) {
             return None;
         }
-        if !is_local {
+        if !self.is_local(id) {
             return Some(vec![refuse(
                 "local-only",
                 "only the machine running the engine can manage paired devices",
@@ -225,6 +238,12 @@ impl Gate {
         is_local: bool,
         on_lan: bool,
     ) -> Vec<Out> {
+        if is_local && self.cfg.pair_loopback {
+            return vec![refuse(
+                "unpaired",
+                "on this machine a client pairs with the engine's token, not by a request",
+            )];
+        }
         if is_local {
             return vec![refuse("not-needed", "this machine needs no pairing")];
         }
@@ -254,7 +273,7 @@ impl Gate {
     fn pair(&self, id: SocketId, key: &str, is_local: bool) -> Vec<Out> {
         // The engine's own token pairs only from the machine itself: it never leaves loopback (`docs/pairing.md`).
         if is_local && !key.is_empty() && same_key(key, &self.cfg.engine_token) {
-            self.trust_socket(id, false);
+            self.trust_socket(id, true);
             return vec![Out::Reply(json!({"type": "paired"}))];
         }
         if !key.is_empty()

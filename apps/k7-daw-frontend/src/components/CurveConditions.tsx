@@ -181,7 +181,7 @@ function ConditionRow({
         />
         <span className="text-xs text-fg-2">{m["curve.retriggerHint"]()}</span>
       </label>
-      {problem && <p className="text-xs text-red-500">{problem}</p>}
+      {problem && <p className="text-xs text-error">{problem}</p>}
     </div>
   );
 }

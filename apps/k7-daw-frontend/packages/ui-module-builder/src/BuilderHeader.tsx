@@ -34,14 +34,8 @@ import {
 import { Spinner } from "@studio/ui/spinner";
 import type { AutosaveStatus, loudest } from "@studio/ui-editor/autosave";
 import type { PresetInfo } from "@studio/web-protocol";
+import { useBuilderLabels } from "./labels";
 import type { ModuleStatus } from "./moduleUi";
-
-/** What each `status:` is CALLED on screen — a label, not a second spelling; apps/k7-daw-wasm/song/docs/moduleStatus.md. */
-const STATUS_LABEL: Record<ModuleStatus, string> = {
-  listed: "listed",
-  favorite: "first",
-  hidden: "hidden",
-};
 
 // The English fallback for what the header says beside Save, when the host hands in no `saveLabel`.
 const SAVE_LABEL: Record<AutosaveStatus, string> = {
@@ -62,11 +56,11 @@ export const englishSaveLabel = (
 // The preset menu's sections in display order, each with the icon for its source: program bank, OS file.
 const PRESET_GROUPS: {
   source: PresetInfo["source"];
-  label: string;
+  label: "programs" | "factoryPresets";
   Icon: LucideIcon;
 }[] = [
-  { source: "program", label: "Programs", Icon: LayoutGrid },
-  { source: "file", label: "Factory presets", Icon: Folder },
+  { source: "program", label: "programs", Icon: LayoutGrid },
+  { source: "file", label: "factoryPresets", Icon: Folder },
 ];
 
 export function BuilderHeader({
@@ -105,15 +99,23 @@ export function BuilderHeader({
   /** The state beside Save, in the host's language; "clean" and "pending" are never asked — docs/builder.md. */
   saveLabel: (status: AutosaveStatus, reason: string | null) => string;
 }) {
+  const t = useBuilderLabels();
+  /** What each `status:` is CALLED on screen — a label, not a second spelling; apps/k7-daw-wasm/song/docs/moduleStatus.md. */
+  const statusLabel: Record<ModuleStatus, string> = {
+    listed: t.statusListed,
+    favorite: t.statusFavorite,
+    hidden: t.statusHidden,
+  };
   return (
     <header className="flex items-center gap-3 border-b border-hairline px-3 py-2">
       <Button variant="secondary" size="sm" onClick={() => void leave()}>
-        <ArrowLeft className="mr-1 h-4 w-4" /> Back
+        <ArrowLeft className="mr-1 h-4 w-4" /> {t.back}
       </Button>
       <div className="min-w-0">
         <div className="truncate text-sm font-semibold">
-          Module editor — {kind === "base" ? "base module" : "module"} ·{" "}
-          {moduleName}
+          {kind === "base"
+            ? t.titleBase(moduleName)
+            : t.titleModule(moduleName)}
         </div>
         <div className="truncate font-mono text-xs text-fg-2">{path}</div>
       </div>
@@ -125,9 +127,9 @@ export function BuilderHeader({
               <Button
                 variant="secondary"
                 size="sm"
-                title="the plugin's factory presets"
+                title={t.factoryPresetsHint}
               >
-                <SlidersHorizontal className="mr-1 h-4 w-4" /> Preset
+                <SlidersHorizontal className="mr-1 h-4 w-4" /> {t.preset}
                 <ChevronDown className="ml-1 h-4 w-4 opacity-70" />
               </Button>
             </DropdownMenuTrigger>
@@ -140,7 +142,7 @@ export function BuilderHeader({
                 if (!items.length) return null;
                 return (
                   <div key={source}>
-                    <DropdownMenuLabel>{label}</DropdownMenuLabel>
+                    <DropdownMenuLabel>{t[label]}</DropdownMenuLabel>
                     {items.map((p, i) => (
                       <DropdownMenuItem
                         key={`${source}-${i}`}
@@ -160,7 +162,7 @@ export function BuilderHeader({
         {readOnly ? (
           moduleStatus !== "listed" && (
             <span className="text-xs text-fg-2">
-              {STATUS_LABEL[moduleStatus]}
+              {statusLabel[moduleStatus]}
             </span>
           )
         ) : (
@@ -171,14 +173,14 @@ export function BuilderHeader({
             <SelectTrigger
               size="sm"
               className="w-[7.5rem]"
-              title="how the completions treat this module — listed, first, or not at all"
+              title={t.statusHint}
             >
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               {MODULE_STATUSES.map((s) => (
                 <SelectItem key={s} value={s}>
-                  {STATUS_LABEL[s]}
+                  {statusLabel[s]}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -188,12 +190,12 @@ export function BuilderHeader({
         {readOnly && (
           <span className="flex items-center gap-1 text-xs text-fg-2">
             <Lock className="h-3.5 w-3.5 shrink-0" />
-            read-only
+            {t.readOnly}
           </span>
         )}
         {readOnly && onRequestEdit && (
           <Button variant="secondary" size="sm" onClick={onRequestEdit}>
-            <Pencil className="mr-1 h-4 w-4" /> Edit
+            <Pencil className="mr-1 h-4 w-4" /> {t.edit}
           </Button>
         )}
         {/* Refresh: the files as they are on disk, after an edit made outside the builder — a Claude Code session, a text editor. */}
@@ -202,8 +204,8 @@ export function BuilderHeader({
           size="sm"
           onClick={() => void refresh()}
           disabled={publishing || saveState.status === "saving"}
-          title="reload the module's files from disk — after an edit made outside the builder"
-          aria-label="Reload from disk"
+          title={t.reloadHint}
+          aria-label={t.reload}
         >
           <RefreshCw className="h-4 w-4" />
         </Button>
@@ -213,14 +215,14 @@ export function BuilderHeader({
             size="sm"
             onClick={() => void saveAll()}
             disabled={!anyDirty || publishing || saveState.status === "saving"}
-            title="save the module's files — Ctrl+S"
+            title={t.saveHint}
           >
             {publishing || saveState.status === "saving" ? (
               <Spinner size="sm" inherit className="mr-1" />
             ) : (
               <Save className="mr-1 h-4 w-4" />
             )}
-            Save
+            {t.save}
           </Button>
         )}
         {/* Beside it, what the files say: nothing when on disk, amber with the reason when one is held. */}
@@ -228,7 +230,7 @@ export function BuilderHeader({
           className={cn(
             "flex min-w-0 items-center gap-1 text-xs",
             saveState.status === "held" || saveState.status === "error"
-              ? "text-amber-500"
+              ? "text-warn"
               : "text-fg-2",
           )}
           title={saveState.reason ?? undefined}

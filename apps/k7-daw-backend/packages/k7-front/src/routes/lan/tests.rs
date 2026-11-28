@@ -19,6 +19,9 @@ use crate::{AppState, Config};
 
 const TOKEN: &str = "lan-test-token-0123456789abcdef0123456789abcdef";
 
+#[path = "tests_pairing.rs"]
+mod pairing;
+
 struct Device {
     addr: SocketAddr,
     state: Weak<AppState>,
@@ -134,6 +137,15 @@ const ENGINE_TOKEN: &str = "engine-token-never-on-the-lan";
 
 /// An engine's socket: answers `whoami` with an id, its token and the door key `key` holds, echoes every other text.
 async fn fake_engine(id: &'static str, key: Arc<std::sync::Mutex<String>>) -> u16 {
+    fake_engine_pairing(id, key, false).await
+}
+
+/// `fake_engine`, which with `pairs` gives its secrets only to a socket that showed `ENGINE_TOKEN` first.
+async fn fake_engine_pairing(
+    id: &'static str,
+    key: Arc<std::sync::Mutex<String>>,
+    pairs: bool,
+) -> u16 {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let port = listener.local_addr().unwrap().port();
     tokio::spawn(async move {
@@ -143,8 +155,14 @@ async fn fake_engine(id: &'static str, key: Arc<std::sync::Mutex<String>>) -> u1
                 let Ok(mut ws) = tokio_tungstenite::accept_async(s).await else {
                     return;
                 };
+                let mut paired = !pairs;
                 while let Some(Ok(Message::Text(t))) = ws.next().await {
-                    let reply = if t.contains("whoami") {
+                    let reply = if t.contains(r#""type":"pair""#) {
+                        paired = t.contains(ENGINE_TOKEN);
+                        r#"{"type":"paired"}"#.to_string()
+                    } else if t.contains("whoami") && !paired {
+                        format!(r#"{{"type":"whoami","id":"{id}","needsPairing":true}}"#)
+                    } else if t.contains("whoami") {
                         let key = key.lock().unwrap().clone();
                         format!(
                             r#"{{"type":"whoami","id":"{id}","token":"{ENGINE_TOKEN}","lanKey":"{key}"}}"#

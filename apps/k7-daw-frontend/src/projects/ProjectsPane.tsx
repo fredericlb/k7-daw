@@ -12,6 +12,7 @@ import type {
 import { isDroppableProject } from "@studio/web-protocol/projects";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { go } from "../appNav";
+import { detailOf, type Failure } from "../components/ErrorNote";
 import { GitProvider } from "../git/GitContext";
 import { GitPagesHost } from "../git/GitPagesHost";
 import { GitScreensHost } from "../git/gitScreens";
@@ -57,9 +58,9 @@ export function ProjectsPane({
   /** Call after any write, so the page reloads without waiting for the poll. */
   onChanged: () => void;
   /** The list's own read failed: said in the one error region, with the writes' errors. */
-  readError?: string | null;
+  readError?: Failure | null;
 }) {
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Failure | null>(null);
   // A warning that is not a failure — the library modules a project just created still owes.
   const [notice, setNotice] = useState<string | null>(null);
   const [nodes, setNodes] = useState<FileNode[] | null>(null);
@@ -88,7 +89,10 @@ export function ProjectsPane({
       try {
         await accountFiles.removeWorkspace(chosen(), w.name);
       } catch (e) {
-        setError((e as Error).message);
+        setError({
+          title: m["ws.deleteFailed"]({ name: w.name }),
+          detail: detailOf(e),
+        });
       } finally {
         onChanged();
       }
@@ -157,7 +161,9 @@ export function ProjectsPane({
     const file = files.find((f) => isDroppableProject(f.name));
     // The row lights up for any file — a dragover cannot read a name — so the refusal is said here.
     if (!file)
-      return setError(m["importDrop.refused"]({ what: files[0]?.name ?? "" }));
+      return setError({
+        title: m["importDrop.refused"]({ what: files[0]?.name ?? "" }),
+      });
     setError(null);
     setDropped({ file, workspace: w.name });
   }, []);

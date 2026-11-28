@@ -10,10 +10,13 @@ import { WarnBadge } from "./WarnBadge";
 export function PanelButton({
   panel,
   size,
+  hinted = false,
   children,
 }: {
   panel: HeaderPanel;
   size: "float" | "icon";
+  /** The rail names its buttons itself (railHint.tsx): no native tooltip beside that one. */
+  hinted?: boolean;
   /** Another corner mark, beside the problem count. */
   children?: ReactNode;
 }) {
@@ -26,7 +29,8 @@ export function PanelButton({
       disabled={panel.disabled}
       disabledReason={panel.title}
       aria-label={def.title()}
-      title={panel.title ?? def.title()}
+      title={hinted ? undefined : (panel.title ?? def.title())}
+      data-hint={hinted ? (panel.title ?? def.title()) : undefined}
       onClick={panel.onPress}
     >
       <def.icon />

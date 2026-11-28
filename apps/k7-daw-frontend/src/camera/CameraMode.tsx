@@ -151,7 +151,7 @@ export function CameraMode({
       <div className="flex items-center gap-2 bg-black/70 px-3 py-2 text-sm">
         <span
           className={`h-2.5 w-2.5 shrink-0 rounded-full ${
-            state?.status === "on" && !error ? "bg-red-500" : "bg-neutral-500"
+            state?.status === "on" && !error ? "bg-error" : "bg-fg-3"
           }`}
         />
         <p className="min-w-0 flex-1 truncate" title={status}>

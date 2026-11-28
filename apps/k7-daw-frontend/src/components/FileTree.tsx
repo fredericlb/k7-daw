@@ -53,6 +53,7 @@ import {
   readOnlyPaths,
   rootOf,
 } from "../libraryTree";
+import { moveToAction } from "../moveTo";
 import { m } from "../paraglide/messages.js";
 import { TrackIcon } from "../trackIcons";
 import type { FileNode } from "../types";
@@ -364,6 +365,14 @@ export function FileTree({
           if (name !== t.name) onRenameLibraryEntry?.(t.path, name);
         },
       },
+      moveToAction({
+        root: rootDir,
+        when: (t) =>
+          !!onMoveLibraryModule &&
+          libraryEntry(t) &&
+          !!lib?.modules.has(t.path),
+        move: (path, to) => onMoveLibraryModule?.(path, to),
+      }),
       {
         key: "delete-library-entry",
         label: m["project.delete"](),
@@ -382,6 +391,8 @@ export function FileTree({
     onCreateModule,
     onRenameLibraryEntry,
     onDeleteLibraryEntry,
+    onMoveLibraryModule,
+    rootDir,
   ]);
 
   const menuEnabled = !!onRename && !!onDelete;
@@ -478,6 +489,11 @@ export function FileTree({
         if (name !== t.name) onRename?.(t.path, name);
       },
     },
+    moveToAction({
+      root: rootDir,
+      when: (t) => !!onMove && !t.root && !isShared(t.path),
+      move: (path, to) => onMove?.(path, to),
+    }),
     {
       key: "delete",
       label: m["project.delete"](),
@@ -505,7 +521,7 @@ export function FileTree({
             onClick={() => onOpen(p)}
             title={p}
             className={cn(
-              "flex min-w-0 flex-1 items-center gap-1 py-0.5 text-left text-sm",
+              "flex min-w-0 flex-1 items-center gap-1 py-0.5 text-left text-sm pointer-coarse:min-h-11",
               activePath === p ? "text-fg-1" : "text-fg-1/80 hover:text-fg-1",
             )}
           >
@@ -518,7 +534,7 @@ export function FileTree({
             onClick={() => togglePin(p)}
             title={m["tree.unpin"]()}
             aria-label={m["tree.unpinFile"]({ name: p.split("/").pop() ?? p })}
-            className="shrink-0 rounded p-0.5 text-faint opacity-0 hover:text-fg-1 focus-visible:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100"
+            className="shrink-0 rounded p-0.5 text-faint opacity-0 hover:text-fg-1 focus-visible:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100 pointer-coarse:grid pointer-coarse:size-11 pointer-coarse:place-items-center"
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -706,9 +722,9 @@ export function FileTree({
                 }
                 onClick={() => onOpenProject(node.path)}
                 className={cn(
-                  "shrink-0 rounded p-0.5",
+                  "shrink-0 rounded p-0.5 pointer-coarse:grid pointer-coarse:size-11 pointer-coarse:place-items-center",
                   activeProject === node.path
-                    ? "text-emerald-500"
+                    ? "text-ok"
                     : "text-faint hover:text-fg-1",
                 )}
               >

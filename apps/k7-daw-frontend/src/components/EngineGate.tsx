@@ -7,9 +7,12 @@
 import type { HostedFiles } from "@studio/engine-browser/access";
 import { retryLoopback } from "@studio/engine-browser/probe";
 import { type GateEngine, projectResolved } from "@studio/project-shell/gate";
-import { parseLaunch, projectClaimKey } from "@studio/project-shell/launch";
+import {
+  parseLaunch,
+  projectClaimKey,
+  projectsUrl,
+} from "@studio/project-shell/launch";
 import { GateWait } from "@studio/project-shell/progress";
-import { Button } from "@studio/ui/button";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { engines } from "../api";
 import {
@@ -21,6 +24,7 @@ import { m } from "../paraglide/messages.js";
 import type { RankedEngine } from "../types";
 import { EngineTakenBanner } from "./EngineTakenBanner";
 import { holdsClaim, type Taken } from "./engineTaken";
+import { NoEngine } from "./NoEngine";
 import { ProjectGate } from "./ProjectGate";
 
 /** How many more looks an owned engine that did not answer gets, and how far apart (docs/shell.md). */
@@ -246,10 +250,10 @@ export function EngineGate({
         />
       );
     return (
-      <div className="flex h-full flex-col items-center justify-center gap-3 bg-ground text-fg-1">
-        <p className="text-fg-2 text-sm">{m["engines.none"]()}</p>
-        <Button onClick={searchAgain}>{m["common.refresh"]()}</Button>
-      </div>
+      <NoEngine
+        onRefresh={searchAgain}
+        projectsHref={projectsUrl(window.location.origin)}
+      />
     );
   }
 

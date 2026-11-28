@@ -32,13 +32,13 @@ pub fn file_for(sub: &str) -> String {
     format!("{slug}-{hex}.json")
 }
 
-/// The stored document, `None` for a subject who never saved; `Err` is the sentence for a file that cannot be used.
-fn stored(dir: &Path, name: &str) -> Result<Option<Value>, String> {
+/// The stored document (`None`: never saved); `Err` is the sentence for an unusable file, naming it as `what`.
+pub(crate) fn stored(dir: &Path, name: &str, what: &str) -> Result<Option<Value>, String> {
     let path = dir.join(name);
     let bytes = match std::fs::read(&path) {
         Ok(b) => b,
         Err(e) if e.kind() == ErrorKind::NotFound => return Ok(None),
-        Err(e) => return Err(format!("the preferences could not be read: {e}")),
+        Err(e) => return Err(format!("the {what} could not be read: {e}")),
     };
     match serde_json::from_slice::<Value>(&bytes) {
         Ok(v @ Value::Object(_)) => Ok(Some(v)),
@@ -49,8 +49,8 @@ fn stored(dir: &Path, name: &str) -> Result<Option<Value>, String> {
                 .map_or(0, |d| d.as_millis());
             let aside = format!("{name}.corrupt-{millis}");
             Err(match std::fs::rename(&path, dir.join(&aside)) {
-                Ok(()) => format!("the preferences file was damaged; it is kept as {aside}"),
-                Err(e) => format!("the preferences file is damaged and could not be moved: {e}"),
+                Ok(()) => format!("the {what} file was damaged; it is kept as {aside}"),
+                Err(e) => format!("the {what} file is damaged and could not be moved: {e}"),
             })
         }
     }
@@ -61,7 +61,11 @@ pub async fn get(State(state): State<Arc<AppState>>, req: Request) -> Response {
     if !holds(req.headers(), &state.settings) {
         return error(StatusCode::UNAUTHORIZED, "unauthenticated");
     }
-    match stored(&state.settings.prefs_dir, &file_for(LOCAL_SUB)) {
+    match stored(
+        &state.settings.prefs_dir,
+        &file_for(LOCAL_SUB),
+        "preferences",
+    ) {
         Ok(doc) => axum::Json(doc.unwrap_or_else(|| Value::Object(Map::new()))).into_response(),
         Err(message) => error(StatusCode::INTERNAL_SERVER_ERROR, &message),
     }
@@ -99,7 +103,11 @@ pub async fn put(State(state): State<Arc<AppState>>, req: Request) -> Response {
         return error(StatusCode::BAD_REQUEST, &message);
     }
     // A write never lands on a file that could not be read: a damaged one has just been moved aside.
-    if let Err(message) = stored(&state.settings.prefs_dir, &file_for(LOCAL_SUB)) {
+    if let Err(message) = stored(
+        &state.settings.prefs_dir,
+        &file_for(LOCAL_SUB),
+        "preferences",
+    ) {
         return error(StatusCode::INTERNAL_SERVER_ERROR, &message);
     }
     if write_atomic(

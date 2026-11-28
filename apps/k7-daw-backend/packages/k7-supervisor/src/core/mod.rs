@@ -302,10 +302,11 @@ impl Core {
                 keyed.sort_by_key(|k| (k.0, k.1.1));
                 self.patches = keyed.into_iter().map(|k| k.1).collect();
             }
-            ToCore::Settings(f) => {
+            ToCore::Settings(f, saved) => {
                 f(&mut self.settings);
                 self.store.save(&self.settings);
                 let _ = self.settings_tx.send(self.settings.clone());
+                let _ = saved.send(());
             }
             ToCore::Origins(o) => self.origins = o,
             ToCore::SafeMode(m) => self.snap.safe_mode = Some(m),

@@ -16,7 +16,7 @@ calling the loopback API with the person's own browser.
 | a device's host (the desktop app, the phones) draws a **launch secret** per launch and hands it to the front as `K7_LAUNCH_SECRET`; then `/auth/me` answers 401 to a request without the cookie, and the cookie comes from `GET /auth/launch` alone | any process of the machine reaches loopback and names a loopback `Host`, so a bare `/auth/me` handed it the whole backend: on Android, any app |
 | the host opens its window, and the desktop app the browser, on a launch link it signs: `t` (milliseconds), `n` (a random nonce) and `m`, the hex HMAC-SHA256 of `k7-launch:<t>:<n>` under the secret; the front takes a link once, within two minutes, and lands on `next`, a path of its own | the secret stays in the host and the front; a link left in the browser's history is spent, and a link to another site is never followed |
 | the phones' functional builds (Android's `e2e` build, an iOS run naming `K7_STUDIO_PORT`) set no launch secret | their suites take the cookie from `/auth/me` as the beds do |
-| the launch secret is not handed to the supervisor nor the engine | neither has a use for it |
+| the launch secret is not handed to the supervisor nor the engine; the front tells them `STUDIO_ENGINE_PAIR_LOOPBACK=1` instead | neither has a use for the secret, and the engine must not trust a loopback socket the front would refuse (`apps/k7-daw-backend/packages/k7-runtime-server/docs/pairing.md`) |
 | that answer is refused with 403 when the browser says `Sec-Fetch-Site: cross-site`, and every route is behind `web::guard` first: a loopback peer, a loopback `Host`, then the Origin and cross-site refusals | a page on another site, or a rebound name, is given no cookie and reads no answer |
 | the one user is `session::local_user()`, `dev@example.com`, whatever the cookie | nothing else names an account on a device |
 | there is no sign-out and no revocation | one user on one machine has nothing to end; deleting `session-token` and restarting issues a new token |
@@ -26,4 +26,4 @@ calling the loopback API with the person's own browser.
 
 A process of the machine that can read the auth folder holds the token; that folder is the owner's alone. Without a
 launch secret (a dev session, a bed, a test), any process that reaches loopback still asks `/auth/me` and gets
-the token. The engine's loopback port is the engine's own rule (`apps/k7-daw-backend/packages/k7-runtime-server/docs/pairing.md`).
+the token, and drives the engine's loopback port, which pairs only under a launch secret (`apps/k7-daw-backend/packages/k7-runtime-server/docs/pairing.md`).

@@ -5,6 +5,7 @@
 // dismisses it. The only toast of studio: patch it here — docs/toast.md.
 
 import { Button } from "@studio/ui/button";
+import { ErrorDetails } from "@studio/ui/error-details";
 import { CheckCircle2, TriangleAlert, X, XCircle } from "@studio/ui/icons";
 import { Progress } from "@studio/ui/progress";
 import { Spinner } from "@studio/ui/spinner";
@@ -29,6 +30,8 @@ export interface ToastItem {
   message: string;
   /** A bold line over the message. */
   title?: string;
+  /** The raw text of a failure, folded under the message. */
+  detail?: string;
   variant: ToastVariant;
   /** Milliseconds before it leaves on its own, or 0 to stay until dismissed. */
   duration: number;
@@ -84,6 +87,7 @@ function defaultDuration(variant: ToastVariant, hasProgress: boolean): number {
 export function showToast(opts: {
   message: string;
   title?: string;
+  detail?: string;
   variant?: ToastVariant;
   duration?: number;
   placement?: ToastPlacement;
@@ -97,6 +101,7 @@ export function showToast(opts: {
     id: nextId++,
     message: opts.message,
     title: opts.title,
+    detail: opts.detail,
     variant,
     duration: opts.duration ?? defaultDuration(variant, !!opts.progress),
     placement: opts.placement ?? "top-right",
@@ -123,9 +128,12 @@ export function dismissToast(id: number): void {
 export function Toaster({
   dismissLabel = "Dismiss",
   regionLabel = "Notifications",
+  detailsLabel = "Details",
   phone,
 }: {
   dismissLabel?: string;
+  /** The name of the fold holding a failure's raw text. */
+  detailsLabel?: string;
   /** The landmark's accessible name that holds every toast. */
   regionLabel?: string;
   /** The folded shell's answer; left out, the stacks follow the viewport (under 640 px wide is a phone). */
@@ -166,6 +174,7 @@ export function Toaster({
             key={t.id}
             item={t}
             dismissLabel={dismissLabel}
+            detailsLabel={detailsLabel}
             onDismiss={() => dismiss(t.id)}
           />
         ))}
@@ -236,10 +245,12 @@ const LOOK = {
 function Toast({
   item,
   dismissLabel,
+  detailsLabel,
   onDismiss,
 }: {
   item: ToastItem;
   dismissLabel: string;
+  detailsLabel: string;
   onDismiss: () => void;
 }) {
   // Hovering or focusing holds the toast: reading a message must not be a race against its own timer.
@@ -307,6 +318,9 @@ function Toast({
               </span>
             ) : null}
           </p>
+          {item.detail ? (
+            <ErrorDetails label={detailsLabel} detail={item.detail} />
+          ) : null}
         </div>
         {item.action ? (
           <Button size="sm" onClick={item.action.onClick}>
