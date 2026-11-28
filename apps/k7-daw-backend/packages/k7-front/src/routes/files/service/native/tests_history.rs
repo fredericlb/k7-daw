@@ -58,7 +58,7 @@ async fn the_four_routes_answer_the_contract_and_refuse_with_a_word() {
     );
     let at = d.acct.attached_at(&root).unwrap();
     std::fs::write(format!("{root}/notes.md"), "two\n").unwrap();
-    at.handle.capture(vec!["notes.md".into()]).await;
+    at.handle.flush().await;
     for _ in 0..200 {
         let (_, p) = ask(
             &d,

@@ -32,7 +32,7 @@ async fn a_room_that_cannot_load_never_stops_the_capture_and_the_page_says_why()
         .unwrap();
     let before = LiveLog::new(&log_dir).tail(100.0).unwrap().len();
     swap(&root, FILE, V2);
-    a.handle.capture(vec![FILE.to_string()]).await;
+    a.handle.flush().await;
     wait_for("the edit is in the capture's log", || {
         LiveLog::new(&log_dir).tail(100.0).unwrap().len() > before
     })
@@ -57,7 +57,7 @@ async fn a_restore_brings_back_the_texts_and_leaves_a_binary_file_as_it_is() {
     put(&root, FILE, V1);
     let a = r.acct.attach(&root, WS).await.unwrap().unwrap();
     swap(&root, FILE, V2);
-    a.handle.capture(vec![FILE.to_string()]).await;
+    a.handle.flush().await;
     wait_for("the edit", || room(&r.acct, &a.log_dir, FILE).0 == 2.0).await;
     // A recording arrives at entry 3: a blob ref in the room, its bytes on the disk.
     let blob = format!("\u{0}k7blob:{}:4", "ab".repeat(32));

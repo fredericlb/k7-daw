@@ -34,11 +34,6 @@ impl Deferred {
         ));
     }
 
-    /// Whether a scan failed to read `rel` and has not read it since.
-    pub fn holds(&self, rel: &str) -> bool {
-        self.held.contains(rel)
-    }
-
     /// A line for the worker's log, as is.
     pub fn say(&mut self, line: String) {
         self.notes.push(line);

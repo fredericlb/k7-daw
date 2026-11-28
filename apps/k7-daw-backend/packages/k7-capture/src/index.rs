@@ -102,7 +102,7 @@ impl BlobIndex {
         let (mut files, mut texts) = (Map::new(), Map::new());
         let (mut new_entries, mut new_texts) = (BTreeMap::new(), BTreeMap::new());
         for (rel, k) in ledger {
-            if k.pending || k.stamp.is_empty() || now_ms - mtime_of(&k.stamp) <= SETTLE_MS {
+            if k.stamp.is_empty() || now_ms - mtime_of(&k.stamp) <= SETTLE_MS {
                 continue;
             }
             let r = k.r#ref.as_deref().filter(|r| !r.is_empty());

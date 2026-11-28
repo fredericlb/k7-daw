@@ -2,9 +2,7 @@
 //! (`@studio/live-sync`'s `blob.ts`); the parse is the relay's own, `k7_sync::bases::parse_blob_ref`.
 //! What a reader gets wrong: the ref IS the file's text on the wire, so its bytes are hashed and compared.
 
-use indexmap::IndexMap;
 use k7_sync::bases::{BLOB_PREFIX, parse_blob_ref as parse};
-use serde_json::Value;
 
 /// A blob's identity: the sha256 of its bytes as lowercase hex, and their length (a JavaScript number).
 #[derive(Debug, Clone, PartialEq)]
@@ -34,17 +32,4 @@ pub fn parse_blob_ref(text: Option<&str>) -> Option<BlobId> {
         hash: hash.to_string(),
         size,
     })
-}
-
-/// Every blob the ops write, each once and in first-seen order, the last ref of a hash standing (1114).
-pub fn blobs_of(ops: &[Value]) -> Vec<BlobId> {
-    let mut out: IndexMap<String, BlobId> = IndexMap::new();
-    for op in ops {
-        let text = (op.get("kind").and_then(Value::as_str) == Some("text"))
-            .then(|| op.get("text").and_then(Value::as_str));
-        if let Some(id) = parse_blob_ref(text.flatten()) {
-            out.insert(id.hash.clone(), id);
-        }
-    }
-    out.into_values().collect()
 }

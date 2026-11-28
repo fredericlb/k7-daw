@@ -161,8 +161,8 @@ No socket, blob store or change stream is left: nothing dials a room.
 
 | trust decision | what proves it | pinned by |
 |---|---|---|
-| a room folder cannot climb out of its parent: the name is a single folder name and is ENCODED into the folder | `room_name_error`, `is_workspace_name`, `room_dir` with `encodeURIComponent` | `path.rs` tests |
-| an op's path stays in its workspace, checked on the batch and again on submit | `sync_path_error` in `is_file_op` and `Room::submit` | `protocol.rs`, `room.rs` tests |
+| a room folder cannot climb out of its parent: the name is a single folder name and is ENCODED into the folder | `is_workspace_name`, `room_dir` with `encodeURIComponent` | `path.rs` tests |
+| an op's path stays in its workspace, checked when a room orders it | `sync_path_error` in `Room::submit` | `path.rs`, `room.rs` tests |
 | a log written by a newer k7 is refused, never replayed | `check_version`, `parse_entry_line` | `log` tests |
 
 A room's folder name keeps the names Windows reserves (`CON`, `NUL`, `COM1`…) and a trailing dot

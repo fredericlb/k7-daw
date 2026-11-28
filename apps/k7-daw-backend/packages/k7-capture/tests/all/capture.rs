@@ -128,11 +128,9 @@ fn the_temp_an_atomic_write_goes_through_is_never_captured() {
 }
 
 #[test]
-fn a_file_written_for_another_replica_leaves_no_temp_beside_it() {
+fn a_landed_file_leaves_no_temp_beside_it() {
     let mut r = started();
-    r.cap
-        .write_known("song.k7/notes.md", Some("- hi\n"))
-        .unwrap();
+    r.cap.land("song.k7/notes.md", Some(b"- hi\n")).unwrap();
     assert_eq!(get(&r.root, "song.k7/notes.md"), "- hi\n");
     let mut names: Vec<String> = std::fs::read_dir(format!("{}/song.k7", r.root))
         .unwrap()
@@ -142,7 +140,7 @@ fn a_file_written_for_another_replica_leaves_no_temp_beside_it() {
     assert_eq!(names, ["nodes", "notes.md"]);
     // The watcher hears it and finds nothing to send.
     assert!(r.touched(&["song.k7/notes.md"]).is_none());
-    r.cap.write_known("song.k7/notes.md", None).unwrap();
+    r.cap.land("song.k7/notes.md", None).unwrap();
     assert!(!std::path::Path::new(&format!("{}/song.k7/notes.md", r.root)).exists());
     assert!(r.touched(&["song.k7/notes.md"]).is_none());
 }
@@ -153,7 +151,7 @@ fn a_binary_travels_as_its_blob_ref_whatever_its_extension() {
     let data = [0x43, 0x63, 0x6e, 0x4b, 0, 0, 1, 2];
     put(&r.root, "song.k7/preset.fxp", data);
     let b = r.touched(&["song.k7/preset.fxp"]).unwrap();
-    let id = k7_capture::cache::sha256_bytes(&data);
+    let id = k7_capture::hash::sha256_bytes(&data);
     let reference = blob_ref(&id.hash, 8).unwrap();
     assert_eq!(
         ops(&b),
@@ -161,7 +159,6 @@ fn a_binary_travels_as_its_blob_ref_whatever_its_extension() {
             json!({ "kind": "text", "file": "song.k7/preset.fxp", "text": reference, "was": null })
         ]
     );
-    assert_eq!(r.cap.read("song.k7/preset.fxp").unwrap(), Some(reference));
 }
 
 #[test]
@@ -264,10 +261,10 @@ fn the_feed_reports_each_path_with_a_generation_that_moves() {
     r.cap.touch("song.k7/beat.strudel");
     assert!(r.cap.generation() > 0);
     assert_eq!(r.cap.take_paths(), ["song.k7/beat.strudel"]);
-    // A write made for another replica is a change for this process too, watcher or none.
+    // A file landed by a pull is a change for this process too, watcher or none.
     let g = r.cap.generation();
     r.cap
-        .write_known("song.k7/beat.strudel", Some("s(\"hh\")\n"))
+        .land("song.k7/beat.strudel", Some(b"s(\"hh\")\n"))
         .unwrap();
     assert_eq!(r.cap.take_paths(), ["song.k7/beat.strudel"]);
     assert!(r.cap.generation() > g);

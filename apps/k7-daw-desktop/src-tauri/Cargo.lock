@@ -3131,7 +3131,6 @@ dependencies = [
 name = "k7-replica"
 version = "0.1.0"
 dependencies = [
- "indexmap 2.14.2",
  "k7-js",
  "k7-sync",
  "serde_json",
@@ -3157,7 +3156,6 @@ dependencies = [
  "indexmap 2.14.2",
  "k7-js",
  "k7x",
- "libc",
  "serde_json",
  "sha2 0.10.9",
  "tokio",

@@ -1,4 +1,4 @@
-//! worker.rs — the per-workspace worker: its timers, the window's epoch, the entries held back, the feed and the pinned
+//! worker.rs — the per-workspace worker: its timers, the window's epoch, the feed and the pinned
 //! root. What a reader gets wrong: a race is made by a hook between a scan's walk and its commit, never by a sleep; a
 //! sleep only waits out what must NOT happen, and every wait for what must happen is a condition with a backstop.
 
@@ -11,10 +11,9 @@ use k7_capture::feed::Feed;
 use k7_capture::source::Source;
 use k7_capture::worker::{Deps, Handle, Hook, Out, Timing, Window, spawn};
 use k7_file_service::watch::Sink;
-use k7_replica::blob::BlobId;
 use serde_json::Value;
 
-use crate::rig::{files, get, put, settler};
+use crate::rig::{files, put, settler};
 use crate::support::Scratch;
 
 pub const BACKSTOP: Duration = Duration::from_secs(if cfg!(target_env = "musl") { 60 } else { 15 });
@@ -30,8 +29,6 @@ impl Out for Rec {
     fn batch(&self, _: &str, batch: Value) {
         self.batches.lock().unwrap().push(batch);
     }
-
-    fn missing(&self, _: &str, _: Vec<BlobId>) {}
 
     fn note(&self, _: &str, line: &str) {
         self.notes.lock().unwrap().push(line.to_string());
@@ -154,8 +151,7 @@ impl Bed {
         let root = dir.at("ws");
         std::fs::create_dir_all(&root).unwrap();
         let (fake, rec) = (Fake::new(), Arc::new(Rec::default()));
-        let mut o = Options::new(&root, name, settler());
-        o.blob_dir = None;
+        let o = Options::new(&root, name, settler());
         let mut d = deps(&fake, &rec, false, hook);
         d.timing = timing;
         let h = spawn(o, d, Arc::new(Window::default())).await.unwrap();
@@ -313,37 +309,6 @@ async fn nothing_is_emitted_while_a_window_is_open_and_two_labels_join() {
     assert_eq!(b.batches()[0]["label"], "a + b");
 }
 
-#[tokio::test(flavor = "multi_thread")]
-async fn entries_wait_for_every_window_and_apply_in_order() {
-    let b = Bed::new("w-entries", false, None).await;
-    b.h.hold();
-    let applied = Arc::new(Mutex::new(Vec::<(u32, u32)>::new()));
-    // One task asks both, so the order they are asked in is the order of the code.
-    let (h, log) = (b.h.clone(), applied.clone());
-    let both = tokio::spawn(async move {
-        let entry = |n: u32| {
-            let (win, log) = (h.window().clone(), log.clone());
-            h.run_when_free(
-                |_| (),
-                move |_, ()| {
-                    log.lock().unwrap().push((n, win.count()));
-                    Some(())
-                },
-            )
-        };
-        tokio::join!(entry(1), entry(2))
-    });
-    b.quiescent().await;
-    assert!(
-        applied.lock().unwrap().is_empty(),
-        "an entry applied inside a window"
-    );
-    b.h.release("");
-    let (one, two) = both.await.unwrap();
-    assert!(one.is_some() && two.is_some());
-    assert_eq!(*applied.lock().unwrap(), [(1, 0), (2, 0)]);
-}
-
 #[test]
 fn a_release_without_a_hold_clamps_at_zero() {
     let w = Window::default();
@@ -372,35 +337,6 @@ async fn a_watcher_that_goes_down_is_seen_and_pinned_again() {
         .await;
     b.fake.up.store(true, Ordering::SeqCst);
     b.until("watching again", |b| b.h.watching()).await;
-}
-
-#[tokio::test(flavor = "multi_thread")]
-async fn a_remote_entry_is_written_without_an_echo_and_reaches_the_feed() {
-    let b = Bed::new("w-remote", true, None).await;
-    b.h.run_when_free(
-        |_| (),
-        |c, ()| {
-            c.write_known("room.md", Some("from the room")).unwrap();
-            Some(())
-        },
-    )
-    .await
-    .unwrap();
-    assert_eq!(get(&b.root, "room.md"), "from the room");
-    b.until("the feed", |b| {
-        b.rec
-            .feeds
-            .lock()
-            .unwrap()
-            .iter()
-            .any(|f| f.0 == ["room.md"])
-    })
-    .await;
-    b.quiescent().await;
-    assert!(
-        b.batches().is_empty(),
-        "a write for another replica is not an edit"
-    );
 }
 
 struct Broken;
@@ -445,7 +381,6 @@ async fn a_stopped_worker_unpins_publishes_it_and_answers_no_more() {
     assert!(b.h.stopped() && !b.h.watching());
     assert!(!b.fake.pinned());
     assert!(b.h.run(|_| ()).await.is_none());
-    assert!(b.h.run_when_free(|_| (), |_, ()| Some(())).await.is_none());
 }
 
 #[test]

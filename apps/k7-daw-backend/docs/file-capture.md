@@ -1,7 +1,7 @@
 # The capture in native Rust
 
-A device's capture, its ledger, its blobs and the account's set of captured workspaces, native Rust, beside what is left of the
-replica ([files/replica.md](files/replica.md)). No workspace on a device joins a relay room: it is local, and git moves it between devices ([files/git.md](files/git.md)). This page holds the choices: the threads, the front's host, the disk, the proofs.
+A device's capture, its ledger and the account's set of captured workspaces, native Rust, with the ops and blob refs
+its batches are made of ([files/replica.md](files/replica.md)). No workspace on a device joins a relay room: it is local, and git moves it between devices ([files/git.md](files/git.md)). This page holds the choices: the threads, the front's host, the disk, the proofs.
 
 ## The crate
 
@@ -11,15 +11,12 @@ handlers, so every rule is tested with the clock moved by hand and the watcher r
 
 | choice | why |
 |---|---|
-| the ledger takes a file written for another replica after it landed, and `pending.json` is saved before the ledger marks a file pending (2133, 2134) | memory is never ahead of the disk; a restart reads a pending file absent from `pending.json` as removed |
+| the ledger takes a file a pull or a restore lands only after it landed (2133) | memory is never ahead of the disk |
+| a binary is known by its blob ref (sha256 and length) and its bytes are copied nowhere | the history records that a binary changed; nothing reads the bytes, and a copy of every changed take would double the disk they take |
 | the walk is depth first in name order over an explicit stack, a dirent's own type deciding | a link is neither a file nor a folder and is never entered; a deep nest does not use the blocking pool's stack |
-| a scan returns its ops and a ledger delta and changes nothing; the worker commits both only if no window opened meanwhile, else it gives the dirty paths back and evicts the snapshots the scan kept (2121) | a walk on another thread runs while a verb writes; a dropped scan whose ledger had moved would count the verb's edits known and never send them |
+| a scan returns its ops and a ledger delta and changes nothing; the worker commits both only if no window opened meanwhile, else it gives the dirty paths back (2121) | a walk on another thread runs while a verb writes; a dropped scan whose ledger had moved would count the verb's edits known and never record them |
 | past 256 dirty paths a flush is one full sweep | each dirty scope costs a pass over the ledger, so a thousand touched paths in a large workspace would cost more than the sweep |
-| a scope that is itself a link is not walked, a scope that climbs is refused, and no write goes through a linked parent folder (DEPARTS: the TypeScript follows a link scope and checks only lexically) | a link to the home folder would send it, and a remote op on `dir-link/x.md` would write outside the workspace |
-| a file placed for another replica is copied beside its target and renamed over it (DEPARTS: the TypeScript removes, then copies) | a failed copy must leave the old file |
-| a start marks the files waiting for bytes pending in memory without saving, and a failed prepare leaves no ledger | `pending.json` already holds them; a save per file shrinks it to a prefix, and a half-built ledger reads what it missed as removed |
-| a write that clears a pending file records the ledger, then saves `pending.json`; a failed save re-marks it pending at the next start, and the old blob may then overwrite newer text (as the TypeScript does) | the one order that never loses a pending mark; the window is a disk that fails twice |
-| a path below a file is absent in the confirmed mirror on every host | `ENOTDIR` here, `NotFound` on Windows; a room holding `a` and `a/b` must apply on both |
+| a scope that is itself a link is not walked, a scope that climbs is refused, and no write goes through a linked parent folder (DEPARTS: the TypeScript follows a link scope and checks only lexically) | a link to the home folder would record it, and a landing on `dir-link/x.md` would write outside the workspace |
 | a `.sync` file that is there and makes no sense is "not now" (2109, pending the user's ruling) | a replica id read as none would make a second device of this one |
 | the `C:/`-spelled rows and UNC roots have no vector from node | only a node service of the last release would differ |
 | the account keys its captures by `resolve_all` of the root (`root_key`), on insert, lookup and removal | a handler holds `C:\ws` where the capture attached `C:/ws`; a window opened on one spelling would miss the capture of the other, and the watcher would send the save as a second, unlabelled `edit` batch |
@@ -28,8 +25,8 @@ handlers, so every rule is tested with the clock moved by hand and the watcher r
 
 | choice | why |
 |---|---|
-| one serial worker per captured workspace, a tokio task fed by a channel; the capture's state is owned by the task, moved into `spawn_blocking` for each file step and handed back | the TypeScript's capture is single-threaded and its rules assume it (a write recorded before the watcher hears it, a local edit captured before an entry is applied); a worker keeps that order without a lock held across an await |
-| no `Mutex` around a ledger; what other threads read is published by the worker: the change generation, `watching`, the text state, the pending counts, the head | a reader never waits on a worker in the middle of a sweep, and a worker never waits on a reader |
+| one serial worker per captured workspace, a tokio task fed by a channel; the capture's state is owned by the task, moved into `spawn_blocking` for each file step and handed back | the TypeScript's capture is single-threaded and its rules assume it (a landing recorded before the watcher hears it); a worker keeps that order without a lock held across an await |
+| no `Mutex` around a ledger; what other threads read is published by the worker: the change generation, `watching`, whether it stopped | a reader never waits on a worker in the middle of a sweep, and a worker never waits on a reader |
 | a mutation window is an atomic count and an epoch per workspace, moved synchronously by whoever opens it (a native write of the front, directly) | a hold must take effect before the verb's first write, which a message to the worker could not promise |
 | a sweep or flush notes the epoch when it starts, and commits its ledger and its batch only when the count is zero and the epoch has not moved; otherwise its result is dropped and the release sweeps again | in node a sweep could not run while a verb wrote; here the walk runs on another thread while a verb writes, and a half window emitted as `edit` would split one verb into two batches |
 | a window's release sets a `closed` flag the next scan reads, so a flush that wins the race against the worker's release message still sweeps whole | a release is synchronous and its message to the worker is not |
@@ -40,17 +37,9 @@ handlers, so every rule is tested with the clock moved by hand and the watcher r
 | no test unpins a pinned root and renames its folder on Windows, which 2126's "unpinned before a rename" promises; the `Process` source and the spellings use `is_within`, which ignores case there | `win-clippy` only compiles the Windows case; a Windows machine's run is the judge, and none is wired |
 | a start without a baseline learns a verb's write during the start as known | only a start with a baseline holds its diff for a window; the account attaches with the window free |
 | the account awaits a worker's `stop` before it spawns another for the same root | `unpin` drops by sink, but a stop that is still running holds the folder open on Windows |
-| an entry's compute takes `&LiveCapture` and only reads; every write is its write phase, which first checks the count and the epoch read before the compute and answers `None` to compute again | a compute runs while a verb's window may be open, and what it changed would land inside it; a verb that wrote and released meanwhile leaves the count at zero and moves only the epoch |
-| the files an entry or a state reads are captured by an ordinary scan of the worker (`Handle::capture`, a whole sweep for a long list) BEFORE the entry is queued; the write phase only compares the stats of the files it will write with the ledger (`uncaptured`, a young file counting as a difference) and a difference goes back to a scan (`Recapture`), a pause growing between two tries | a scan in the write phase calls the Settler for a k7x diff and hashes a changed binary under the `applying` lock, which `hold` waits for (2127) |
-| a text read within the settle time keeps no stamp, so the stat check reads and hashes it (a text of 128 KiB at most, 5 MiB for a k7x document); a binary is never read there | a same-size rewrite in one timestamp tick would pass a stamp check |
-| a state or a seed needs the sweep of a closed window before it is computed (`Tried::Scan`, 2129); an ordinary entry waits for an open window only | trying at every pause copied every welcome file into a scratch replica each time |
-| a worker's entry is `Done`, `Window`, `Again` or `Scan`; `Again` comes only from an epoch that moved during a cheap compute | an entry never spins |
-| a write phase never calls the Settler: the compute warms a memo of its calls, and a write whose merge would miss it requeues instead | `hold` waits for the write phase, so it must last milliseconds, never the Settler's 10 s timeout (2127) |
-| `ConfirmedDir` keeps an in-memory hash of every file it holds, built once when the workspace opens and updated only after a write landed; a `set` of the text it already holds writes nothing, and a state is settled from the texts it has just stored and from the ledger (`Host::same`), not from reads (DEPARTS: the TypeScript rewrites and re-reads every file, 2131a) | a resync that changed nothing held the window's lock for 8 s on 12,540 files |
-| a write phase never opens a window of its own, and no closure given to `run_when_free` holds a `Handle` | the `applying` lock is not reentrant; a queued entry that holds the mailbox's sender keeps the worker alive |
 | a worker that panicked stays stopped until the account starts another (2128), and the worker holds no sender: only the pinned sink holds one, weakly | until C5's account restarts it, a panic stops that workspace's capture |
 | the worker's sweep asks the source whether the watcher is up, and pins the root again when it is not | a watcher that went down is a workspace swept at its 5 s net, not one that never hears again |
-| the shared `Settler` (2106) took four accounts changing 300 k7x files each, 1,200 diffs, in 160 ms through the workers, every one a k7x op and none a whole text | no cap on the count of k7x changes per scan is needed at this size |
+| the stateless k7x half is shared by every worker: four accounts changing 300 k7x files each, 1,200 diffs, take 160 ms, every one a k7x op and none a whole text | no cap on the count of k7x changes per scan is needed at this size |
 
 ## The account
 
@@ -82,7 +71,7 @@ and its log folder). The host (the front's `Bundle`) tells it what to attach; it
 
 ## The k7x half's size
 
-The k7x half is a stateless native unit shared by the relay and every account's capture; it has no pool to size. `settler_scale.rs` (an ignored release measure) has N accounts each settle the 1,207 k7x files of `k7-core` at once, as N library joins do.
+The k7x half is a stateless native unit shared by the history rooms and every account's capture; it has no pool to size. `settler_scale.rs` (an ignored release measure) has N accounts each settle the 1,207 k7x files of `k7-core` at once, as N library joins do.
 
 ## The watcher
 
@@ -107,7 +96,7 @@ on the blocking pool; the baseline's diff at a start is the worker's first scan,
 | a file with a NUL byte in its first 8,000 bytes is binary whatever its name, and a text that is not k7x is opaque past 128 KiB | `.fxp` presets and amp models no extension list covers would arrive corrupted as text; a 1 MB model held as text sits in the files, the merge bases and the log, and a model never has a concurrent line edit |
 | one recursive watcher per workspace, with a full sweep a second after the start, every five seconds while the workspace is active (changed in the last two minutes), every five minutes once idle, and every sixty seconds when no watcher could start | a watcher loses events, and a sweep per five seconds for every idle workspace on a server is disk work proportional to everything stored; an edit the watcher hears makes the workspace active again |
 | a sweep never skips a folder whose own mtime has not moved | a rewrite in place leaves its folder's mtime alone, and it is the event Linux's watcher loses |
-| the change feed reports every path the watcher reports, every file a sweep finds moved and every file written for another replica, and reports more rather than less | the strudel watch and the module watch subscribe instead of opening watchers: one handle per workspace, none inside a project to release before a rename on Windows |
+| the change feed reports every path the watcher reports, every file a sweep finds moved and every file a pull or a restore lands, and reports more rather than less | the strudel watch and the module watch subscribe instead of opening watchers: one handle per workspace, none inside a project to release before a rename on Windows |
 | a file that cannot be read now (`EBUSY`, `EPERM`, `EACCES`) is skipped for the round, said once and left in the ledger as known; a folder that cannot be listed is not an emptied one | a lock lasts a second and a timer nobody awaits must not throw; nothing under an unlistable folder is removed that round |
 | a mutation window is one batch, emitted by a full sweep after a quiet period of 100 ms rather than from the watcher's events; writes outside any window close a batch after the same quiet period, labelled `edit` | the watcher reports a window's writes late and under load splits one window in two; a periodic sweep never emits half a window |
 | the log lives in the account's state, rotated once past 20 MB | inside the workspace it would be captured and synced with the songs |
@@ -120,7 +109,7 @@ on the blocking pool; the baseline's diff at a start is the worker's first scan,
 
 ## The disk
 
-The capture's state is kept under the home's `.sync/`. A `head`, a `confirmed/`, a `server.json` or a `displaced/` an older k7
+The capture's state is kept under the home's `.sync/`. A `head`, a `confirmed/`, a `blobs/`, a `server.json` or a `displaced/` an older k7
 left in a log folder is neither read nor written.
 
 | file | kept as |
@@ -128,7 +117,6 @@ left in a log folder is neither read nor written.
 | `<home>/.sync/replica-id` | the replica's id, made once; one replica per home |
 | `<home>/.sync/<name>-<12 hex>/` | the log folder: `<name>` the folder's base with `[^\w.-]+` as `_`, the hex the sha256 of the root's `windowsSpelling` (1d's `windows_spelling`) |
 | `batches.jsonl`, `batches.1.jsonl` | one batch per line, rotated once past 20 MiB |
-| `blobs/<sha256>`, `part-*`, `tmp-*`, `pending.json` | the bytes in flight, a resumed download, a copy not yet hashed, the files waiting for bytes |
 | `blob-index.json` | `{files, texts}` by path and stamp, the stamp `<size>:<mtimeMs>` with `mtimeMs` printed as JavaScript prints it |
 
 A file of this table that cannot be read is not a file that is absent: only `NotFound` reads as absent; any other

@@ -56,7 +56,7 @@ impl Account {
     ) -> Result<(), String> {
         let (h, log_dir) = (h.clone(), log_dir.to_string());
         let mut so = Options::new(&o.root, &o.replica, o.k7x.clone());
-        so.blob_dir = o.blob_dir.clone();
+        so.index_file = o.index_file.clone();
         let root = o.root.clone();
         tokio::task::spawn_blocking(move || -> Result<(), String> {
             if !h.is_empty(&log_dir)? {

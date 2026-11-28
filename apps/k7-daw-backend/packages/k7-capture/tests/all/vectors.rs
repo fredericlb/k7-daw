@@ -1,9 +1,8 @@
 //! vectors.rs — every pure rule against the TypeScript's own answers (`fixtures/capture-vectors.json`, 2180): the log
-//! folder's name, the stamp, binary by content, the ceilings, the confined path, the local name and the files written.
+//! folder's name, the stamp, binary by content, the ceilings, the confined path, the log's tail and the files written.
 //! What a reader gets wrong: the Windows-spelled rows run on every host, through the lexical path model.
 
-use k7_capture::confirmed::is_atomic_temp;
-use k7_capture::disk::{LiveLog, confined_path, load_head, log_dir_of};
+use k7_capture::disk::{LiveLog, confined_path, log_dir_of};
 use k7_capture::ledger::{keeps_text, looks_binary, stamp_of, text_ceiling};
 use serde_json::{Value, json};
 
@@ -101,41 +100,15 @@ fn the_log_tails_as_javascript_does() {
 }
 
 #[test]
-fn the_head_and_the_temp_names() {
-    for r in table("head") {
-        let dir = Scratch::new("head");
-        let base = dir.at("log");
-        if let Some(text) = r["text"].as_str() {
-            std::fs::create_dir_all(&base).unwrap();
-            std::fs::write(format!("{base}/head"), text).unwrap();
-        }
-        let nan = r["text"]
-            .as_str()
-            .is_some_and(|t| k7_capture::num::js_number(t).is_nan());
-        if nan {
-            // The TypeScript reads 0 and replays from the start; here the head is "not now" (2109).
-            assert!(load_head(&base).is_err(), "{r}");
-        } else {
-            assert_eq!(load_head(&base).unwrap(), r["out"].as_u64().unwrap(), "{r}");
-        }
-    }
-    for r in table("temp") {
-        assert_eq!(
-            is_atomic_temp(s(&r["name"])),
-            r["out"].as_bool().unwrap(),
-            "{r}"
-        );
-    }
-}
-
-#[test]
 fn what_the_rust_writes_is_byte_for_byte_what_the_typescript_writes() {
     let v = vectors();
     let w = &v["written"];
     let dir = Scratch::new("written");
-    // The blob index: a file named `2024` or `10` is ordered first by JavaScript, an unsettled or pending one is left out.
+    // The blob index: a file named `2024` or `10` is ordered first by JavaScript, an unsettled one is left out.
     let mut ledger = indexmap::IndexMap::new();
-    for r in w["index"]["ledger"].as_array().unwrap() {
+    // A row the TypeScript marked as waiting for its bytes has no counterpart here: nothing waits for bytes.
+    let rows = w["index"]["ledger"].as_array().unwrap();
+    for r in rows.iter().filter(|r| r.get("pending").is_none()) {
         let opt = |k: &str| r.get(k).and_then(Value::as_str).map(String::from);
         ledger.insert(
             s(&r["rel"]).to_string(),
@@ -144,7 +117,6 @@ fn what_the_rust_writes_is_byte_for_byte_what_the_typescript_writes() {
                 hash: s(&r["hash"]).into(),
                 text: None,
                 r#ref: opt("ref"),
-                pending: r.get("pending").is_some(),
             },
         );
     }
@@ -156,20 +128,6 @@ fn what_the_rust_writes_is_byte_for_byte_what_the_typescript_writes() {
     assert_eq!(
         std::fs::read_to_string(&file).unwrap(),
         s(&w["index"]["file"])
-    );
-    // `pending.json`.
-    let files: indexmap::IndexMap<String, String> = w["pending"]["files"]
-        .as_object()
-        .unwrap()
-        .iter()
-        .map(|(k, v)| (k.clone(), s(v).to_string()))
-        .collect();
-    k7_capture::cache::BlobCache::new(&dir.at("pend"))
-        .save_pending(&files)
-        .unwrap();
-    assert_eq!(
-        std::fs::read_to_string(dir.at("pend/pending.json")).unwrap(),
-        s(&w["pending"]["file"])
     );
     // `batches.jsonl`.
     let log = LiveLog::new(&dir.at("logw"));

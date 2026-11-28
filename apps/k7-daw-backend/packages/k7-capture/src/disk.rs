@@ -1,5 +1,5 @@
 //! disk.rs — where a workspace's capture state lives under `<home>/.sync/`: the log folder's name, the replica's id,
-//! the head, the batch log, and the confined path a frame may name (`liveLog.ts`, `livePath.ts`, `liveRelay.ts`).
+//! the batch log, and the confined path a file may name (`liveLog.ts`, `livePath.ts`).
 //! What a reader gets wrong: a read answers absent only for `NotFound`; any other error is "not now" (2102).
 
 use std::io::{self, ErrorKind, Write};
@@ -10,8 +10,6 @@ use k7_sync::fsx::write_atomic;
 use k7_sync::json::stringify;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
-
-use crate::num::js_number;
 
 /// The batch log rotates once it is past this many bytes.
 pub const LOG_CEILING: u64 = 20 * 1024 * 1024;
@@ -92,33 +90,6 @@ pub fn replica_id(studio_home: &str) -> io::Result<String> {
         }
         Err(e) => Err(e),
     }
-}
-
-/// The head file's number as JavaScript reads it (negative is 0, fractional its whole part); no number is None (2109).
-fn head_of(text: &str) -> Option<u64> {
-    let n = js_number(text);
-    if n.is_nan() {
-        None
-    } else {
-        Some(if n < 1.0 { 0 } else { n as u64 })
-    }
-}
-
-/// The last seq a workspace applied; absent is zero, an unreadable or unparseable file is an error naming it (2102, 2109).
-pub fn load_head(log_dir: &str) -> io::Result<u64> {
-    match std::fs::read(join(&[log_dir, "head"])) {
-        Ok(b) => head_of(&String::from_utf8_lossy(&b)).ok_or_else(|| {
-            io::Error::new(ErrorKind::InvalidData, "head: not a number, left as it is")
-        }),
-        Err(e) if e.kind() == ErrorKind::NotFound => Ok(0),
-        Err(e) => Err(e),
-    }
-}
-
-/// The head, written whole or not at all after each entry and welcome.
-pub fn save_head(log_dir: &str, head: u64) -> io::Result<()> {
-    std::fs::create_dir_all(log_dir)?;
-    write_atomic(Path::new(&join(&[log_dir, "head"])), &head.to_string())
 }
 
 /// `rel` under `root` as an absolute path that cannot leave `root`; the error says why it is refused (`confinedPath`).

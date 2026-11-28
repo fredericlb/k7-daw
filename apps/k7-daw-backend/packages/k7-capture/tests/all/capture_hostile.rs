@@ -1,21 +1,15 @@
-//! capture_hostile.rs — the capture against a disk that fails: a write that cannot land, a `pending.json` that cannot be
-//! saved, links, a deep nest, a large tree, a baseline that cannot be read. Each answers, counted, without a hang.
+//! capture_hostile.rs — the capture against a disk that fails: a write that cannot land, links, a deep nest, a large tree,
+//! a baseline that cannot be read. Each answers, counted, without a hang.
 //! What a reader gets wrong: the bound is a count of files and ops; the wall time is only a backstop.
 
 use std::io::{self, ErrorKind};
 use std::time::Instant;
 
-use k7_capture::cache::sha256_bytes;
 use k7_capture::capture::{Baseline, files_under};
-use k7_replica::blob::blob_ref;
 use std::sync::Arc;
 
-use crate::rig::{Rig, bytes, files, ops, put};
+use crate::rig::{Rig, files, ops, put};
 use crate::support::link;
-
-fn reference(data: &[u8]) -> String {
-    blob_ref(&sha256_bytes(data).hash, data.len() as u64).unwrap()
-}
 
 #[test]
 fn a_write_that_fails_leaves_the_ledger_and_the_folder_as_they_were() {
@@ -23,7 +17,7 @@ fn a_write_that_fails_leaves_the_ledger_and_the_folder_as_they_were() {
     // A folder where the file belongs: the rename onto it fails on every host.
     std::fs::create_dir_all(format!("{}/a.md/inner", r.root)).unwrap();
     let before = r.cap.text_files();
-    assert!(r.cap.write_known("a.md", Some("text")).is_err());
+    assert!(r.cap.land("a.md", Some(b"text")).is_err());
     assert_eq!(r.cap.text_files(), before);
     assert!(r.cap.take_paths().is_empty(), "a failed write is no news");
     let temps = std::fs::read_dir(&r.root)
@@ -38,57 +32,8 @@ fn a_write_that_fails_leaves_the_ledger_and_the_folder_as_they_were() {
         .count();
     assert_eq!(temps, 0);
     // A path that leaves the workspace is refused before anything is written.
-    let e = r.cap.write_known("../x.md", Some("t")).unwrap_err();
+    let e = r.cap.land("../x.md", Some(b"t")).unwrap_err();
     assert_eq!(e.kind(), ErrorKind::InvalidInput);
-}
-
-#[test]
-fn a_ref_that_cannot_be_placed_leaves_the_ledger_as_it_was() {
-    let mut r = Rig::started("p-fail", &[], true);
-    let data = bytes(256, 2);
-    r.cap
-        .write_known("one.wav", Some(&reference(&data)))
-        .unwrap();
-    assert_eq!(r.cap.take_missing().len(), 1);
-    let id = sha256_bytes(&data);
-    std::fs::write(format!("{}/blobs/{}", r.state, id.hash), &data).unwrap();
-    std::fs::create_dir_all(format!("{}/two.wav/inner", r.root)).unwrap();
-    assert!(
-        r.cap
-            .write_known("two.wav", Some(&reference(&data)))
-            .is_err()
-    );
-    assert!(!r.cap.text_files().contains(&"two.wav".to_string()));
-}
-
-#[test]
-fn a_pending_json_that_cannot_be_saved_leaves_no_file_pending_in_memory() {
-    let mut r = Rig::started("pend-fail", &[], true);
-    let data = bytes(300, 4);
-    let id = sha256_bytes(&data);
-    // A folder where `pending.json` belongs.
-    std::fs::create_dir_all(format!("{}/blobs/pending.json", r.state)).unwrap();
-    assert!(
-        r.cap
-            .write_known("far.wav", Some(&reference(&data)))
-            .is_err()
-    );
-    assert!(!r.cap.pending_on(&id.hash));
-    assert!(r.cap.text_files().is_empty());
-    assert!(
-        r.cap.take_missing().is_empty(),
-        "nobody is asked for bytes it could not remember waiting for"
-    );
-    // Once the disk answers, the same write goes through and a restart still waits for it.
-    std::fs::remove_dir(format!("{}/blobs/pending.json", r.state)).unwrap();
-    r.cap
-        .write_known("far.wav", Some(&reference(&data)))
-        .unwrap();
-    assert!(r.cap.pending_on(&id.hash));
-    r.reopen();
-    r.cap.start(None).unwrap();
-    assert_eq!(r.cap.take_missing().len(), 1);
-    assert!(r.cap.pending_on(&id.hash));
 }
 
 #[test]
@@ -158,20 +103,20 @@ impl Baseline for Broken {
     fn files(&self) -> io::Result<Vec<String>> {
         Err(io::Error::new(
             ErrorKind::PermissionDenied,
-            "confirmed/ is unreadable",
+            "the baseline is unreadable",
         ))
     }
 
     fn get(&self, _: &str) -> io::Result<Option<String>> {
         Err(io::Error::new(
             ErrorKind::PermissionDenied,
-            "confirmed/ is unreadable",
+            "the baseline is unreadable",
         ))
     }
 }
 
 #[test]
-fn a_confirmed_folder_that_cannot_be_read_stops_the_start_and_emits_nothing() {
+fn a_baseline_that_cannot_be_read_stops_the_start_and_emits_nothing() {
     let mut r = Rig::new("conf", &[("a.md", "a")], false);
     assert!(r.cap.start(Some(Arc::new(Broken))).is_err());
     assert!(
@@ -179,17 +124,6 @@ fn a_confirmed_folder_that_cannot_be_read_stops_the_start_and_emits_nothing() {
         "no removal is sent for what could not be read"
     );
     assert!(r.cap.text_files().is_empty());
-}
-
-#[test]
-fn a_ledger_entry_for_a_file_gone_is_a_removal_and_one_still_pending_is_not() {
-    let mut r = Rig::started("gone", &[("a.md", "a")], true);
-    let data = bytes(64, 8);
-    r.cap
-        .write_known("far.wav", Some(&reference(&data)))
-        .unwrap();
-    std::fs::remove_file(format!("{}/a.md", r.root)).unwrap();
-    assert_eq!(files(&r.sweep()), ["a.md"]);
 }
 
 /// Work of `n` touched paths and of the removal of the whole tree of `n` files, counted where the loops visit entries.

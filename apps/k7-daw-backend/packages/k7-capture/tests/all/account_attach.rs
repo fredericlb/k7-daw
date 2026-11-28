@@ -133,7 +133,7 @@ async fn a_workspace_edited_on_a_device_with_no_server_leaves_no_link_record() {
     put(&root, FILE, V1);
     let a = r.acct.attach(&root, WS).await.unwrap().unwrap();
     put(&root, "song.k7/b.md", "b");
-    a.handle.capture(vec!["song.k7/b.md".to_string()]).await;
+    a.handle.flush().await;
     a.handle.flush().await;
     let log = a.log.tail(10.0).unwrap();
     assert!(!log.is_empty(), "the capture wrote no batch");
