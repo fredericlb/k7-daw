@@ -166,7 +166,7 @@ import { useVideoDoc } from "./hooks/useVideoDoc";
 import { useVideoEdits } from "./hooks/useVideoEdits";
 import { useVideoRecording } from "./hooks/useVideoRecording";
 import { useLocale } from "./i18n";
-import { type ConditionCtx, effectiveKeys } from "./keys";
+import { effectiveKeys } from "./keys";
 import {
   refreshLcdSounds,
   setLcdSoundsProject,
@@ -202,7 +202,7 @@ import { eventIdOf, takesEventOf } from "./takes";
 import { toastFailure } from "./toastFailure";
 // The shell's BROWSER composition point: k7's builtin plugins register their pane drawers here (apps/k7-daw-frontend/packages/k7-sdk/docs/sdk.md).
 import "./plugins";
-import { entityFile, fileStem } from "@studio/k7-wasm/paths";
+import { entityFile } from "@studio/k7-wasm/paths";
 import { cfg } from "@studio/project-shell/fileApi";
 import { Backdrop } from "@studio/ui/backdrop";
 import { placeSubject, placeWarnings, warningSentence } from "./engineWarnings";
@@ -228,9 +228,9 @@ import {
   movedTheSurfaces,
   useScopedKey,
 } from "./reloadScope";
-import { type RollMode, rollCondition } from "./rollMode";
+import type { RollMode } from "./rollMode";
 import { type Pane, type Panel, viewPanes } from "./routes";
-import { pictureRowId, placementOf, type RowKey, type RowTarget } from "./rows";
+import { placementOf, type RowKey, type RowTarget } from "./rows";
 import { saveLabel } from "./saveLabel";
 import { useEngineLostToast, useProgressToast } from "./shell/engineToasts";
 import { FloatingBar } from "./shell/FloatingBar";
@@ -256,11 +256,12 @@ import { RailChevron } from "./shell/RailChevron";
 import { ShellOverlays } from "./shell/ShellOverlays";
 import { useCardProps } from "./shell/useCardProps";
 import { type PendingWire, useGraphActions } from "./shell/useGraphActions";
+import { useKeyConditions } from "./shell/useKeyConditions";
 import { ViewCapsule } from "./shell/ViewCapsule";
 import { PANE_META, VIEWPORT_META } from "./shellMeta";
 import { ShellContexts } from "./state/ShellContexts";
 import { createShellStore, type ShellVerbs } from "./state/shellStore";
-import { modeCondition, type TimelineMode } from "./timelineMode";
+import type { TimelineMode } from "./timelineMode";
 import type { Tool } from "./timelineTools";
 import type {
   CommandInfo,
@@ -279,7 +280,7 @@ import { runLocal } from "./ui/commands/dispatch";
 import { useIsMobile, usePortrait, useShellLayout } from "./useIsMobile";
 import { useViewRoute } from "./useViewRoute";
 import { videoSpans } from "./videoSpans";
-import { type WaveMode, waveCondition } from "./waveMode";
+import type { WaveMode } from "./waveMode";
 
 /** One frozen empty list, so a builder with no live plugin does not get a new array per render. */
 const EMPTY_PRESETS: PresetInfo[] = [];
@@ -2232,76 +2233,21 @@ export default function App({
     watchPluginParams,
     watchWaveform,
   });
-  // What the caret is currently over, for the conditional bindings (keys.ts).
-  const conditions = useMemo<ConditionCtx>(() => {
-    const cond: ConditionCtx = {};
-    cond.focus_pane = focusPane;
-    // The two layers Esc backs out of before it touches the layout; `popin` counts every registered overlay — see popins.ts.
-    if (anyPopin) cond.popin = "1";
-    if (midiLearning) cond.midi_learning = "1";
-    if (shownSlot) cond.graph_slot = "1";
-    // Away from the home page, Escape goes back to it; on it, the key falls through to the bottom panel.
-    if (full !== homePane) cond.fullscreen = "1";
-    if (caret?.trackId) cond.caret_track = caret.trackId;
-    // …and the PICTURE lane under it, which reports no track id and arms through its own verb.
-    const pic = pictureRowId(caret?.row);
-    if (pic) cond.caret_picture = pic;
-    // A rectangle, on whichever grid drew it: `z` stays the timeline's, but ⇧L means 'loop what is selected' anywhere (keys.ts).
-    if (tlView.selecting) cond.timeline_selection = "1";
-    if (tlView.zoomed) cond.timeline_zoomed = "1";
-    if (tlView.loop) cond.timeline_loop = "1";
-    // The timeline's MODE and TOOL, one condition per name — `{ if: "tl_select" }` is the truthiness test keys.ts does (docs/timeline.md).
-    cond[modeCondition(tlView.mode)] = "1";
-    cond.timeline_mode = tlView.mode;
-    cond.timeline_tool = tlView.tool;
-    // Both gated on the timeline OWNING the keys: a tool belongs to a surface, and one you are not looking at is one you cannot see.
-    if (activePane === "timeline") cond.timeline_active = "1";
-    if (activePane === "timeline" && tlView.tool !== "pointer")
-      cond.tool_held = "1";
-    // The WAVEFORM's mode, when an audio clip is the one open — its picture and its gestures are one thing (waveMode.ts).
-    if (waveView && shownSlot?.kind === "clip") {
-      cond.wave_open = "1";
-      cond[waveCondition(waveView)] = "1";
-      cond.wave_mode = waveView;
-      // `wave_marks` is Esc's rung: standard touches no mark, so there is nothing to back out OF there.
-      if (waveView !== "standard") cond.wave_marks = "1";
-    }
-    // …and the ROLL's, on the same terms — one clip pane draws one leaf or the other, never both.
-    if (rollMode && shownSlot?.kind === "clip") {
-      cond.roll_open = "1";
-      cond[rollCondition(rollMode)] = "1";
-      cond.roll_mode = rollMode;
-      // Esc's rung, for the same reason as the wave's: `select` writes nothing, so there is nothing to back out of.
-      if (rollMode !== "select") cond.roll_armed = "1";
-    }
-    if (clipSel && shownSlot?.kind === "clip") cond.clip_selection = "1";
-    // …and the grid itself, whether or not it holds a rectangle: `x` acts on the caret's own cell when there is none.
-    if (shownSlot?.kind === "clip") cond.clip_grid = "1";
-    // No `clipboard_events` / `clipboard_notes` condition: there is one paste verb and its binding is unconditional (keys.ts).
-    if (editTarget?.kind === "seq")
-      cond.hover_midi_sequence = fileStem(editTarget.path);
-    else if (editTarget?.kind === "clip") {
-      if (editTarget.clip.type === "midi")
-        cond.hover_midi_sequence = editTarget.clip.name;
-      else cond.hover_audio_clip = editTarget.clip.name;
-    }
-    return cond;
-  }, [
+  const { conditions } = useKeyConditions({
+    activePane,
     anyPopin,
-    midiLearning,
     caret,
     clipSel,
     editTarget,
-    shownSlot,
-    tlView,
     focusPane,
     full,
     homePane,
-    activePane,
-    waveView,
+    midiLearning,
     rollMode,
-  ]);
-
+    shownSlot,
+    tlView,
+    waveView,
+  });
   /** Summon the bar — Ctrl/⌘+Shift+P or double-Shift: open it focused, or give an open one the keys back. */
   const summonBar = useCallback(() => {
     if (paletteOpenRef.current) cmdRef.current?.focus();
