@@ -184,7 +184,7 @@ Written here so it stops being mistaken for laziness.
 
 | what is doubled | why it stays |
 |---|---|
-| The `-100 dBFS` floor: `PEAK_FLOOR_DB` (`audio-analysis/src/peak.ts`), `MIN_DB` (`waveform`'s `trim.rs`), and three times in `@studio/dsp` | `trim.rs` is Rust, reached through the page's WebAssembly module, and `peak.ts` spawns a decoder. Sharing the constant would bring a process launcher into the browser to save one number. The generated JSON cannot import at all |
+| The `-100 dBFS` floor: `MIN_DB` (`waveform`'s `trim.rs`), `k7-front`'s true-peak answer, and three times in `@studio/dsp` | the first two sit on different sides of the browser's module, and the generated JSON cannot import at all |
 
 ### Cosmetic, but real
 

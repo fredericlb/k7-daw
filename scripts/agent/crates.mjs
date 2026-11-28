@@ -16,8 +16,6 @@ export const EXTRA = {
   [`${BACKEND}/packages/waveform`]: {
     lint: "--features encode",
     test: "--features encode",
-    // Its cdylib's unhashed rlib would overwrite the one k7-wasm links (docs/rust-builds.md).
-    target: "-waveform",
   },
   "apps/k7-daw-wasm/k7-wasm": { also: "--features verbs" },
   "apps/k7-daw-wasm/k7x": { wasm: "--lib" },

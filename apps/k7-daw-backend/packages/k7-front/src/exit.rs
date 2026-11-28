@@ -46,7 +46,7 @@ mod native {
     use std::ffi::{c_int, c_void};
 
     const SIGABRT: c_int = 6;
-    const LINE: &[u8] = b"k7-front: aborted (SIGABRT), by Wasmtime or a Rust abort\n";
+    const LINE: &[u8] = b"k7-front: aborted (SIGABRT), by a C library or a Rust abort\n";
 
     unsafe extern "C" {
         fn signal(sig: c_int, handler: usize) -> usize;
@@ -59,7 +59,7 @@ mod native {
         unsafe { signal(SIGABRT, 0) };
     }
 
-    /// SIGABRT alone: Wasmtime owns SIGSEGV and SIGBUS for its traps, and a host's launcher logs the signal.
+    /// SIGABRT alone: SIGSEGV and SIGBUS are the stack-overflow guard's, and a host's launcher logs the signal.
     pub fn install() {
         unsafe { signal(SIGABRT, on_abort as *const () as usize) };
     }
@@ -141,7 +141,7 @@ mod native {
         write(ABORT);
     }
 
-    /// The last-chance filter (Wasmtime's traps are first-chance handlers, never reaching it) and the CRT's abort.
+    /// The last-chance filter (first-chance handlers have had their say before it) and the CRT's abort.
     pub fn install() {
         unsafe { SetUnhandledExceptionFilter(Some(on_crash)) };
         unsafe { signal(SIGABRT, on_abort as *const () as usize) };

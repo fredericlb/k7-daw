@@ -491,7 +491,7 @@ These are static, reached from the Rust server's argv through the C ABI's cli ar
 | `dumpPluginParams` | `--dump-params <type>` — a built-in, always complete |
 | `dumpPluginParamsExternal` | `--dump-params-ext <format> <identifier> <statefile>` — an external restored from its `.vstpreset`, complete iff it round-trips |
 | `renderOffline` | `--render <doc.json\|-> --out <dir> [--stems]`: offline bounce with no audio device, so MIDI and instrument tracks are rendered (unlike an ffmpeg mixdown) |
-| `decodeToStdout` | `--decode <audiofile>` — the samples `@studio/audio-analysis` measures, see [cliModes.md](cliModes.md) |
+| `decodeToStdout` | `--decode <audiofile>` — the samples `k7-mediatek` measures, see [cliModes.md](cliModes.md) |
 
 The param dumps are k7's text alternative to an opaque `.vstpreset`: the payload is
 `{ "params": {paramID: value}, "complete": bool }`, where `complete` means the params fully

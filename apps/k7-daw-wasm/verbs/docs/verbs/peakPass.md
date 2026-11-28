@@ -42,7 +42,7 @@ accident.
 
 The envelope is also written at `%.4f`, which is fine for drawing and not for a gain.
 
-So the measurement is its own, `measureFilePeak` in `@studio/audio-analysis`, streaming the
+So the measurement is its own, `k7-front`'s `media.peak`, streaming the
 file's frames and keeping the largest magnitude across **all** channels. The engine decodes them
 (`--decode`), since it owns the formats on the machine that renders.
 

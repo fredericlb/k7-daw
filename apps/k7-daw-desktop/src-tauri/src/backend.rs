@@ -73,11 +73,6 @@ fn host_env(app: &AppHandle, table: &Table) -> Result<Env, String> {
     let mut set = |k: &str, v: String| env.insert(k.to_string(), v);
     set("K7_ENGINE_CORE", "front".into());
     set("K7_LOCAL_ENGINE", "front".into());
-    // The compiled modules in the app's own data folder (docs/app.md).
-    set(
-        "K7_FRONT_CACHE",
-        root.join("front-cache").display().to_string(),
-    );
     // The file hub too: every account's file service is the front's own (docs/app.md).
     set("K7_FILES", "front".into());
     set("STUDIO_PORTS", format!("k7={}", table.port));

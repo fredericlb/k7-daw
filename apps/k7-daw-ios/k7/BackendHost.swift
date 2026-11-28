@@ -206,7 +206,6 @@ final class BackendHost {
             "K7_FILES": "front",
             "K7_FRONTEND_DIST": bundle.appendingPathComponent("dist").path,
             "K7_CODE_ROOT": bundle.appendingPathComponent("code").path,
-            "K7_FRONT_CACHE": root.appendingPathComponent("front-cache").path,
         ]
         // The desktop's table: the local user on loopback.
         for (key, value) in Self.table["env"] as? [String: String] ?? [:] { env[key] = value }

@@ -34,7 +34,7 @@ account names and environments, the engine bindings, the caches' sweep, with no 
 | the ticket's key is 32 random bytes per process | a ticket is read by the process that minted it |
 | `GET /api/files-hub` and `/api/files` read the request's own session | one identity for every route of the family |
 | `routes/auth/warm.rs` warms this hub on a signed-in `/auth/me` once the front holds the family, which does nothing on a server; a device's local user is warmed at launch | a page asks who is signed in before it lists anything, so its account's runtime is up by its first list |
-| `exts.json` is written through `k7_hub::json` (`JSON.stringify`'s spelling), a copy of `k7-mediatek`'s | `k7-mediatek` brings Wasmtime, which the front does not carry |
+| `exts.json` is written through `k7_hub::json` (`JSON.stringify`'s spelling), a copy of `k7-mediatek`'s | `k7-hub` does not depend on the media core for one spelling |
 
 ### The libraries
 

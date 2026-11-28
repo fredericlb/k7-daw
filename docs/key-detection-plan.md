@@ -8,9 +8,9 @@ missing button, it is a **measurement**, and it belongs to the analysis pass.
 
 ## Where it would live
 
-`@studio/audio-analysis`, `analyseFile`: one pass over a decoded file that builds the envelopes,
-detects the transients, estimates the tempo, and writes `{file}.cache`. It is TypeScript, as the
-prototype detector below was, so the two meet without a port.
+`k7-mediatek`'s `analyse_file`: one pass over a decoded file that builds the envelopes,
+detects the transients, estimates the tempo, and writes `{file}.cache`. It is Rust, and the
+prototype detector below was TypeScript, so adding it is a port.
 
 Three things to have read before proposing anything:
 
@@ -28,7 +28,7 @@ semitone, so the pass gains a chromagram by importing it rather than by taking a
 /** v2 added `transients` + `sensitivity`, v3 `bpm`, v4 the three bands. */
 ```
 
-`readSidecar` requires `MIN_CACHE_VERSION = 4` (`apps/k7-daw-backend/packages/k7-mediatek/src/sidecar.rs`). Going to v5 **invalidates every existing
+`readSidecar` requires `MIN_CACHE_VERSION = 5` (`apps/k7-daw-backend/packages/k7-mediatek/src/sidecar.rs`). Going to v6 **invalidates every existing
 sidecar**: every song is re-analysed on first opening. Pre-warming absorbs that — it walks the
 playlist by itself as soon as the surface has its list — so the invalidation is paid in the
 background rather than on the first record put on.

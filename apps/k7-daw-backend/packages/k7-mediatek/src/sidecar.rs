@@ -1,4 +1,4 @@
-//! sidecar.rs — the `{file}.cache` beside an audio file: the fields in their order at their fixed precision (`toFixed`), and a version below 4 refused.
+//! sidecar.rs — the `{file}.cache` beside an audio file: the fields in their order at their fixed precision (`toFixed`), and a version below `CACHE_VERSION` refused.
 //! What a reader gets wrong: the text is the format, and what a sidecar holds on disk is read back as written.
 
 use std::path::{Path, PathBuf};
@@ -8,9 +8,9 @@ use serde_json::Value;
 
 use crate::fingerprint::file_fingerprint;
 
-/// `CACHE_VERSION`: v2 added onsets, v3 the tempo, v4 the three bands.
-pub const CACHE_VERSION: u32 = 4;
-const MIN_CACHE_VERSION: f64 = 4.0;
+/// `CACHE_VERSION`: v2 added onsets, v3 the tempo, v4 the three bands, v5 the native decoder's lossy samples.
+pub const CACHE_VERSION: u32 = 5;
+const MIN_CACHE_VERSION: f64 = 5.0;
 
 /// `DEFAULT_TRANSIENT_SENSITIVITY`: standard deviations above the mean jump.
 pub const DEFAULT_SENSITIVITY: f64 = 2.0;
@@ -289,7 +289,7 @@ mod tests {
         let text = serialise(&env());
         assert_eq!(
             text,
-            "{\"v\":4,\"fingerprint\":\"4-0123456789abcdef\",\"sampleRate\":8000,\"channels\":1,\"frames\":32000,\"seconds\":4.000000,\"peak\":[0.0313,1.0000],\"rms\":[0.5000,0.0000],\"low\":[0.1000],\"mid\":[],\"high\":[],\"bpm\":120.00,\"sensitivity\":2.0000,\"transients\":[0.500000]}"
+            "{\"v\":5,\"fingerprint\":\"4-0123456789abcdef\",\"sampleRate\":8000,\"channels\":1,\"frames\":32000,\"seconds\":4.000000,\"peak\":[0.0313,1.0000],\"rms\":[0.5000,0.0000],\"low\":[0.1000],\"mid\":[],\"high\":[],\"bpm\":120.00,\"sensitivity\":2.0000,\"transients\":[0.500000]}"
         );
         let dir = std::env::temp_dir().join(format!("k7-sidecar-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
@@ -311,7 +311,7 @@ mod tests {
         assert!(!present(&src));
         std::fs::write(
             cache_path(&src),
-            "{ \"v\": 4, \"fingerprint\": \"x\", \"peak\": [], \"rms\": [] }",
+            "{ \"v\": 5, \"fingerprint\": \"x\", \"peak\": [], \"rms\": [] }",
         )
         .unwrap();
         assert!(present(&src));

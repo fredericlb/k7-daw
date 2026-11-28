@@ -1,4 +1,4 @@
-//! The envelopes' memo, their one decode per file, and the sidecar's rules (2410 to 2417), against the real waveform module
+//! The envelopes' memo, their one decode per file, and the sidecar's rules (2410 to 2417), against the real decoder
 //! and a shell script standing in for the engine. What a reader gets wrong: `HOLD` keeps a script's decode open long enough to join.
 
 use std::path::{Path, PathBuf};
@@ -92,11 +92,11 @@ async fn a_sidecar_that_is_not_one_is_a_stale_one_and_is_replaced() {
     let d = scratch("junk");
     let (e, counts) = envelopes(settings(None, &[]));
     let junk: Vec<Vec<u8>> = vec![
-        b"{\"v\":4,\"fingerprint\":\"x\",\"peak\":[0.1".to_vec(),
+        b"{\"v\":5,\"fingerprint\":\"x\",\"peak\":[0.1".to_vec(),
         b"not json".to_vec(),
         "[".repeat(100_000).into_bytes(),
         br#"{"v":3,"fingerprint":"x","peak":[],"rms":[]}"#.to_vec(),
-        br#"{"v":4,"fingerprint":"x","peak":["a","b"],"rms":[]}"#.to_vec(),
+        br#"{"v":5,"fingerprint":"x","peak":["a","b"],"rms":[]}"#.to_vec(),
     ];
     for (i, text) in junk.iter().enumerate() {
         let a = clip(&d, &format!("j{i}.wav"));

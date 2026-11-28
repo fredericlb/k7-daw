@@ -161,7 +161,6 @@ fn build(config: &Config, limits: routes::cameras::Limits, port: u16) -> Built {
     // The seam's file half is this front's own.
     let seam = format!("127.0.0.1:{port}");
     let engine = routes::engine::Engine::start(&settings);
-    routes::files::service::native::media::direct::keep_module_in(settings.front_cache.clone());
     let seams = routes::engine_reach::Seams::start(config, &settings, &seam);
     let files = routes::files::Files::start(config, &settings, port);
     let last = routes::last::Last::start(&settings);

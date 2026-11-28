@@ -1,6 +1,6 @@
-//! ffmpeg.rs — a file the waveform module cannot open, read through ffprobe and ffmpeg: the stream's facts first, then every channel as f32le, at its rate.
+//! ffmpeg.rs — a file the decoder cannot open, read through ffprobe and ffmpeg: the stream's facts first, then every channel as f32le, at its rate.
 //! What a reader gets wrong: only local files are opened (`-protocol_whitelist file,pipe`), and a missing ffprobe is
-//! asked for once per process, after which the module's own refusal is the answer.
+//! asked for once per process, after which the decoder's own refusal is the answer.
 
 use std::io::Read;
 use std::path::Path;
@@ -18,7 +18,7 @@ pub type OnFrames<'a> = dyn FnMut(&[f32], i32) -> Result<(), AnalyseError> + 'a;
 
 /// Why ffmpeg read nothing.
 pub enum FfmpegError {
-    /// ffprobe or ffmpeg is not installed: the caller answers with the module's refusal.
+    /// ffprobe or ffmpeg is not installed: the caller answers with the decoder's refusal.
     Missing,
     Failed(AnalyseError),
 }
