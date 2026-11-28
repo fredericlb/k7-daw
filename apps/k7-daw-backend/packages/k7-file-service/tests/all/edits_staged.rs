@@ -266,3 +266,35 @@ fn a_read_mount_is_never_removed_or_moved() {
     assert!(fs.rename(&lib, &format!("{dir}/x.k7x")).is_err());
     assert!(fs.is_empty());
 }
+
+// A write at a moved file's old path, cut short at any rename, is undone whole by the next open.
+#[test]
+fn a_write_at_a_moved_files_old_path_cut_short_is_undone_whole() {
+    use k7_file_service::changes::intent::recover_as_restarted;
+    use std::panic::{AssertUnwindSafe, catch_unwind};
+    for n in 0.. {
+        let (_s, dir) = seeded(&format!("e-move-crash-{n}"));
+        let before = tree(&dir);
+        let mut fs = stage(&dir);
+        fs.rename(&format!("{dir}/a.k7x"), &format!("{dir}/z.k7x"))
+            .unwrap();
+        fs.write_atomic(&format!("{dir}/a.k7x"), b"stub\n").unwrap();
+        let crash = crate::changes_crash::Crash {
+            renames: std::sync::atomic::AtomicUsize::new(0),
+            at: n,
+        };
+        let set = fs.planned().unwrap();
+        if let Ok(landed) = catch_unwind(AssertUnwindSafe(|| commit(&crash, &set, &mut |_| {}))) {
+            landed.unwrap();
+            let t = tree(&dir);
+            assert_eq!(
+                (t["z.k7x"].as_str(), t["a.k7x"].as_str()),
+                ("a\n", "stub\n")
+            );
+            assert!(n >= 2, "the set made {n} renames");
+            return;
+        }
+        recover_as_restarted(&dir);
+        assert_eq!(tree(&dir), before, "after a crash at rename {n}");
+    }
+}

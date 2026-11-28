@@ -3,6 +3,7 @@
 //! any failure renames everything back and removes what the set made, and a crash is undone from the manifest.
 //! What a reader gets wrong: the caller holds the write lock; the disk is `Fs`, so a test makes the Nth rename fail.
 
+use std::collections::HashSet;
 use std::fs::File;
 use std::io;
 use std::time::Duration;
@@ -192,14 +193,43 @@ fn manifest(steps: &[Step], made: &[String]) -> Manifest {
     }
 }
 
-fn backup_of(abs: &str) -> Option<String> {
-    exists(abs).then(|| temp_for(abs))
+/// Which paths the steps staged so far will have made or taken away by the time the next one lands.
+#[derive(Default)]
+struct View {
+    born: HashSet<String>,
+    gone: HashSet<String>,
+}
+
+impl View {
+    /// The backup of `abs` when it will still be there as its step lands: a move earlier in the set may take it.
+    fn backup_of(&self, abs: &str) -> Option<String> {
+        let there = self.born.contains(abs) || (exists(abs) && !self.gone.contains(abs));
+        there.then(|| temp_for(abs))
+    }
+
+    fn after(&mut self, s: &Step) {
+        if let Some(from) = &s.source {
+            self.born.remove(from);
+            self.gone.insert(from.clone());
+        }
+        if s.staged.is_some() || s.source.is_some() {
+            self.gone.remove(&s.target);
+            self.born.insert(s.target.clone());
+        } else {
+            self.born.remove(&s.target);
+            self.gone.insert(s.target.clone());
+        }
+    }
 }
 
 /// The staging: parents made and each new file written beside its target; no target is touched.
 fn stage(rb: &mut Rollback<'_>, planned: &Planned) -> Result<Vec<Step>, Failed> {
-    let mut steps = Vec::new();
+    let mut steps: Vec<Step> = Vec::new();
+    let mut view = View::default();
     for a in &planned.acts {
+        if let Some(last) = steps.last() {
+            view.after(last);
+        }
         let (_, abs) = a.target();
         let abs = abs.to_string();
         match a {
@@ -209,7 +239,7 @@ fn stage(rb: &mut Rollback<'_>, planned: &Planned) -> Result<Vec<Step>, Failed> 
                 }
                 let tmp = stage_with(rb, &abs, &mut text.as_bytes())?;
                 steps.push(Step {
-                    backup: backup_of(&abs),
+                    backup: view.backup_of(&abs),
                     target: abs,
                     staged: Some(tmp),
                     source: None,
@@ -222,7 +252,7 @@ fn stage(rb: &mut Rollback<'_>, planned: &Planned) -> Result<Vec<Step>, Failed> 
                     continue;
                 }
                 steps.push(Step {
-                    backup: backup_of(&abs),
+                    backup: view.backup_of(&abs),
                     target: abs,
                     staged: None,
                     source: None,
@@ -234,7 +264,7 @@ fn stage(rb: &mut Rollback<'_>, planned: &Planned) -> Result<Vec<Step>, Failed> 
                 let tmp = stage_with(rb, &abs, &mut f)?;
                 let consumed = matches!(a, Act::Adopt { .. }).then(|| from.clone());
                 steps.push(Step {
-                    backup: backup_of(&abs),
+                    backup: view.backup_of(&abs),
                     target: abs,
                     staged: Some(tmp),
                     source: None,
@@ -247,7 +277,7 @@ fn stage(rb: &mut Rollback<'_>, planned: &Planned) -> Result<Vec<Step>, Failed> 
                     rb.made.push(d);
                 }
                 steps.push(Step {
-                    backup: backup_of(&abs),
+                    backup: view.backup_of(&abs),
                     target: abs,
                     staged: None,
                     source: Some(from.clone()),

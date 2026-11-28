@@ -15,9 +15,9 @@ use support::changes::{planned, seed, text, tree};
 use support::entries::Fx;
 
 /// The real disk until the Nth rename, where the process "dies": nothing after it runs, rollback included.
-struct Crash {
-    renames: AtomicUsize,
-    at: usize,
+pub struct Crash {
+    pub renames: AtomicUsize,
+    pub at: usize,
 }
 
 impl Fs for Crash {
