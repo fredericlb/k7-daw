@@ -1,4 +1,4 @@
-//! video_probe.rs — what a video file IS, asked of ffprobe: `probeArgs` and the facts read from its JSON (`video-prep/probe.ts`).
+//! video_probe.rs — what a video file IS, asked of ffprobe: its arguments and the facts read from its JSON.
 //! What a reader gets wrong: this is the pure half; the spawn is the front's, and the vectors (`tests/vectors/host-probe.json`)
 //! pin every JS coercion (`Number(x) || 0`, `a ?? b`, `Math.round`) this module spells by hand.
 

@@ -162,7 +162,7 @@ scripts/               Node harnesses that drive a running engine, not build ste
   warp-points.ts         a clip's INTERIOR warp points move the sound — rendered and measured,
                          since this is timing no TypeScript test can see (docs/warp.md)
   pad-effects.ts         a sequencer pad's `repeat` and `skip` reach the sound — same kind of
-                         proof, counting hits per pass (@studio/song docs/padEffects.md)
+                         proof, counting hits per pass (apps/k7-daw-wasm/song/docs/padEffects.md)
   quick-master.ts        what QuickMasterPlugin claims about a SOUND, rendered and measured:
                          the ceiling really is a ceiling, width 0 really is mono, and the
                          three bands really sum back flat. The only coverage that plugin has —
@@ -221,13 +221,13 @@ lock protects, when a session is reaped) with its TypeScript half in
 `audit-stabilite.md` (the standing audit of this engine's own stability and speed — read it
 before touching the audio callback, `applyFull`, or the build flags),
 `builtinParams.md`, `namPlugin.md`,
-`quickMaster.md` (why that one is compiled rather than a `jsdsp` graph, the allpass the three-way
+`quickMaster.md` (why that one is compiled rather than a `dsp` graph, the allpass the three-way
 split needs, and what its ceiling really guarantees),
 `sfzPlugin.md` (why sfizz, the C++17 island it is built as, and loading an instrument off the audio thread),
 `surgePlugin.md` (why Surge, which commit and which half of it, the fetch, the macros, and what it costs),
 `patternPlugin.md` (why the engine plays pattern lanes, why QuickJS, how a file's events are shared
 between its lanes, samples, the epoch rule, the offline-render path, and what is not yet proven),
-`dspGraph.md` (the graph model `@studio/dsp` emits, and the three places the audio thread is kept
+`dspGraph.md` (the graph model the song crate decodes from a `dsp.k7x`, and the three places the audio thread is kept
 from allocating — read it before adding a node kind),
 `sidechain.md` (a module's second input),
 `warp.md` (a clip's stretch map: which half is auto-tempo and which is the warp map, and why loop
@@ -253,7 +253,7 @@ core needs, the resampler and the latency it reports, and each module's choices)
 ### ProjectDoc and ProjectDiff
 
 `ProjectDoc` is the plain data model the song layer sends (tracks, clips, MIDI notes,
-plugins, sends). It must mirror `@studio/song`'s `ProjectDoc` (TypeScript) and the
+plugins, sends). It must mirror the song crate's `ProjectDoc` and the
 JSON on the wire (`@studio/engine-protocol`).
 
 `ProjectDiff` does the smart work: `diff()` the incoming doc against the current one and

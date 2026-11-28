@@ -1,4 +1,4 @@
-// dsp_literal/mod.rs — a DSP module's graph written as k7x data (`dsp.k7x`), decoded into the JSON @studio/dsp's builder prints.
+// dsp_literal/mod.rs — a DSP module's graph written as k7x data (`dsp.k7x`), decoded into the graph JSON the engine reads.
 // A reader would get wrong that this evaluates anything: a name reads an EARLIER node, `repeat` copies an item, nothing computes.
 // The compile reads it on every build, with no cache; the vocabulary and the parity rules are docs/dsp-literal-plan.md.
 

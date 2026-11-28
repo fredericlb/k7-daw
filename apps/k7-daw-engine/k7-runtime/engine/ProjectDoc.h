@@ -77,7 +77,7 @@ struct NoteDoc {
     int channel = 0;
     double rel = 1.0;     // release velocity 0..1
 
-    // A PAD's two effects, UNREALISED — `repeat` retriggers inside the note, `skip` silences every Nth pass; 0 == none (@studio/song docs/padEffects.md).
+    // A PAD's two effects, UNREALISED — `repeat` retriggers inside the note, `skip` silences every Nth pass; 0 == none (apps/k7-daw-wasm/song/docs/padEffects.md).
     int repeat = 0;
     int skip = 0;
 

@@ -1,5 +1,5 @@
-// dsp_literal/nodes.rs — the vocabulary: each builder call of @studio/dsp, the inputs it takes and the JSON node it records.
-// A reader would get wrong the key order: it differs by family (`out` before `in` for amul, after `k` for lfo), copied from index.ts.
+// dsp_literal/nodes.rs — the vocabulary: each word, the inputs it takes and the JSON node it records.
+// A reader would get wrong the key order: it differs by family (`out` before `in` for amul, after `k` for lfo), and the frozen vectors compare bytes.
 
 use super::json::J;
 use super::{Ctx, Made, R, Rate, Val, fail, finite};

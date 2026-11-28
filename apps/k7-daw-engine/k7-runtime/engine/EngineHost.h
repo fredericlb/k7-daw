@@ -580,7 +580,7 @@ std::string previousLoadDeath();
 // The last external plugin the previous engine started loading, whether or not the load returned; empty when none.
 std::string previousLastPlugin();
 
-// Decode one file to stdout — a JSON header line, then interleaved float32 frames; what is measured from them is @studio/audio-analysis's. docs/cliModes.md.
+// Decode one file to stdout — a JSON header line, then interleaved float32 frames; what is measured from them is the waveform crate's. docs/cliModes.md.
 int decodeToStdout(const std::string& audioPath);
 
 // `NormalizeItem`, `normalizeClips` and `--normalize` are gone: normalising is a treatment now, a chain naming the library's `normalize` module, bounced by `--render`.
