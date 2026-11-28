@@ -5,8 +5,6 @@ edition = "2024"
 description = "k7x, the text of a workspace's files: its reader (the tree in a bumpalo arena), its document editor and printer, and the editor's outline."
 publish = false
 
-[workspace]
-
 [dependencies]
 bumpalo = { version = "3.20", features = ["collections"] }
 
@@ -18,13 +16,3 @@ crate-type = ["rlib"]
 [[bin]]
 name = "k7x-bench"
 path = "src/bin/k7x-bench.rs"
-
-# The corpus vectors edit 1,274 files over 60 ops each: unoptimized, that is 16 s.
-[profile.dev.package.k7x]
-opt-level = 2
-
-[profile.release]
-lto = true
-codegen-units = 1
-panic = "abort"
-strip = true

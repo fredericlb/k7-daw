@@ -4,15 +4,11 @@ version = "0.1.0"
 edition = "2024"
 description = "The audio the backend, the supervisor and the page share: the arithmetic of a {file}.cache sidecar, a decoder, encoders, a loudness meter, a trim window and the WebM duration patch."
 publish = false
+# A member of the browser's workspace, which k7-wasm links it from; the backend's excludes it.
+workspace = "../../../k7-daw-wasm"
 
 [lib]
 path = "src/lib.rs"
-
-[profile.release]
-lto = true
-codegen-units = 1
-panic = "abort"
-strip = true
 
 [features]
 # The decoder, for a host with no ffmpeg and no engine; the page's WebAssembly module takes the crate without it.

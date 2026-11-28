@@ -25,10 +25,3 @@ insta = { version = "1", features = ["json"] }
 default = ["disk"]
 disk = []
 ts = ["dep:ts-rs", "song-schema/ts"]
-
-# The hostile tests hold a five-second bound, which unoptimized code misses on a loaded CI container.
-[profile.dev]
-opt-level = 1
-
-[profile.dev.package.sha2]
-opt-level = 3

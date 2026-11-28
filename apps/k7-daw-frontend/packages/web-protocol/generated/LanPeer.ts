@@ -13,7 +13,7 @@ export type LanPeer = {
    */
   reached: boolean;
   /**
-   * It gave this device its token, so the door answers it.
+   * It gave this device its door key, so the door answers it.
    */
   trusted: boolean;
 };

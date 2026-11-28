@@ -3,7 +3,7 @@
 // What a reader gets wrong: when the base cannot be fetched or read, it prints both; skipping on a doubt is never the answer.
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { standalone } from "../../../../scripts/agent/crates.mjs";
+import { BROWSER, members } from "../../../../scripts/agent/crates.mjs";
 
 const git = (...args) =>
   execFileSync("git", args, {
@@ -21,7 +21,7 @@ const ALL = [
 ];
 
 export function areasFor(files) {
-  const browser = standalone().map((dir) => `${dir}/`);
+  const browser = [BROWSER, ...members(BROWSER)].map((dir) => `${dir}/`);
   // The backend links the song crate, so a browser change also runs the backend.
   const backend = ["apps/k7-daw-backend/", "package-lock.json", ...browser];
   const hit = (prefixes) =>

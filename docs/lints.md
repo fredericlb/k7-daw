@@ -37,8 +37,7 @@ flips it by changing one constant, and `scripts/check-cargo-locks.test.mjs` prov
 lock that pins it (`scripts/fixtures/locks/`). `ci:local` runs it beside `lint:docs`.
 
 Every workspace is held the same way, and none is listed by hand: `scripts/agent/crates.mjs` reads the tracked
-`Cargo.toml` files, and each one outside the backend's `members` is a workspace with its own lock
-(`apps/k7-daw-wasm/song-schema/docs/wasmBoundary.md`, `apps/k7-daw-wasm/song/docs/rustCompiler.md`).
+`Cargo.toml` files and the members of the backend's and the browser's workspaces (`docs/rust-builds.md`).
 `lint:rustfmt`, `mac-checks.sh`, `win-clippy.sh` and `areas.mjs` read the same list, and
 `scripts/agent/crates.test.mjs` (run by `gate.sh` and `lint:locks`) fails on a crate that no check covers.
 

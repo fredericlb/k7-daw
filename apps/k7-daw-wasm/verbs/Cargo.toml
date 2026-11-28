@@ -23,12 +23,3 @@ song-edit = { path = "../song-edit" }
 serde = { version = "1", features = ["derive"] }
 indexmap = "2"
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
-
-[dev-dependencies]
-
-# Every step of a vector compiles its project: unoptimized, the compile and the k7x editor are slow.
-[profile.dev.package.k7x]
-opt-level = 2
-
-[profile.dev.package.song]
-opt-level = 1
