@@ -38,7 +38,7 @@ function findEnvFile(): string {
 }
 
 /** The backend's settings as env.yaml gives them, which a spec reads to act as the instance does. */
-export function backendEnv(): Record<string, string | undefined> {
+function backendEnv(): Record<string, string | undefined> {
   return loadServiceEnv(SERVICE, findEnvFile());
 }
 

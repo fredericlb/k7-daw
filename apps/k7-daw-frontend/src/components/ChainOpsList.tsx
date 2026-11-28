@@ -21,7 +21,7 @@ interface ListProps {
   onPick: (chain: string) => void;
 }
 
-export function ChainOpsList({
+function ChainOpsList({
   search,
   onSearch,
   ops,

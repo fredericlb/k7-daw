@@ -7,19 +7,10 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { workspaces } from "./agent/crates.mjs";
 import { DENY, denied } from "./cargoLockDeny.mjs";
 
-const LOCKED = [
-  "apps/k7-daw-backend",
-  "apps/k7-daw-desktop/src-tauri",
-  "apps/k7-daw-wasm/song-schema",
-  "apps/k7-daw-wasm/chains",
-  "apps/k7-daw-wasm/turntables",
-  "apps/k7-daw-wasm/put-on",
-  "apps/k7-daw-wasm/git-rules",
-  "apps/k7-daw-wasm/k7-wasm",
-  "apps/k7-daw-wasm/song",
-];
+const LOCKED = workspaces();
 
 const refused = LOCKED.flatMap((dir) => {
   const lock = join(dir, "Cargo.lock");

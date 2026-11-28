@@ -2,11 +2,8 @@
 // sequence's (`keys-seq-1`) are generated, so they read as their lane plus a take bar or a number;
 // a clip someone named is shown as named. The id stays the tooltip's — docs/timeline.md. The split is Rust's (song/src/reads/misc.rs).
 
-import { type ClipNameParts, clipNameParts } from "@studio/k7-wasm/reads";
+import { clipNameParts } from "@studio/k7-wasm/reads";
 import { trackLabel } from "@studio/k7-wasm/track";
-
-export type { ClipNameParts };
-export { clipNameParts };
 
 /** The words a shown name is spelled with — the app's messages, passed in so this stays pure. */
 export interface ClipNameWords {

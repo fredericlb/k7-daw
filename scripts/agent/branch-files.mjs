@@ -24,6 +24,7 @@ export const WIDE = [
   "scripts/agent/affected-crates.mjs",
   "scripts/agent/affected-tests.mjs",
   "scripts/agent/branch-files.mjs",
+  "scripts/agent/crates.mjs",
   "scripts/agent/gate.sh",
 ];
 

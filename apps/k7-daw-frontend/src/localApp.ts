@@ -13,7 +13,7 @@ export interface LocalApp {
 let asked: Promise<LocalApp | null> | null = null;
 
 /** The answer, asked once: null on a server, or when the backend could not be reached. */
-export function localApp(): Promise<LocalApp | null> {
+function localApp(): Promise<LocalApp | null> {
   asked ??= fetch("/api/local", { cache: "no-store" })
     .then((r) => (r.ok ? (r.json() as Promise<LocalApp>) : null))
     .catch(() => null);

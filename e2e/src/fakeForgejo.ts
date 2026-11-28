@@ -14,7 +14,7 @@ export interface FakeForgejo {
 
 const CLIENT_ID = "e2e-forgejo";
 /** Forgejo's built-in "Git Credential Manager" client, registered with `http://127.0.0.1` alone. */
-export const BUILTIN_CLIENT_ID = "e90ee53c-94e2-48ac-9358-a874fb9e0662";
+const BUILTIN_CLIENT_ID = "e90ee53c-94e2-48ac-9358-a874fb9e0662";
 const LOGIN = "fred";
 
 /** Listens on `port`, listing `repos` (name, topics, ssh address) for the signed-in account. */

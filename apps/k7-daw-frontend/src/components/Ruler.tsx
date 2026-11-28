@@ -5,7 +5,6 @@
 
 import {
   type RulerMode,
-  type RulerTick,
   rulerScale,
   rulerTicks,
 } from "@studio/k7-wasm/gestureTicks";
@@ -15,7 +14,7 @@ import { labelled, nearestTick } from "@studio/ui-timeline/ticks";
 import { memo, type RefObject } from "react";
 import { m } from "../paraglide/messages.js";
 
-export { type RulerMode, type RulerTick, rulerScale, rulerTicks };
+export { type RulerMode, rulerScale, rulerTicks };
 
 /** How far past each edge the ticks are still built, in px — a scroll must reveal lines, not a bare strip. */
 const VIEW_MARGIN_PX = 400;

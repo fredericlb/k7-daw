@@ -21,7 +21,7 @@ ours starts goes through it: the dev session's `k7-front` and desktop app (`dev-
 | outside Windows the port moved by `100 × (uid % 100)` (`userPort` in `apps/k7-daw-engine/scripts/sccache.mjs`), a `SCCACHE_SERVER_PORT` already set kept | a server writes its outputs as the user who started it: one account's builds through another's server fail on `Permission denied` |
 | 10 GB for the cache | the disk is shared with the engine's build folders |
 | a target folder named with `--target-dir`, never `CARGO_TARGET_DIR` | sccache puts every `CARGO_*` variable in its key: a per-branch `CARGO_TARGET_DIR` would make each branch miss what the others compiled |
-| the browser crates in their own target folder beside the backend's (`<target>-browser`, `scripts/agent/mac-checks.sh`) | `waveform` is a `cdylib` too, so Cargo names its rlib without a hash: the backend's build (`encode`) and `k7-wasm`'s (no feature) write the same file, and the last one wins |
+| the browser crates in their own target folder beside the backend's (`<target>-browser`, `scripts/agent/mac-checks.sh`) | `waveform` is a `cdylib` too, so Cargo names its rlib without a hash: the backend's build (`encode`) and `k7-wasm`'s (no feature) write the same file, and the last one wins; `waveform`'s own check (`--features encode`) takes a third, `<target>-browser-waveform` |
 
 What sccache does not cache: a workspace crate built incrementally (every workspace member in a
 debug build), a `bin`, `cdylib` or `proc-macro` crate, and a compile whose paths changed. What it
@@ -93,7 +93,7 @@ code): that one still needs a Windows machine.
 
 | choice | why |
 |---|---|
-| an area the branch did not touch since `main` is skipped: `backend` (`apps/k7-daw-backend`, the lockfile) and `browser` (the crates of `apps/k7-daw-wasm`); a browser change runs both, since `k7-compile` links the song crate (`apps/k7-daw-engine/scripts/ci/areas.mjs`) | a branch in one area paid for the other's clippy and tests on every round |
+| an area the branch did not touch since `main` is skipped: `backend` (`apps/k7-daw-backend`, the lockfile) and `browser` (every standalone crate but the desktop app, `waveform` included); a browser change runs both, since the backend links the song crate (`apps/k7-daw-engine/scripts/ci/areas.mjs`) | a branch in one area paid for the other's clippy and tests on every round |
 | a change to the checks' own scripts or the workflows run everything, and so does a base that cannot be fetched | a skip on a doubt would pass a branch nothing checked |
 | nextest for the browser crates too | it spreads the test binaries over the cores; none of the three crates holds a doctest, which nextest does not run |
 | no incremental build in the native checks (`CARGO_INCREMENTAL=0`), and no folder copied for a new branch | the incremental caches were most of a target folder's writes and sccache caches no crate built that way; sccache brings back the dependencies a copy would, writing only what a build reads |

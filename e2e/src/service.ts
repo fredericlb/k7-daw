@@ -303,20 +303,8 @@ export const spelledOnWindows = (path: string): boolean =>
 /** The path module the service's own paths are spelled in: Windows when its root has a drive. */
 const pathOf = (root: string) => (spelledOnWindows(root) ? win32 : posix);
 
-/** Whether the SERVER runs on Windows, from the root its file service spells for Examples; the runner's own is no clue. */
-export async function serverOnWindows(): Promise<boolean> {
-  const svc = await Service.connect();
-  try {
-    const r = await svc.get<{ root?: string }>("/workspace", "Examples");
-    expect(r.status, JSON.stringify(r.body)).toBe(200);
-    return spelledOnWindows(r.body.root ?? "");
-  } finally {
-    await svc.dispose();
-  }
-}
-
 /** `<name>-<12 hex of sha256 of the absolute path>`: how a journal or a capture log names its folder. */
-export function hashedName(abs: string): string {
+function hashedName(abs: string): string {
   const p = pathOf(abs);
   const name = p.basename(abs).replace(/[^\w.-]+/g, "_") || "project";
   return `${name}-${createHash("sha256").update(abs).digest("hex").slice(0, 12)}`;
@@ -335,8 +323,7 @@ export const markerFile = (ws: string): string =>
   join(serviceDir(), "workspace", ".active-projects", ws);
 
 /** A random id written by a scaffold or a verb, for a text compared with its ids blanked. */
-export const UUID =
-  /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
+const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
 
 /** `text` with every id as `<id>`. */
 export const blankIds = (text: string): string => text.replace(UUID, "<id>");
@@ -355,12 +342,3 @@ export function filesUnder(dir: string, rel = ""): string[] {
 /** The sha256 of `bytes`, as hex. */
 export const sha = (bytes: Buffer | string): string =>
   createHash("sha256").update(bytes).digest("hex");
-
-/** One `.jsonl` file's lines, parsed. */
-export const jsonLines = (file: string): Json[] =>
-  existsSync(file)
-    ? readFileSync(file, "utf8")
-        .split("\n")
-        .filter(Boolean)
-        .map((l) => JSON.parse(l))
-    : [];

@@ -6,7 +6,6 @@ import {
   chainRefFromCreate,
   createForGraphCommand,
   type GraphNames,
-  laneOfArrow as laneOf,
   nodeNameFor as nameFor,
   nodeNewRefArg,
   type PendingInsert,
@@ -35,12 +34,6 @@ function namesOf(graph: Partial<WebGraph>): GraphNames {
     curves: Object.keys(graph.curves ?? {}),
   };
 }
-
-/** The lane a `+` on this arrow drops onto: a chain is called after its lane, so the key is the answer, port or no port. */
-export const laneOfArrow = (
-  graph: Pick<WebGraph, "chains">,
-  before: string | null | undefined,
-): string | null => laneOf(namesOf(graph), before);
 
 /** What a node of `module` dropped on this arrow should be called. */
 export const nodeNameFor = (

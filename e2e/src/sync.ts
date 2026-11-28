@@ -22,7 +22,7 @@ export const NO_FILES_ROOT =
   "CONFORMANCE_FILES_ROOT is the backend's STUDIO_FILES_ROOT";
 
 /** An account's folder name: the email's every non-alphanumeric as `_`, and ten hex of its sha256. */
-export function accountKey(email: string): string {
+function accountKey(email: string): string {
   const hash = createHash("sha256").update(email).digest("hex").slice(0, 10);
   return `${email.replace(/[^a-zA-Z0-9]/g, "_")}-${hash}`;
 }

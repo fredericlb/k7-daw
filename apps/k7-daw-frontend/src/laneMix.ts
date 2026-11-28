@@ -5,7 +5,7 @@ import { laneMix as read } from "@studio/k7-wasm/reads";
 import type { WebGroup, WebTrack, WebVideoTrack } from "./types";
 
 /** What a lane reads as: its own flags and its group's together. */
-export interface Eff {
+interface Eff {
   mute: boolean;
   solo: boolean;
 }

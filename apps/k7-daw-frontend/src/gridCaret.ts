@@ -3,13 +3,6 @@
 
 import type { Clipboard, MaybeClipboard } from "@studio/k7-wasm/clipboard";
 
-export type {
-  GridBounds,
-  GridBox,
-  GridCell,
-  GridSelection,
-} from "@studio/k7-wasm/gesture";
-
 /** What the shell drives on whichever clip grid is on screen — a handle rather than props, because these are COMMANDS. */
 export interface ClipGridHandle {
   /** `v` — caret ⇄ rectangle. */
