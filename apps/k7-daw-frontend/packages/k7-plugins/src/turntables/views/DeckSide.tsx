@@ -12,16 +12,17 @@ import {
   RECORD_DRAG_TYPE,
   type RecordDrag,
 } from "@studio/ui/record-drag";
-import { type CSSProperties, useState } from "react";
+import { useState } from "react";
 import { m } from "../../paraglide/messages.js";
 import type { DeckId, DeckLoads, DeckTempo } from "../deckVocabulary";
-import { type DeskLayout, deckMinWidth } from "../deskLayout";
+import type { DeskLayout } from "../deskLayout";
 import type { DeckSet } from "../useDeckSet";
 import type { Envelope } from "../waveform";
 import { BpmFader } from "./BpmFader";
 import { ChannelStrip, StemStrip } from "./ChannelStrip";
 import { CueButtons } from "./CueButtons";
 import { LoopRow } from "./LoopRow";
+import { deckAttr, LIT, NEON_PANEL } from "./neon";
 import { Vinyl } from "./Vinyl";
 import { Waveform } from "./Waveform";
 
@@ -46,7 +47,9 @@ function DeckPlay({
     <Button
       size="sm"
       // Full width and the same height as KEY above it: the foot of the column is one block of two.
-      className="h-12 w-full shrink-0 px-0"
+      className={`h-12 w-full shrink-0 rounded-lg px-0 ${
+        running ? LIT : "border-neon/50 [&_svg]:text-neon"
+      }`}
       variant={running ? "default" : "secondary"}
       disabled={!onToggle}
       title={
@@ -69,16 +72,18 @@ export function DeckPick({
   side,
   title,
   onPick,
+  comfy = false,
 }: {
   side: "A" | "B";
   title: string | null;
   onPick: () => void;
+  comfy?: boolean;
 }) {
   return (
     <Button
       size="sm"
-      // `h-8` is `PICK` in ../deskLayout.ts, which reserves the row this button stands in.
-      className="h-8 min-w-0 max-w-40 px-3"
+      // `h-8` is `PICK` in ../deskLayout.ts, which reserves the row this button stands in; a finger's is 44.
+      className={`min-w-0 max-w-40 border-neon/40 px-3 ${comfy ? "h-11" : "h-8"}`}
       variant={title ? "secondary" : "outline"}
       title={title ? m["vinyl.change"]() : m["vinyl.choose"]()}
       onClick={onPick}
@@ -237,10 +242,12 @@ export function DeckSide({
   /** Drive the record by hand — absent for the same reason: a clip cannot be scratched. */
   onScratch?: (rate: number | null) => void;
 }) {
+  const { stacked, comfy } = layout;
   const fader = (
     // The tempo column, with THIS deck's transport at the foot of it — under KEY, docs/mix.md.
-    <div className="flex h-full w-14 shrink-0 flex-col items-center gap-1">
+    <div className="flex w-14 shrink-0 flex-col items-center gap-1 self-stretch">
       <BpmFader
+        comfy={comfy}
         natural={tempo?.natural ?? 0}
         target={tempo?.target ?? 0}
         driven={driven}
@@ -277,13 +284,26 @@ export function DeckSide({
     />
   );
 
+  const stemBlock = (
+    <StemStrip
+      stems={stems}
+      live={stemLive}
+      ready={stemsReady}
+      layout={layout.strip}
+      columns={layout.stemColumns}
+      onStem={onStem}
+    />
+  );
+
   const [over, setOver] = useState(false);
   return (
     // The WHOLE deck takes the drop, knobs included: aiming at the record's label is a gesture for a mouse at rest.
     // biome-ignore lint/a11y/noStaticElementInteractions: a drop has no keyboard form; the vinyl's button is the one that has.
     <section
-      className={`flex min-w-0 flex-1 gap-2 rounded-lg max-md:min-w-[var(--deck-min)] ${over ? "outline outline-2 outline-primary/70" : ""}`}
-      style={{ "--deck-min": `${deckMinWidth(layout)}px` } as CSSProperties}
+      data-deck={deckAttr(side)}
+      className={`flex min-w-0 flex-1 gap-2 rounded-2xl bg-linear-to-b from-neon/8 to-transparent p-1.5 ${NEON_PANEL} ${
+        stacked ? "flex-col" : ""
+      } ${over ? "outline outline-2 outline-neon" : ""}`}
       onDragOver={(e) => {
         if (!e.dataTransfer.types.includes(RECORD_DRAG_TYPE)) return;
         // Both, and in this order: without preventDefault the browser refuses the drop without a word.
@@ -304,8 +324,8 @@ export function DeckSide({
         onDropSong(drag);
       }}
     >
-      {/* Tempo on the OUTER edge and shaping on the INNER one, so the desk reads as a mirror. */}
-      {side === "A" ? fader : strip}
+      {/* Tempo on the OUTER edge and shaping on the INNER one, so the desk reads as a mirror; stacked, they share a row under the rest. */}
+      {stacked ? null : side === "A" ? fader : strip}
       <div className="flex min-w-0 flex-1 flex-col items-center gap-3">
         {/* The STEMS beside the record and to its LEFT, above the waveform — ../../docs/stems.md.
             `flex-1` and not `shrink-0`: this row takes whatever the block below leaves, and its own
@@ -313,13 +333,7 @@ export function DeckSide({
             that space rather than at the top of it. No `min-h-0`, so it can never shrink under the
             record it is holding. See ../../docs/deskLayout.md. */}
         <div className="flex flex-1 items-center justify-center gap-2">
-          <StemStrip
-            stems={stems}
-            live={stemLive}
-            ready={stemsReady}
-            layout={layout.strip}
-            onStem={onStem}
-          />
+          {stacked ? null : stemBlock}
           {/* The record when the deck is tall enough for one, else its label alone — ../../docs/deskLayout.md. */}
           {layout.vinyl > 0 ? (
             <Vinyl
@@ -342,7 +356,12 @@ export function DeckSide({
               onScratch={onScratch}
             />
           ) : (
-            <DeckPick side={side} title={load?.title ?? null} onPick={onPick} />
+            <DeckPick
+              side={side}
+              title={load?.title ?? null}
+              onPick={onPick}
+              comfy={comfy}
+            />
           )}
         </div>
         {/* The waveform and everything under it sit at the FOOT of the column: `deskLayout` caps the
@@ -372,6 +391,8 @@ export function DeckSide({
             // The deck's OWN needle, read on the way down: no deck follows the transport any more.
             now={needle}
             disabled={!load}
+            columns={layout.cueColumns}
+            height={layout.cueKey}
           />
           {/* Under them, and greyed the same way: a loop is a length in BEATS, so it wants a grid. */}
           <LoopRow
@@ -386,6 +407,8 @@ export function DeckSide({
             onLength={loop.onLength}
             onResize={loop.onResize}
             onRoll={loop.onRoll}
+            columns={layout.loopColumns}
+            height={layout.loopKey}
           />
           {/* What is loaded, in words: it earns its line only where the record's label is absent. */}
           {layout.title ? (
@@ -395,7 +418,17 @@ export function DeckSide({
           ) : null}
         </div>
       </div>
-      {side === "B" ? fader : strip}
+      {stacked ? (
+        <div className="flex w-full items-stretch justify-between gap-2">
+          {side === "A" ? fader : strip}
+          {stemBlock}
+          {side === "A" ? strip : fader}
+        </div>
+      ) : side === "B" ? (
+        fader
+      ) : (
+        strip
+      )}
     </section>
   );
 }

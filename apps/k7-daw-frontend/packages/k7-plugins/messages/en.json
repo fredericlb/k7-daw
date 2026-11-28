@@ -48,6 +48,7 @@
   "cue.noSong": "cue {n} — this deck needs a song",
   "cue.free": "cue {n} — press and hold to put it here",
   "cue.set": "cue {n} at {at} — tap to go there, hold to set it again",
+  "desk.mixer": "mixer",
   "deck.empty": "deck {side} is empty — nothing to start",
   "deck.stop": "stop deck {side} — the other one carries on",
   "deck.start": "start deck {side} on its own",

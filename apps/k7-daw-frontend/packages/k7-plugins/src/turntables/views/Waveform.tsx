@@ -21,12 +21,21 @@ import {
   xOf,
 } from "../waveform";
 import { useInSight } from "./inSight";
+import { NEON_PANEL } from "./neon";
 
-/** Yellow for the inferred grid, grey for the measured transients — the louder colour is what you mix on. */
-const BEAT = "#facc15";
-/** The downbeat, a different HUE rather than a brighter yellow: at a glance you are counting bars. */
-const BAR = "#f97316";
-const TRANSIENT = "rgba(148,163,184,0.55)";
+/** The band's colours, off the tokens of the element drawn in: its deck's neon is the loop's. A canvas cannot take `var()`. */
+function bandColours(el: Element) {
+  const css = getComputedStyle(el);
+  const read = (name: string) => css.getPropertyValue(name).trim();
+  return {
+    // Yellow for the inferred grid, grey for the measured transients — the louder colour is what you mix on.
+    beat: read("--k7-wave-beat"),
+    bar: read("--k7-wave-bar"),
+    transient: read("--k7-wave-transient"),
+    quiet: read("--k7-wave-quiet"),
+    loop: read("--k7-neon"),
+  };
+}
 let playhead = "";
 /** The host's playhead colour from k7's tokens (index.css), read at the first draw rather than at import, when the sheet may not be in yet; a canvas cannot take `var()`. */
 function playheadColour(): string {
@@ -166,6 +175,8 @@ export function Waveform({
     const ctx = el.getContext("2d");
     if (!ctx) return;
     let frame = 0;
+    // Read once per effect, never per frame: a computed style in the loop would force a style pass.
+    const colours = bandColours(el);
     // What the canvas shows now, as size and position: equal next frame, there is nothing to paint.
     let drawn = "";
     // Sized by an observer, never read in the frame: `clientWidth` there forces a layout per deck per frame.
@@ -214,7 +225,7 @@ export function Waveform({
 
       const mid = Math.round(h / 2) + 0.5;
       if (!envelope) {
-        ctx.fillStyle = "rgba(148,163,184,0.35)";
+        ctx.fillStyle = colours.transient;
         ctx.fillRect(0, mid - 0.5, w, 1);
         return true;
       }
@@ -242,36 +253,41 @@ export function Waveform({
 
       // --- the loop, UNDER the grid: it is a region and the beats have to stay readable on it ---
       if (loop) {
-        ctx.fillStyle = "rgba(245,158,11,0.18)";
+        ctx.fillStyle = colours.loop;
         const a = xPx(loop.start);
+        ctx.globalAlpha = 0.22;
         ctx.fillRect(a, 0, xPx(loop.end) - a, h);
-        ctx.fillStyle = "rgba(245,158,11,0.9)";
+        ctx.globalAlpha = 1;
         for (const edge of [loop.start, loop.end])
-          ctx.fillRect(Math.round(xPx(edge)), 0, 1, h);
+          ctx.fillRect(Math.round(xPx(edge)) - 1, 0, 2, h);
       }
 
       // --- the transients, behind the beats -------------------------------------------
-      ctx.fillStyle = TRANSIENT;
+      ctx.fillStyle = colours.transient;
       for (const t of transientsIn(envelope, from, to))
         ctx.fillRect(Math.round(xPx(t)), 0, 1, h);
 
       // --- the beats, on top, because the grid is what you line up ---------------------
-      ctx.fillStyle = BEAT;
+      ctx.fillStyle = colours.beat;
       for (const b of beatsIn(envelope, from, to))
         ctx.fillRect(Math.round(xPx(b)), 0, 1, h);
 
       // --- and the BARS over those, wider and drawn AFTER, so a downbeat is orange and not flanked ---
-      ctx.fillStyle = BAR;
+      ctx.fillStyle = colours.bar;
       for (const b of barsIn(envelope, from, to))
         ctx.fillRect(Math.round(xPx(b)) - 1, 0, 2, h);
 
       // --- the playhead, dead centre and never anywhere else --------------------------
       ctx.fillStyle = playheadColour();
+      // A soft halo as two faint bars: a canvas shadow blur would cost every frame.
+      ctx.globalAlpha = 0.25;
+      ctx.fillRect(Math.round(w / 2) - 2, 0, 5, h);
+      ctx.globalAlpha = 1;
       ctx.fillRect(Math.round(w / 2), 0, 1, h);
 
       // --- elapsed and remaining: they also make MOVEMENT visible, which a quiet intro hides ---
       ctx.font = "10px ui-monospace, monospace";
-      ctx.fillStyle = "rgba(148,163,184,0.9)";
+      ctx.fillStyle = colours.quiet;
       ctx.textBaseline = "bottom";
       ctx.fillText(mmss(Math.max(0, at)), 4, h - 3);
       const left = mmss(Math.min(0, at - envelope.seconds));
@@ -314,7 +330,7 @@ export function Waveform({
 
   return (
     <div
-      className={`relative w-full shrink-0 overflow-hidden rounded-md bg-row/40 ${
+      className={`relative w-full shrink-0 overflow-hidden rounded-lg bg-row/40 ${NEON_PANEL} ${
         onShove ? "cursor-ew-resize touch-none" : ""
       }`}
       style={{ height: `${height}px` }}

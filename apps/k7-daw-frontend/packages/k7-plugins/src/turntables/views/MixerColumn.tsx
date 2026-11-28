@@ -22,24 +22,13 @@ import { useEffect, useRef, useState } from "react";
 import { m } from "../../paraglide/messages.js";
 import { type DeckId, LEVEL_DB, MIX_CENTRE } from "../deckVocabulary";
 import { type DeskLayout, underWave } from "../deskLayout";
-import {
-  CHANNEL_INPUT,
-  CROSSFADER_INPUT,
-  notchAt,
-  RAIL_H,
-  RAIL_V,
-} from "./faderStyles";
+import { Crossfader } from "./Crossfader";
+import { CHANNEL_INPUT, notchAt, RAIL_V } from "./faderStyles";
 import { useInSight } from "./inSight";
+import { deckAttr, LIT, NEON_PANEL, UNLIT } from "./neon";
 
 /** `gap-3` between the column's stacked pieces — the same one the deck columns use. */
 const GAP = 12;
-
-/** How far the CROSSFADER reaches past this column, each side: the deck row's `gap-4`, the channel
- * strip's `w-16`, and the deck section's `gap-2`. That is the distance from this column's edge to
- * the edge of a deck's cue row, which is where that fader must end — ../../docs/mix.md.
- *
- * The channel faders above it do NOT bleed: they are per-deck controls and stay in their column. */
-export const CROSSFADE_BLEED = 16 + 64 + 8;
 
 /** Stood in for a host that provides no store, so the hooks below stay unconditional.
  *
@@ -75,13 +64,13 @@ function Meter({ db }: { db: number }) {
   const fill = meterFill(db);
   return (
     <div
-      className="relative w-1.5 shrink-0 overflow-hidden rounded-full bg-fg-1/15"
+      className="relative w-2 shrink-0 overflow-hidden rounded-full border border-neon/40 bg-fg-1/10 shadow-[0_0_8px_-2px] shadow-neon/60"
       data-testid="deck-meter"
       title={m["meter.level"]({ value: dbText(db) })}
     >
       {/* Scaled and not resized: a height would reflow this column every frame the engine speaks. */}
       <div
-        className={`absolute inset-x-0 bottom-0 h-full origin-bottom rounded-full ${
+        className={`absolute inset-x-0 bottom-0 h-full origin-bottom rounded-full will-change-transform ${
           ZONE_FILL[meterZone(db)]
         }`}
         style={{ transform: `scaleY(${fill})` }}
@@ -123,9 +112,9 @@ export function MasterMeter() {
         value: dbText(db),
       })}
     >
-      <div className="relative h-1.5 w-20 overflow-hidden rounded-full bg-fg-1/15">
+      <div className="relative h-2 w-20 overflow-hidden rounded-full border border-neon/40 bg-fg-1/10 shadow-[0_0_8px_-2px] shadow-neon/60">
         <div
-          className={`absolute inset-y-0 left-0 w-full origin-left rounded-full ${
+          className={`absolute inset-y-0 left-0 w-full origin-left rounded-full will-change-transform ${
             ZONE_FILL[meterZone(db)]
           }`}
           style={{ transform: `scaleX(${meterFill(db)})` }}
@@ -151,7 +140,9 @@ function ChannelFader({
   live,
   level,
   onChange,
+  comfy,
 }: {
+  comfy: boolean;
   side: "A" | "B";
   /** What the METER reads — the strip, PRE-fader, which is what a trim is set against. */
   db: number;
@@ -163,14 +154,19 @@ function ChannelFader({
 }) {
   const [lo, hi] = LEVEL_DB;
   return (
-    <div className="flex min-h-0 flex-1 flex-col items-center gap-1">
+    <div
+      data-deck={deckAttr(side)}
+      className="flex min-h-0 flex-1 flex-col items-center gap-1"
+    >
       <div className="flex min-h-0 flex-1 items-stretch justify-center gap-1.5">
         {/* The rail and the unity notch behind a transparent native range, upright by writing mode (faderStyles.ts, docs/turntables/mix.md). */}
-        <div className={`relative flex w-4 ${live ? "" : "opacity-40"}`}>
+        <div
+          className={`relative flex ${comfy ? "w-11" : "w-4"} ${live ? "" : "opacity-40"}`}
+        >
           <span aria-hidden="true" className={RAIL_V} />
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute left-1/2 h-px w-3 -translate-x-1/2 translate-y-1/2 bg-fg-1/40"
+            className="pointer-events-none absolute left-1/2 h-px w-5 -translate-x-1/2 translate-y-1/2 bg-fg-1/60"
             style={{ bottom: notchAt((0 - lo) / (hi - lo)) }}
           />
           <Slider
@@ -190,25 +186,25 @@ function ChannelFader({
             }
             onValueChange={onChange}
             onDoubleClick={() => live && onChange(0)}
-            className={CHANNEL_INPUT}
+            className={`${CHANNEL_INPUT} ${comfy ? "w-11" : ""}`}
           />
         </div>
         <Meter db={db} />
       </div>
       {/* The letter under it, so the two faders are told apart without reading the tooltip. */}
-      <span className="shrink-0 font-semibold text-xs leading-none">
+      <span className="shrink-0 font-bold text-neon text-xs leading-none">
         {side}
       </span>
     </div>
   );
 }
 
-/** The whole middle column: the two channel faders over the crossfader — ../../docs/mix.md.
+/** The mixer: the two channel faders and the quantise switch, with the crossfader when the decks face
+ * each other — ../../../docs/turntables/mix.md.
  *
- * BOTTOM-ANCHORED, like a deck's own column: the slack a tall desk has falls above the faders
- * rather than under the crossfader. And the crossfader sits in a box exactly as tall as the
- * WAVEFORM, padded below by `underWave`, so its line is the waveform's — the two bands the
- * crossfader mixes. See ../../docs/deskLayout.md. */
+ * Facing, it is BOTTOM-ANCHORED like a deck's own column, and the crossfader sits in a box exactly as
+ * tall as the WAVEFORM, padded below by `underWave`, so its line is the waveform's — the two bands the
+ * crossfader mixes (docs/turntables/deskLayout.md). Alone on its tab it fills the panel. */
 export function MixerColumn({
   mix,
   layout,
@@ -222,6 +218,7 @@ export function MixerColumn({
   onChange,
   quantise,
   onQuantise,
+  alone = false,
 }: {
   mix: number;
   layout: DeskLayout;
@@ -237,102 +234,86 @@ export function MixerColumn({
   trackOrder: readonly string[];
   onLevel: (deck: DeckId, dB: number) => void;
   onChange: (mix: number) => void;
-  /** Do loop edges and beat jumps land on the grid? ONE switch for the desk — ../../docs/loop.md. */
+  /** Do loop edges and beat jumps land on the grid? ONE switch for the desk — ../../../docs/turntables/loop.md. */
   quantise: boolean;
   onQuantise: () => void;
+  /** On its own tab: no crossfader here, the tabs keep it in sight. */
+  alone?: boolean;
 }) {
+  const faders = (["deckA", "deckB"] as const).map((deck, i) => (
+    <FaderPair
+      key={deck}
+      side={i === 0 ? "A" : "B"}
+      comfy={layout.comfy}
+      track={meterTracks[deck]}
+      trackOrder={trackOrder}
+      live={levelLive[deck]}
+      level={levels[deck]}
+      onLevel={(v) => onLevel(deck, v)}
+    />
+  ));
+  // Drawn ONCE though both decks obey it: two buttons that always agreed would say less.
+  const q = (
+    <button
+      type="button"
+      onClick={onQuantise}
+      title={quantise ? m["quantise.on"]() : m["quantise.off"]()}
+      className={`rounded-lg border font-bold font-mono text-[11px] ${
+        layout.comfy ? "h-11 w-11" : "h-6 w-8"
+      } ${quantise ? LIT : UNLIT}`}
+    >
+      Q
+    </button>
+  );
+  if (alone)
+    return (
+      <div
+        className={`flex h-full min-h-72 w-full flex-col items-center gap-3 rounded-2xl bg-row/40 p-3 ${NEON_PANEL}`}
+      >
+        <div className="flex min-h-0 w-full flex-1 justify-center gap-16">
+          {faders}
+        </div>
+        {q}
+      </div>
+    );
   return (
-    <div className="flex w-40 shrink-0 flex-col items-center gap-3">
+    // `py` is a deck's frame (padding and edge), so the foot of this column is level with the decks'.
+    <div className="flex w-48 shrink-0 flex-col items-center gap-3 py-[7px]">
       {/* The faders keep the height they had; `mt-auto` below is what hangs the group off the foot. */}
       <div
-        className="mt-auto flex w-full shrink-0 justify-center gap-4"
+        className={`mt-auto flex w-full shrink-0 justify-center gap-6 rounded-2xl bg-row/40 px-2 pt-2 ${NEON_PANEL}`}
         style={{ height: head + layout.waveform + GAP }}
       >
-        {(["deckA", "deckB"] as const).map((deck, i) => (
-          <FaderPair
-            key={deck}
-            side={i === 0 ? "A" : "B"}
-            track={meterTracks[deck]}
-            trackOrder={trackOrder}
-            live={levelLive[deck]}
-            level={levels[deck]}
-            onLevel={(v) => onLevel(deck, v)}
-          />
-        ))}
+        {faders}
       </div>
-      {/* The crossfader and the row under it, GAPLESS: together they are exactly as tall as a
-          deck's waveform and everything below it, so the crossfader's line IS the waveform's —
-          which is the pair of bands it mixes. See ../../docs/deskLayout.md. */}
+      {/* The crossfader and the row under it, GAPLESS: together they are exactly as tall as a deck's waveform and everything below it. */}
       <div className="flex w-full shrink-0 flex-col">
-        {/* A COLUMN, so the row below stretches on the cross axis — which is the width here. */}
         <div
           className="flex w-full flex-col justify-center"
           style={{ height: layout.waveform }}
         >
-          {/* `self-stretch` plus the bleed: a stretched item is sized to the container MINUS its
-              margins, so these two negatives make the row the column plus both channel strips —
-              edge to edge between the waveforms. `w-full` is not the same thing and does not work
-              here: it resolves to a flat 100% and the bleed then only shifts the row left. */}
-          <div
-            className="relative z-10 flex h-7 items-center gap-2 self-stretch"
-            style={{
-              marginLeft: -CROSSFADE_BLEED,
-              marginRight: -CROSSFADE_BLEED,
-            }}
-          >
-            <span className="w-3 shrink-0 text-center font-semibold text-xs">
-              A
-            </span>
-            {/* A drawn crossfader over a native range, with a notch at the centre — the one place worth finding blind. */}
-            <div
-              className={`relative h-5 min-w-0 flex-1 ${ready ? "" : "opacity-40"}`}
-            >
-              <span aria-hidden="true" className={RAIL_H} />
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute top-1/2 left-1/2 h-3 w-px -translate-x-1/2 -translate-y-1/2 bg-fg-1/40"
-              />
-              <Slider
-                min={0}
-                max={1}
-                step={0.01}
-                value={mix}
-                onValueChange={onChange}
-                disabled={!ready}
-                className={CROSSFADER_INPUT}
-                label={m["xfade.aria"]()}
-              />
-            </div>
-            <span className="w-3 shrink-0 text-center font-semibold text-xs">
-              B
-            </span>
-          </div>
+          <Crossfader
+            mix={mix}
+            ready={ready}
+            comfy={layout.comfy}
+            onChange={onChange}
+          />
         </div>
         {/* The cue row's band, spent on the two things the desk has that a deck does not. */}
         <div
           className="flex w-full items-center justify-center gap-3"
           style={{ height: underWave(layout) }}
         >
-          {/* Drawn ONCE though both decks obey it: two buttons that always agreed would say less. */}
-          <button
-            type="button"
-            onClick={onQuantise}
-            title={quantise ? m["quantise.on"]() : m["quantise.off"]()}
-            className={`h-6 w-8 rounded border font-mono text-[10px] ${
-              quantise
-                ? "border-amber-500 bg-amber-500 text-white"
-                : "border-hairline bg-ground text-fg-2"
-            }`}
-          >
-            Q
-          </button>
+          {q}
           {/* Double-click the readout to recentre: the one position a drag never lands on exactly. */}
           {layout.title ? (
             <button
               type="button"
               onDoubleClick={() => onChange(MIX_CENTRE)}
               title={m["xfade.recentre"]()}
-              className="font-mono text-fg-2 text-xs tabular-nums"
+              className={`font-mono text-fg-2 text-xs tabular-nums ${
+                layout.comfy ? "h-11 min-w-11" : ""
+              }`}
             >
               {Math.round(mix * 100)}%
             </button>
@@ -351,7 +332,9 @@ function FaderPair({
   live,
   level,
   onLevel,
+  comfy,
 }: {
+  comfy: boolean;
   side: "A" | "B";
   track: string | null;
   trackOrder: readonly string[];
@@ -364,6 +347,7 @@ function FaderPair({
   return (
     <ChannelFader
       side={side}
+      comfy={comfy}
       db={db}
       live={live}
       level={level}
