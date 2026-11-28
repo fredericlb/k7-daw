@@ -4,6 +4,7 @@
 import { execFileSync } from "node:child_process";
 import { copyFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { overBudget } from "./budget.mjs";
 import { CRATES, rustSourceHash, typesHash } from "./rustSources.mjs";
 
 const PKG = join(import.meta.dirname, "..");
@@ -89,6 +90,9 @@ execFileSync(
 );
 
 const bytes = statSync(MODULE).size;
+// Refused before the stamp, so a module past its budget is also a stale one.
+const refused = overBudget(bytes);
+if (refused) throw new Error(refused);
 const out = join(PKG, "src", "k7Wasm.generated.ts");
 writeFileSync(
   out,

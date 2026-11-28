@@ -76,6 +76,25 @@ export function sccacheEnv(use, { log = console.log, env = process.env } = {}) {
   };
 }
 
+/** `env` with sccache as CMake's compiler launcher on a Mac, unless the launcher is already set or the cache is off (docs/build.md of the engine). */
+export function withCompilerLauncher(
+  env,
+  { platform = process.platform, find = sccacheEnv, log = console.log } = {},
+) {
+  if (platform !== "darwin") return env;
+  if (env.STUDIO_COMPILER_LAUNCHER !== undefined || env.RUSTC_WRAPPER === "")
+    return env;
+  const port = env.SCCACHE_SERVER_PORT;
+  const vars = find("dev", {
+    log,
+    env: { ...(port && { SCCACHE_SERVER_PORT: port }) },
+  });
+  const { RUSTC_WRAPPER: launcher, ...cache } = vars;
+  return launcher
+    ? { ...env, ...cache, STUDIO_COMPILER_LAUNCHER: launcher }
+    : env;
+}
+
 /** sccache's default port, moved by the account's uid outside Windows: a server runs as the user who started it, and writes as that user. */
 export function userPort(uid = windows ? undefined : process.getuid?.()) {
   if (uid === undefined) return undefined;

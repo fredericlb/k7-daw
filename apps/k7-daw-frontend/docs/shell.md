@@ -1503,7 +1503,8 @@ first right-click of someone who never chose one costs nothing.
 **The set is reached through its own module, and that is what makes the split real.** `icons/all` is lucide's
 per-icon index, a module the static imports never touch, so the bundle puts all ~1850 components in a chunk
 of their own, loaded the first time a name has to be resolved, while the static `@studio/ui/icons`
-imports tree-shake down to the icons the code draws. Read through the `@studio/ui/icons` namespace
+imports tree-shake down to the icons the code draws. The service worker leaves that chunk out of its
+precache (`RARELY_USED`, `vite.config.ts`). Read through the `@studio/ui/icons` namespace
 instead, the same lookup kept every icon in the first screen's chunk — about 190 KB gzipped to draw thirty.
 Measured on a build: the icon chunk is ~150 KB gzipped, and the home page carries none of it.
 
@@ -1566,6 +1567,9 @@ it is what keeps the docs host off the editor — so the browser would learn of 
 has run, a third hop after the HTML. `preload/vitePlugin.ts` writes a `modulepreload` for `appMain`
 and its static imports into the built `index.html`, and they arrive beside the entry. The docs host
 serves the same page, so it downloads that set without running it, the price of one page for both.
+It also writes a fetch preload for the WebAssembly module, which `appMain` asks for only once it runs
+and which nothing mounts without; `crossorigin` gives the preload the request mode of that `fetch`, so
+the module is downloaded once.
 `Booting` is the one thing on screen while a split-out screen arrives — the window is already painted in
 the browser's own by then, so it only has to say "coming".
 

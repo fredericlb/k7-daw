@@ -80,6 +80,9 @@ export interface AppConfigOptions {
  */
 const IS_BUILD = process.argv.includes("build");
 
+/** The files compressed at build time: the plugin's own defaults, and WebAssembly. */
+const COMPRESSED = /\.(html|xml|css|json|js|mjs|svg|yaml|yml|toml|wasm)$/;
+
 /** How long a navigation waits for the network before the precached shell answers it (docs/pwa.md). */
 const SHELL_TIMEOUT_S = 5;
 
@@ -219,8 +222,8 @@ export function defineAppConfig(options: AppConfigOptions): UserConfig {
       react(),
       tailwindcss(),
       upgradeSocketGuard,
-      // A .gz and a .br beside every text asset, which the server sends as they are (docs/compression.md).
-      compression(),
+      // A .gz and a .br beside every text asset and the WebAssembly modules, sent as they are (docs/compression.md).
+      compression({ include: COMPRESSED }),
       ...(options.pwa === false
         ? []
         : [

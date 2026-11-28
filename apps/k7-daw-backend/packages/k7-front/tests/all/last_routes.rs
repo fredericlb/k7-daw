@@ -76,6 +76,8 @@ async fn the_last_routes_answer() {
     std::fs::write(dist.join("index.html"), "<!doctype html><p>shell</p>").unwrap();
     std::fs::write(dist.join("assets/app-1.js"), "console.log(1)").unwrap();
     std::fs::write(dist.join("assets/app-1.js.gz"), b"\x1f\x8bgz").unwrap();
+    std::fs::write(dist.join("assets/app-1.wasm"), b"\0asm").unwrap();
+    std::fs::write(dist.join("assets/app-1.wasm.br"), b"br").unwrap();
     let env = [
         ("K7_SESSION_TOKEN", crate::http_support::TOKEN.to_string()),
         ("STUDIO_AUTH_DIR", root.join("auth").display().to_string()),
@@ -143,6 +145,27 @@ async fn the_last_routes_answer() {
             .is_some_and(|t| t.ends_with("javascript")),
         "{:?}",
         gz.header("content-type")
+    );
+    // The module keeps its own type under brotli, or the page cannot compile it as it streams.
+    let br = send(
+        front,
+        "GET",
+        "/assets/app-1.wasm",
+        &[("accept-encoding", "br, gzip")],
+        "",
+    )
+    .await;
+    assert_eq!(
+        (
+            br.status,
+            br.header("content-encoding"),
+            br.header("content-type")
+        ),
+        (200, Some("br"), Some("application/wasm"))
+    );
+    assert_eq!(
+        br.header("cache-control"),
+        Some("public, max-age=31536000, immutable")
     );
     let plain = send(front, "GET", "/assets/app-1.js", &[], "").await;
     assert_eq!(

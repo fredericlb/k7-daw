@@ -11,8 +11,12 @@ import { entryPreloadPlugin } from "./preload/vitePlugin.ts";
 /** The paths on this origin that are NOT k7's shell: the worker's scope is `/`, so only this list keeps a navigation to `/api` off it. */
 const OTHER_APPS = /^\/(api|auth)(\/|$)/;
 
-/** Heavy build files few sessions open, left out of the precache (apps/k7-daw-frontend/packages/vite-config/docs/pwa.md): the About page's notices, the Cyrillic subsets. */
-const RARELY_USED = ["assets/_virtual_k7-notices-*.js", "assets/*-cyrillic*"];
+/** Heavy build files few sessions open, left out of the precache (apps/k7-daw-frontend/packages/vite-config/docs/pwa.md): the About page's notices, every icon by name, the Cyrillic subsets. */
+const RARELY_USED = [
+  "assets/_virtual_k7-notices-*.js",
+  "assets/icons-all-*.js",
+  "assets/*-cyrillic*",
+];
 
 /** The language every catalogue resolves the same way, so the plugins' follows k7's — docs/settings.md. */
 const STRATEGY: ["localStorage", "baseLocale"] = ["localStorage", "baseLocale"];

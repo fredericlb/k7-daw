@@ -27,6 +27,22 @@ unless the environment already sets it. Not under the Visual Studio generator: t
 becomes MSBuild's `/m`, projects in parallel on top of `/MP`'s files in parallel — the 144-compiler
 case `AGENTS.md` warns about.
 
+## sccache in front of the compiler on a Mac
+
+`build.mjs` passes sccache to CMake as the compiler launcher (`withCompilerLauncher`,
+`apps/k7-daw-engine/scripts/sccache.mjs`; the presets read `$STUDIO_COMPILER_LAUNCHER` for C, C++ and
+Objective-C). Fifteen of the engine's translation units, compiled one at a time on a loaded M-series
+Mac, take 785 s directly, 659 s on a miss and 5 s on a hit, with objects identical to a direct
+compile's; the miss costs nothing measurable.
+
+| choice | why |
+|---|---|
+| a `$STUDIO_COMPILER_LAUNCHER` already set wins, empty included; `RUSTC_WRAPPER=` turns this off too | one switch turns the compiler cache off |
+| the server and cache are cargo's (`docs/rust-builds.md`) | one cache bound on the disk |
+| the Mac only | the one platform it is measured on; the Visual Studio generator ignores a launcher |
+| a build folder keeps the launcher it was configured with | the launcher is a cache variable: an existing folder takes it after `cmake --preset` again |
+| a hit is for the same sources at the same paths, or for a dependency under `$STUDIO_FETCHCONTENT_DIR` from another build folder | sccache keys on paths: another worktree recompiles the engine's own files, and the units that include a generated header |
+
 ## Every dependency arrives without its history
 
 No fetched source keeps a `.git`. A clone's history is most of its size — sfizz's 426 MB of 520,

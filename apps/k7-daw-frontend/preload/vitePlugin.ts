@@ -1,10 +1,10 @@
-// vitePlugin.ts — `<link rel="modulepreload">` in the built index.html for `appMain` and every chunk
-// it imports statically. main.tsx reaches appMain by a dynamic import, so without these the page
-// is three hops deep (HTML, entry, appMain) before the app's code starts arriving (../docs/shell.md).
+// vitePlugin.ts — in the built index.html, `<link rel="modulepreload">` for `appMain` and its static imports,
+// and a fetch preload for the WebAssembly module. main.tsx reaches appMain by a dynamic import, and the module
+// is fetched only once appMain runs, so without these both arrive hops late (../docs/shell.md).
 
 import type { HtmlTagDescriptor, Plugin } from "vite";
 
-/** The part of a Rollup output chunk this reads, so the walk is tested without a build. */
+/** The part of a Rollup output file this reads, so the walk is tested without a build. */
 export interface PreloadChunk {
   type: "chunk" | "asset";
   fileName: string;
@@ -43,7 +43,19 @@ export function preloadFiles(
   return [...closure(target)].filter((f) => !already.has(f));
 }
 
-export function entryPreloadPlugin(entry = "/src/appMain.tsx"): Plugin {
+/** The emitted asset of the module named `name`: its hashed `.wasm` file. */
+export function wasmFile(
+  bundle: Record<string, PreloadChunk>,
+  name: string,
+): string | undefined {
+  const hashed = new RegExp(`(^|/)${name}-[^/]+\\.wasm$`);
+  return Object.keys(bundle).find((f) => hashed.test(f));
+}
+
+export function entryPreloadPlugin(
+  entry = "/src/appMain.tsx",
+  wasm = "k7Wasm",
+): Plugin {
   let base = "/";
   return {
     name: "k7-entry-preload",
@@ -56,11 +68,28 @@ export function entryPreloadPlugin(entry = "/src/appMain.tsx"): Plugin {
       handler(_html, ctx): HtmlTagDescriptor[] {
         if (!ctx.bundle) return [];
         const bundle = ctx.bundle as unknown as Record<string, PreloadChunk>;
-        return preloadFiles(bundle, entry).map((f) => ({
-          tag: "link",
-          attrs: { rel: "modulepreload", crossorigin: true, href: base + f },
-          injectTo: "head",
-        }));
+        const tags: HtmlTagDescriptor[] = preloadFiles(bundle, entry).map(
+          (f) => ({
+            tag: "link",
+            attrs: { rel: "modulepreload", crossorigin: true, href: base + f },
+            injectTo: "head",
+          }),
+        );
+        const module = wasmFile(bundle, wasm);
+        // `crossorigin` gives the preload the mode of the page's own `fetch`, or the file is downloaded twice.
+        if (module)
+          tags.push({
+            tag: "link",
+            attrs: {
+              rel: "preload",
+              as: "fetch",
+              type: "application/wasm",
+              crossorigin: true,
+              href: base + module,
+            },
+            injectTo: "head",
+          });
+        return tags;
       },
     },
   };

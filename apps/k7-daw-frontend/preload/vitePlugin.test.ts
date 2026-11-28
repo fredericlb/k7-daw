@@ -1,7 +1,7 @@
-// vitePlugin.test.ts — which chunks the built page preloads: appMain's static closure, not the entry's.
+// vitePlugin.test.ts — what the built page preloads: appMain's static closure, not the entry's, and the module.
 
 import { describe, expect, it } from "vitest";
-import { type PreloadChunk, preloadFiles } from "./vitePlugin.ts";
+import { type PreloadChunk, preloadFiles, wasmFile } from "./vitePlugin.ts";
 
 const chunk = (
   fileName: string,
@@ -32,5 +32,27 @@ describe("preloadFiles", () => {
 
   it("preloads nothing when the entry is not in the bundle", () => {
     expect(preloadFiles(bundle, "/src/missing.tsx")).toEqual([]);
+  });
+});
+
+describe("wasmFile", () => {
+  const asset = (fileName: string): PreloadChunk => ({
+    type: "asset",
+    fileName,
+  });
+  const bundle = Object.fromEntries(
+    [
+      "assets/other-a1.wasm",
+      "assets/k7Wasm-B2_c.wasm",
+      "assets/k7Wasm-B2_c.wasm.br",
+    ].map((f) => [f, asset(f)]),
+  );
+
+  it("is the named module's hashed file, not a compressed twin", () => {
+    expect(wasmFile(bundle, "k7Wasm")).toBe("assets/k7Wasm-B2_c.wasm");
+  });
+
+  it("is nothing for a module the build did not emit", () => {
+    expect(wasmFile(bundle, "missing")).toBeUndefined();
   });
 });

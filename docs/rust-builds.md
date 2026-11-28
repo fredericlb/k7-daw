@@ -40,9 +40,28 @@ build scripts.
 |---|---|
 | one lock and one target folder | the crates link each other: one resolution pins what the module and its tests build against, and a dependency is compiled once for all of them |
 | every profile in the root manifest, a crate's optimization a `[profile.dev.package.<crate>]` there | Cargo reads profiles from the root alone: one in a member's manifest is ignored, which `crates.test.mjs` refuses |
-| the release profile is the page's module's (LTO, one codegen unit, `panic = "abort"`, stripped); the frozen vectors' replay and a manual harness build with `--profile plain`, Cargo's own release settings | LTO over the workspace's test binaries buys the replay nothing |
+| the release profile is the page's module's (`opt-level = "s"`, the hot crates at 3, LTO, one codegen unit, `panic = "abort"`, stripped); the frozen vectors' replay and a manual harness build with `--profile plain`, Cargo's own release settings | LTO over the workspace's test binaries buys the replay nothing |
 | the checks run clippy once and the tests once over the whole workspace, then a member's extra feature set and each wasm32 build with `-p` | one build graph and tests spread over every crate's binaries; a wasm build of one package resolves that package's features alone |
 | features are unified over the workspace's runs, so a crate's tests may see a feature another member asks for (`song`'s `disk`) | the wasm builds, per package, are what holds a crate to compiling without it |
+
+## The module's optimization level
+
+The page's module is built for size, with `gesture`, `song`, `song-schema`, `k7x` and `serde_json` at
+`opt-level = 3`: what a gesture, a song compile and an editor's parse run. Measured on an M-series Mac,
+node, medians (`npm run bench:module -w @studio/k7-wasm -- <module>`): a song compile of three fixture
+projects, a `k7x.outline` of the largest library panel, and 400,000 typed gesture calls.
+
+| build | module | brotli | song compile | parse | gesture calls |
+|---|---|---|---|---|---|
+| 3 everywhere | 10.6 MB | 2.00 MB | 5.3 ms | 3.2 ms | 1.1–1.2 ms |
+| **`s`, hot crates at 3** | 10.0 MB | 1.64 MB | 5.3 ms | 3.3 ms | 1.6 ms |
+| `s` everywhere | 9.3 MB | 1.42 MB | 5.9 ms | 3.6 ms | 1.8 ms |
+| `z` everywhere | 8.4 MB | 1.27 MB | 7.5 ms | 5.3 ms | 2.2 ms |
+
+| choice | why |
+|---|---|
+| speed is kept over the last 220 KB of download | the module comes from the machine k7 runs on and is cached by the service worker, while a compile and a parse run at every edit; the gesture calls cost a few nanoseconds each in every build |
+| no `wasm-opt` pass | Binaryen 133 shrinks the module (`-Os` over `s` everywhere: 9.3 to 7.9 MB) and makes it compress worse (1.42 to 1.63 MB in brotli, the bytes a first load downloads), with no speed gained on the song compile or the parse |
 
 ## Lighter debug info in debug builds
 

@@ -14,6 +14,7 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { BUDGET, overBudget } from "../scripts/budget.mjs";
 import {
   CRATES,
   INCLUDED,
@@ -46,6 +47,13 @@ const MODULE = new URL("./k7Wasm.wasm", import.meta.url);
 describe("the WebAssembly module", () => {
   it("is the file the hashes were stamped for", () => {
     expect(statSync(MODULE).size).toBe(BYTES);
+  });
+
+  it("is inside its size budget, which the precache still takes", () => {
+    expect(overBudget(BYTES)).toBeNull();
+    expect(overBudget(BUDGET + 1)).toContain(String(BUDGET));
+    // The service worker's maximumFileSizeToCacheInBytes (vite-config).
+    expect(BUDGET).toBeLessThan(16 * 1024 * 1024);
   });
 
   it("imports nothing from its host", () => {
