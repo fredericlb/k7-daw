@@ -16,7 +16,6 @@ import {
   contentBeats as contentBeatsOf,
   timelineLayout,
 } from "@studio/k7-wasm/gestureTimeline";
-import type { DropLane } from "@studio/k7-wasm/intake";
 import {
   beatsToDuration,
   beatsToPosition,
@@ -72,14 +71,6 @@ import {
 import { clipLoop, placedRepeats } from "../clipLoop";
 import { clipShownName, laneNamer } from "../clipNames";
 import { CLIP_NAME_WORDS } from "../clipNameWords";
-import {
-  acceptsFileDrop,
-  dragPayload,
-  isTimelineDrag,
-  resourceDragKind,
-  resourceMime,
-  TIMELINE_MIME,
-} from "../fileDrop";
 import type { PasteResult } from "../gridCaret";
 import { useLatest } from "../hooks/useLatest";
 import type { ResourceDropEvent } from "../hooks/useTimelineDrop";
@@ -143,6 +134,7 @@ import { LaneMeter } from "./timeline/LaneMeter";
 import { LaneToggle } from "./timeline/LaneToggle";
 import { LaneVstFreeze } from "./timeline/LaneVstFreeze";
 import { LaneWarning } from "./timeline/LaneWarning";
+import { laneDrop } from "./timeline/laneDrop";
 import { ownShots, PlacedShot } from "./timeline/PlacedShot";
 import { Playhead } from "./timeline/Playhead";
 import { RecordingClip } from "./timeline/RecordingClip";
@@ -1227,55 +1219,23 @@ function TimelineTabView({
     }
   });
 
-  // --- dropping OS files on a lane (docs/timeline.md) -------------------------------
-
-  /** The lanes a drop may walk down, in drawing order — a generated lane holds no file, a lane drawing shapes no placement. */
-  const dropTargets = visRows.flatMap((r): DropLane[] =>
-    r.kind === "track" && !r.track.generated
-      ? [{ id: r.track.id, kind: "audio" }]
-      : r.kind === "video" && !r.track.shapes.length
-        ? [{ id: r.track.id, kind: "video" }]
-        : [],
-  );
-  const dropping = !readOnly && !!onDropFiles;
-  // A timeline TAB dropped on a lane is `event add` of that timeline there (TimelineSwitch.tsx).
-  const placing = !readOnly && !!cmds.addEvent;
-  /** A resource goes on a lane of its own kind: audio on one holding events, a video on a picture lane. */
-  const takesResource = (lane: string, kind: "audio" | "video") =>
-    !readOnly &&
-    !!onDropResource &&
-    dropTargets.some((d) => d.id === lane && d.kind === kind);
-  /** The lane a timeline may go on: one holding events, never a picture lane. */
-  const takesTimeline = (lane: string) =>
-    dropTargets.some((d) => d.id === lane && d.kind === "audio");
-  /** Where a file drag is over: the DOM says which lane, as it does for a clip drag, and the lane's own left edge says which beat. */
-  const dropPointAt = (
-    cx: number,
-    cy: number,
-  ): { lane: string; beat: number } | null => {
-    const el = document
-      .elementFromPoint(cx, cy)
-      ?.closest?.("[data-lane-track],[data-lane-video]");
-    const id =
-      el?.getAttribute("data-lane-track") ??
-      el?.getAttribute("data-lane-video");
-    if (!el || !id) return null;
-    const raw = Math.max(
-      0,
-      beatLo + (cx - el.getBoundingClientRect().left) / ppb,
-    );
-    // Snapped to the lines actually drawn, whichever unit the ruler is reading — the rule every gesture here follows.
-    return { lane: id, beat: nearestTick(bars, raw) ?? raw };
-  };
-  /** Where the drop would land on this lane — a caret rather than a block, the material having no width until it is read. */
-  const dropMark = (lane: string) =>
-    dropAt?.lane === lane ? (
-      <div
-        className="pointer-events-none absolute inset-y-0 z-30 w-0.5 bg-primary"
-        style={{ left: x(dropAt.beat) }}
-      />
-    ) : null;
-
+  const { dropMark, onDragOver, onDragLeave, onDrop } = laneDrop({
+    bars,
+    beatLo,
+    bps,
+    cmds,
+    dropAt,
+    onDropFiles,
+    onDropResource,
+    ppb,
+    readOnly,
+    setDropAt,
+    setStatus,
+    tsDen,
+    tsNum,
+    visRows,
+    x,
+  });
   // The rectangle's slice on one row: drawn per row so it clips with the lane and the row's dimming reads through.
   const selSlice = (b: { beatLo: number; beatHi: number }) => (
     <div
@@ -1340,101 +1300,7 @@ function TimelineTabView({
             "isolate min-h-0 flex-1 overflow-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
             toolCursor && "[&_*]:!cursor-[inherit]",
           )}
-          /** OS files: preventDefault is what ACCEPTS the drop — without it the browser silently refuses and then opens the file (fileDrop.ts). */
-          onDragOver={(e) => {
-            const payload = dragPayload(e);
-            const tab = placing && isTimelineDrag(payload);
-            const resource = onDropResource ? resourceDragKind(payload) : null;
-            if (!tab && !resource && (!dropping || !acceptsFileDrop(payload)))
-              return;
-            e.preventDefault();
-            e.dataTransfer.dropEffect = "copy";
-            const at = dropPointAt(e.clientX, e.clientY);
-            const spot =
-              at &&
-              ((tab && !takesTimeline(at.lane)) ||
-                (resource && !takesResource(at.lane, resource)))
-                ? null
-                : at;
-            // Returning the same object bails the update out: `dragover` fires per frame, and this component is not small.
-            setDropAt((d) =>
-              d?.lane === spot?.lane && d?.beat === spot?.beat ? d : spot,
-            );
-          }}
-          // `dragleave` also fires crossing into a child, so the mark comes down only when the pointer really left the pane.
-          onDragLeave={(e) => {
-            if (!e.currentTarget.contains(e.relatedTarget as Node | null))
-              setDropAt(null);
-          }}
-          onDrop={(e) => {
-            if (placing && isTimelineDrag(dragPayload(e))) {
-              e.preventDefault();
-              setDropAt(null);
-              const id = e.dataTransfer.getData(TIMELINE_MIME);
-              const spot = dropPointAt(e.clientX, e.clientY);
-              if (!id) return;
-              if (!spot || !takesTimeline(spot.lane)) {
-                setStatus(m["status.timeline.dropOnLane"]());
-                return;
-              }
-              cmds.addEvent?.(
-                spot.lane,
-                id,
-                beatsToPosition(spot.beat, tsNum, tsDen),
-              );
-              return;
-            }
-            const resource = onDropResource
-              ? resourceDragKind(dragPayload(e))
-              : null;
-            if (resource) {
-              e.preventDefault();
-              setDropAt(null);
-              const spot = dropPointAt(e.clientX, e.clientY);
-              let dragged: { id?: string; url?: string } = {};
-              try {
-                dragged = JSON.parse(
-                  e.dataTransfer.getData(resourceMime(resource)),
-                );
-              } catch {}
-              if (!dragged.id || !dragged.url) return;
-              if (!spot || !takesResource(spot.lane, resource)) {
-                setStatus(
-                  resource === "video"
-                    ? m["status.res.dropOnPicture"]()
-                    : m["status.timeline.dropOnLane"](),
-                );
-                return;
-              }
-              onDropResource?.({
-                lane: spot.lane,
-                kind: resource,
-                id: dragged.id,
-                url: dragged.url,
-                tc: beatsToPosition(spot.beat, tsNum, tsDen),
-                seconds: Math.round((spot.beat / bps) * 1000) / 1000,
-              });
-              return;
-            }
-            if (!dropping || !acceptsFileDrop(dragPayload(e))) return;
-            e.preventDefault();
-            setDropAt(null);
-            const spot = dropPointAt(e.clientX, e.clientY);
-            const files = Array.from(e.dataTransfer.files);
-            if (!files.length) return;
-            // A lane is what says WHERE the material goes, so a drop between rows is refused by name rather than guessed at.
-            if (!spot) {
-              setStatus(m["status.timeline.dropOnLane"]());
-              return;
-            }
-            onDropFiles?.({
-              lane: spot.lane,
-              lanes: dropTargets,
-              tc: beatsToPosition(spot.beat, tsNum, tsDen),
-              seconds: Math.round((spot.beat / bps) * 1000) / 1000,
-              files,
-            });
-          }}
+          {...{ onDragOver, onDragLeave, onDrop }}
         >
           <div
             style={{ width: GUTTER + laneW }}
