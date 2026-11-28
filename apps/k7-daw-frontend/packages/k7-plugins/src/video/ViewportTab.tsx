@@ -70,7 +70,7 @@ export function ViewportTab({
 
   if (error)
     return (
-      <div className="flex h-full w-full items-center justify-center p-6 text-center text-sm text-red-400">
+      <div className="flex h-full w-full items-center justify-center p-6 text-center text-sm text-error">
         {error}
       </div>
     );
@@ -120,7 +120,7 @@ export function ViewportTab({
           </span>
         ))}
         {canExport?.ok === false && (
-          <span className="ml-auto text-amber-400">{canExport.detail}</span>
+          <span className="ml-auto text-warn">{canExport.detail}</span>
         )}
       </div>
     </div>

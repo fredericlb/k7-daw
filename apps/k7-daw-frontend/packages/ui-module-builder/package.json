@@ -11,6 +11,7 @@
     "./store": "./src/store.ts",
     "./module-ui": "./src/moduleUi.ts",
     "./input-channels": "./src/InputChannelBar.tsx",
+    "./labels": "./src/labels.ts",
     "./param-drag": "./src/paramDrag.ts"
   },
   "scripts": {

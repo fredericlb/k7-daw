@@ -17,6 +17,7 @@ import type { FrozenChain } from "@studio/web-protocol";
 import { BENCH_REPO, benchProject } from "@studio/web-protocol/projects";
 import { byPeoplePath } from "@studio/web-protocol/tree";
 import { useCallback, useEffect, useState } from "react";
+import { detailOf, ErrorNote, type Failure } from "../components/ErrorNote";
 import { m } from "../paraglide/messages.js";
 import { useDesktopEngine } from "../settings/desktopEngine";
 import { engineSlots, ownedEngines } from "../settings/engineSlots";
@@ -164,7 +165,12 @@ function Row({
 /** The section under the libraries; `files` is the account's file service, `null` when none answers. */
 export function FrozenChainsSection({ files }: { files: AccountFiles | null }) {
   const [chains, setChains] = useState<FrozenChain[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Failure | null>(null);
+  /** What did not happen, with the service's text folded under it. */
+  const failed = useCallback(
+    (title: string, e: unknown) => setError({ title, detail: detailOf(e) }),
+    [],
+  );
   // This machine's engine, whose slots a chain is saved into; null where none runs here (../../docs/slots.md).
   const engine = useDesktopEngine();
   const slotOf = (c: FrozenChain): "kept" | "enabled" | null => {
@@ -192,19 +198,24 @@ export function FrozenChainsSection({ files }: { files: AccountFiles | null }) {
       }
       await engineSlots.save(t.engine, c.ref);
     } catch (e) {
-      setError((e as Error).message);
+      failed(m["frozen.slotFailed"](), e);
     }
   };
 
-  const reload = useCallback(async (f: AccountFiles) => {
-    try {
-      const listed = await accountFiles.frozenChains(f);
-      // Mine and the cold ones are split on render; each reads for people (../../docs/listOrder.md).
-      setChains([...listed.chains].sort((a, b) => byPeoplePath(a.ref, b.ref)));
-    } catch (e) {
-      setError((e as Error).message);
-    }
-  }, []);
+  const reload = useCallback(
+    async (f: AccountFiles) => {
+      try {
+        const listed = await accountFiles.frozenChains(f);
+        // Mine and the cold ones are split on render; each reads for people (../../docs/listOrder.md).
+        setChains(
+          [...listed.chains].sort((a, b) => byPeoplePath(a.ref, b.ref)),
+        );
+      } catch (e) {
+        failed(m["frozen.readFailed"](), e);
+      }
+    },
+    [failed],
+  );
 
   useEffect(() => {
     if (files) void reload(files);
@@ -227,7 +238,7 @@ export function FrozenChainsSection({ files }: { files: AccountFiles | null }) {
       await accountFiles.deleteFrozenChain(files, c.name);
       await reload(files);
     } catch (e) {
-      setError((e as Error).message);
+      failed(m["frozen.deleteFailed"]({ name: c.name }), e);
     }
   };
   const duplicate = async (c: FrozenChain) => {
@@ -250,7 +261,7 @@ export function FrozenChainsSection({ files }: { files: AccountFiles | null }) {
       await accountFiles.copyFrozenChain(files, c.ref, name);
       await reload(files);
     } catch (e) {
-      setError((e as Error).message);
+      failed(m["frozen.duplicateFailed"]({ name: c.name }), e);
     }
   };
 
@@ -286,7 +297,7 @@ export function FrozenChainsSection({ files }: { files: AccountFiles | null }) {
       ) : (
         <div className="flex flex-col gap-6">
           <p className="type-secondary text-fg-2">{m["frozen.summary"]()}</p>
-          {error && <ErrorCard title={error} />}
+          {error && <ErrorNote failure={error} />}
           <section className="flex flex-col gap-2">
             <SectionHeading className="px-1">
               {m["frozen.mine"]()}

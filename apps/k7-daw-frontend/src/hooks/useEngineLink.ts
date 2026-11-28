@@ -46,6 +46,19 @@ export interface EngineLink {
   watchWaveform: (id: string, side: "input" | "output", on: boolean) => void;
 }
 
+/** The safe-mode error: it ends in the settings where the engine is restarted, when this page can open them. */
+export function safeModeToast(message: string, openSettings?: () => void) {
+  return {
+    message,
+    variant: "error" as const,
+    placement: "top-right" as const,
+    action: openSettings && {
+      label: m["engines.openSettings"](),
+      onClick: openSettings,
+    },
+  };
+}
+
 export function useEngineLink(
   engineUrl: EngineUrl,
   /** Who is logged in — the session id's other half. See @studio/engine-protocol/sessions. */
@@ -56,6 +69,8 @@ export function useEngineLink(
   pushLog: (kind: LogLine["kind"], text: string) => void,
   /** Whether a warning's subject names a track or module of the open project: that one is marked in place, not toasted. */
   inProject: React.RefObject<(subject: string) => boolean>,
+  /** Opens this machine's engine settings; absent where they are not this engine's (another device's surface). */
+  openEngineSettings?: () => void,
 ): EngineLink {
   const engineRef = useRef<EngineClient | undefined>(undefined);
   const engineBusyRef = useRef(false);
@@ -153,7 +168,7 @@ export function useEngineLink(
           : "";
       const text = `${m["engine.safeMode"]({ crashes: safe.crashes })}${suspect ? ` ${suspect}` : ""}`;
       pushLog("error", `engine: ${text}`);
-      showToast({ message: text, variant: "error", placement: "top-right" });
+      showToast(safeModeToast(text, openEngineSettings));
     });
     const offConn = engine.onConnected((c) => {
       connectedRef.current = c;

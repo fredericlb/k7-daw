@@ -66,6 +66,7 @@ import { dockPlan, gridOf } from "../dockPlan";
 import { useDiskSync } from "../hooks/useDiskSync";
 import { useDocPerRevision } from "../hooks/useDocPerRevision";
 import { type LibraryAssemblyRow, libraryOfPath } from "../libraryTree";
+import { BuilderWords } from "../moduleBuilderLabels";
 import { m } from "../paraglide/messages.js";
 import { type PreviewStrip, previewStrips } from "../previewStrip";
 import { movedTheTree, movedTheVocabulary } from "../reloadScope";
@@ -1391,16 +1392,18 @@ function EditorTabView({
           </div>
           {/* An input's socket, docked under its text and writing the same buffer; `ioOf` reads the extends too, which almost every real input relies on. */}
           {file && inputIo === "in" && (
-            <InputChannelBar
-              key={file.path}
-              devices={inputDevices}
-              channels={reads.channels}
-              readOnly={locked}
-              onPick={(chs) =>
-                setFile({ ...file, content: setChannelIn(file.content, chs) })
-              }
-              onRegroup={onRegroupInputs}
-            />
+            <BuilderWords>
+              <InputChannelBar
+                key={file.path}
+                devices={inputDevices}
+                channels={reads.channels}
+                readOnly={locked}
+                onPick={(chs) =>
+                  setFile({ ...file, content: setChannelIn(file.content, chs) })
+                }
+                onRegroup={onRegroupInputs}
+              />
+            </BuilderWords>
           )}
           {/* A picture lane's readers, docked under its text: the in-point of a shot is a FRAME you recognise, not a number. */}
           {readers.length > 0 && (

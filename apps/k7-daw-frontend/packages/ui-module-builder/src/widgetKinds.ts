@@ -1,4 +1,4 @@
-// widgetKinds.ts — what the grid editor draws for each widget KIND: its palette entry and its icon.
+// widgetKinds.ts — what the grid editor draws for each widget KIND: its icon, in palette order (names: labels.ts).
 // Whether a kind binds or carries a range, and which fields survive a change of type, are Rust's (`@studio/k7-wasm/panel`).
 
 import {
@@ -19,20 +19,20 @@ import {
 } from "@studio/ui/icons";
 import type { WidgetType } from "./moduleUi";
 
-export const TYPES: { type: WidgetType; icon: LucideIcon; label: string }[] = [
-  { type: "knob", icon: Circle, label: "Knob" },
-  { type: "slider", icon: SlidersHorizontal, label: "Slider" },
-  { type: "fader", icon: SlidersVertical, label: "Fader" },
-  { type: "toggle", icon: ToggleLeft, label: "Toggle" },
-  { type: "dropdown", icon: List, label: "Dropdown" },
-  { type: "filepicker", icon: FileSearch, label: "File" },
-  { type: "button", icon: RectangleHorizontal, label: "Button" },
-  { type: "number", icon: Hash, label: "Number" },
-  { type: "meter", icon: Activity, label: "Meter" },
-  { type: "waveform", icon: AudioWaveform, label: "Waveform" },
-  { type: "lcdscreen", icon: Monitor, label: "LCD screen" },
-  { type: "label", icon: Type, label: "Label" },
-  { type: "group", icon: Group, label: "Group" },
+export const TYPES: { type: WidgetType; icon: LucideIcon }[] = [
+  { type: "knob", icon: Circle },
+  { type: "slider", icon: SlidersHorizontal },
+  { type: "fader", icon: SlidersVertical },
+  { type: "toggle", icon: ToggleLeft },
+  { type: "dropdown", icon: List },
+  { type: "filepicker", icon: FileSearch },
+  { type: "button", icon: RectangleHorizontal },
+  { type: "number", icon: Hash },
+  { type: "meter", icon: Activity },
+  { type: "waveform", icon: AudioWaveform },
+  { type: "lcdscreen", icon: Monitor },
+  { type: "label", icon: Type },
+  { type: "group", icon: Group },
 ];
 
 export const ICON: Record<WidgetType, LucideIcon> = Object.fromEntries(

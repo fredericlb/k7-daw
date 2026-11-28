@@ -37,6 +37,7 @@
     "./chip": "./src/chip.tsx",
     "./empty-state": "./src/empty-state.tsx",
     "./error-card": "./src/error-card.tsx",
+    "./error-details": "./src/error-details.tsx",
     "./choice": "./src/choice.tsx",
     "./slider": "./src/slider.tsx",
     "./picker": "./src/picker.tsx",

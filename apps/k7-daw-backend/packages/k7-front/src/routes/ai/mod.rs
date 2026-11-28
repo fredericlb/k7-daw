@@ -18,7 +18,7 @@ use serde_json::{Map, Value, json};
 use crate::AppState;
 use crate::atomic::write_atomic;
 use crate::js::{invalid_type, trim, truthy, utf16_len};
-use crate::routes::prefs::{file_for, pretty};
+use crate::routes::prefs::{file_for, pretty, stored};
 use crate::session::{LOCAL_SUB, holds};
 use crate::web::{error, read_json_within};
 
@@ -111,22 +111,14 @@ pub fn parse_patch(body: &Value) -> Result<(Change, Change), String> {
     }
 }
 
-/// The account's stored settings: None for none, Err for a file that is there and cannot be read.
-pub(crate) fn read_for_update(state: &AppState) -> Result<Option<Map<String, Value>>, ()> {
-    let path = state
-        .settings
-        .prefs_dir
-        .join("ai")
-        .join(file_for(LOCAL_SUB));
-    match std::fs::read(&path) {
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
-        Err(_) => Err(()),
-        Ok(bytes) => match serde_json::from_slice::<Value>(&bytes) {
-            Ok(Value::Object(o)) => Ok(Some(o)),
-            Ok(_) => Ok(None),
-            Err(_) => Err(()),
-        },
-    }
+/// The account's stored settings: None for none, Err for a file that cannot be used (a damaged one is moved aside).
+pub(crate) fn read_for_update(state: &AppState) -> Result<Option<Map<String, Value>>, String> {
+    let dir = state.settings.prefs_dir.join("ai");
+    let doc = stored(&dir, &file_for(LOCAL_SUB), "AI settings")?;
+    Ok(doc.and_then(|v| match v {
+        Value::Object(o) => Some(o),
+        _ => None,
+    }))
 }
 
 /// The signed-in account, or the 401 `requireAuth` answers.
@@ -162,9 +154,13 @@ pub async fn put_settings(State(state): State<Arc<AppState>>, req: Request) -> R
         Ok(p) => p,
         Err(issues) => return error(StatusCode::BAD_REQUEST, &issues),
     };
-    let Ok(current) = read_for_update(&state) else {
-        let message = "the AI settings could not be read, so nothing was changed";
-        return error(StatusCode::INTERNAL_SERVER_ERROR, message);
+    // A write never lands on a file that could not be read.
+    let current = match read_for_update(&state) {
+        Ok(c) => c,
+        Err(why) => {
+            let message = format!("{why}; nothing was changed");
+            return error(StatusCode::INTERNAL_SERVER_ERROR, &message);
+        }
     };
     let mut next = current.unwrap_or_default();
     for (name, change) in [("apiKey", key), ("model", model)] {

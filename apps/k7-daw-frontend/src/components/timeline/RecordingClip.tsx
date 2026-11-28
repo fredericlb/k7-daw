@@ -47,7 +47,7 @@ export function RecordingClip({
   return (
     <div
       ref={ref}
-      className="pointer-events-none absolute inset-y-1 z-10 rounded border border-red-400/70 bg-red-500/25"
+      className="pointer-events-none absolute inset-y-1 z-10 rounded border border-error/70 bg-error/25"
       style={{ visibility: "hidden" }}
       title={m["clip.takeRolling"]()}
     />

@@ -65,7 +65,7 @@ against the remote. The routes are `apps/k7-daw-backend/docs/files/git.md`, the 
 | a host without large-file storage is said after a connection by a dialog, and a push to it shows the server's sentence in the bar | the person can still read and commit; only the push is refused |
 | the page tells the server it is in front (`focus`) with each state poll while the tab is visible, and away when it hides (`focusBeat.ts`) | the fetch runs at open, every 5 minutes in front, and when the page returns; it never runs for a tab nobody looks at |
 | the demo workspace (`Examples`) offers no "Sync settings…", and the connect route refuses it | the demos are put back as shipped at each start, so a history there fights the reset, and a push would send the demos into the person's repository |
-| the workspace menu reads the state once when it opens; connected, it says "Connected to host/repo" (host and repository only) above "Sync settings…"; a workspace with no remote shows "Setup sync" on its card | the same page connects and re-points `origin`, and shows the current remote in Other host |
+| the workspace menu reads the state once when it opens; connected, it says "Connected to host/repo" (host and repository only) above "Sync settings…"; a workspace with no remote shows "Set up sync" on its card | the same page connects and re-points `origin`, and shows the current remote in Other host |
 | a connect ends with a toast naming the workspace and the remote, and announces on `gitBus` | the person must see where they clicked that it worked, and every other reader of that workspace (the home row) reads again at once |
 | a workspace's home row carries a badge: the branch, the bar's counts and Save and Pull, read once at mount and on an announcement, never polled | the bar's pieces (`BarBody` in its `row` form) keep the rules in one place, and a home page of many workspaces must not poll each of them |
 | a card asks the host for one fetch when the home page opens and reads its state again a few seconds later; its "Up to date" line says how long ago the last fetch ran | a card that read once would call a workspace up to date on the strength of a fetch days old |
@@ -78,7 +78,7 @@ against the remote. The routes are `apps/k7-daw-backend/docs/files/git.md`, the 
 
 | screen | place |
 |---|---|
-| Sync settings | a home page (`?sync=<workspace>`): the workspace's menu, "Sync settings…", and the card's "Setup sync" |
+| Sync settings | a home page (`?sync=<workspace>`): the workspace's menu, "Sync settings…", and the card's "Set up sync" |
 | Clone a repository | a home page (`?clone`): the home page's New menu, "Clone from git", and a row of "On your other devices" |
 | On your other devices | the home page, under the header, only where the host has a list (iOS) |
 | the bar | above the project bar in the editor, and above a workspace's tree on the home page |

@@ -76,7 +76,7 @@ export function EngineMissingDialog({
         <div className="max-h-60 overflow-y-auto rounded bg-row px-2 py-1.5 text-xs">
           {(items ?? []).slice(0, LISTED).map((i) => (
             <div key={missingKey(i)} className="truncate">
-              <span className="font-mono text-red-400">{i.name}</span>{" "}
+              <span className="font-mono text-error">{i.name}</span>{" "}
               <span className="text-fg-2">
                 — {i.what}, {WHY[i.why]()}
               </span>

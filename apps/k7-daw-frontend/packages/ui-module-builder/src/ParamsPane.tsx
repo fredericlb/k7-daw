@@ -13,6 +13,7 @@ import {
 import { Input } from "@studio/ui/input";
 import { Spinner } from "@studio/ui/spinner";
 import { useState } from "react";
+import { useBuilderLabels } from "./labels";
 import { setParamDrag } from "./paramDrag";
 
 /** One parameter as the pane lists it: its authored value, whether a widget binds it, its range. */
@@ -56,6 +57,7 @@ export function ParamsPane({
   snapping?: boolean;
 }) {
   const [q, setQ] = useState("");
+  const t = useBuilderLabels();
   const needle = q.trim().toLowerCase();
   const shown = needle
     ? rows.filter((r) => r.name.toLowerCase().includes(needle))
@@ -67,7 +69,7 @@ export function ParamsPane({
       <div className="flex shrink-0 items-center gap-2 border-b border-hairline px-2 py-1">
         <SlidersHorizontal className="h-3.5 w-3.5 shrink-0 text-fg-2" />
         <span className="hidden text-[10px] text-fg-2 sm:inline">
-          drag onto a widget, or onto empty grid
+          {t.dragHint}
         </span>
         <span className="text-xs text-fg-2">
           {needle ? `${shown.length}/${rows.length}` : rows.length}
@@ -75,7 +77,7 @@ export function ParamsPane({
         <Input
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="filter…"
+          placeholder={t.filter}
           className="ml-auto h-6 w-32 px-2 text-xs"
         />
         {/* With the LIST and not in the header, since what it changes is this pane and not the module. */}
@@ -86,7 +88,7 @@ export function ParamsPane({
             className="h-6 shrink-0 px-2 text-xs"
             disabled={scanning}
             onClick={onScan}
-            title="Load this module's plugin and read its parameters — takes a few seconds"
+            title={t.scanHint}
           >
             {scanning ? (
               <Spinner size="xs" inherit />
@@ -94,7 +96,7 @@ export function ParamsPane({
               <RefreshCw className="h-3.5 w-3.5" />
             )}
             <span className="ml-1 hidden sm:inline">
-              {scanning ? "lecture…" : "greffon"}
+              {scanning ? t.scanning : t.scan}
             </span>
           </Button>
         )}
@@ -106,7 +108,7 @@ export function ParamsPane({
             className="h-6 shrink-0 px-2 text-xs"
             disabled={openingUi}
             onClick={onNativeUi}
-            title="Open the plugin's own window — a separate instance, on the engine's machine. Nothing touched in it is saved."
+            title={t.nativeUiHint}
           >
             {openingUi ? (
               <Spinner size="xs" inherit />
@@ -114,7 +116,7 @@ export function ParamsPane({
               <AppWindow className="h-3.5 w-3.5" />
             )}
             <span className="ml-1 hidden sm:inline">
-              {openingUi ? "ouverture…" : "Native UI"}
+              {openingUi ? t.opening : t.nativeUi}
             </span>
           </Button>
         )}
@@ -126,7 +128,7 @@ export function ParamsPane({
             className="h-6 shrink-0 px-2 text-xs"
             disabled={snapping}
             onClick={onSnapshotBase}
-            title="Keep the plugin's current state as a named base in the module's base/ folder — for plugins whose sound is not in their parameters"
+            title={t.snapshotHint}
           >
             {snapping ? (
               <Spinner size="xs" inherit />
@@ -134,7 +136,7 @@ export function ParamsPane({
               <Camera className="h-3.5 w-3.5" />
             )}
             <span className="ml-1 hidden sm:inline">
-              {snapping ? "capture…" : "Snapshot a base"}
+              {snapping ? t.capturing : t.snapshot}
             </span>
           </Button>
         )}
@@ -149,9 +151,9 @@ export function ParamsPane({
           <div className="p-3 text-xs text-fg-2">
             {rows.length === 0
               ? onScan
-                ? "no parameters known — the project instantiates no plugin for this module. Ask the plugin itself with the button above."
-                : "no parameters known — the module sets none, and the engine has no live plugin to ask"
-              : `nothing matches "${q.trim()}"`}
+                ? t.noParamsScan
+                : t.noParams
+              : t.nothingMatches(q.trim())}
           </div>
         ) : (
           shown.map((r) => (
@@ -165,9 +167,9 @@ export function ParamsPane({
               title={[
                 r.value === undefined ? r.name : `${r.name} = ${r.value}`,
                 r.meta?.states?.length
-                  ? `settings: ${r.meta.states.map((s) => s.label).join(", ")}`
-                  : r.meta && `range ${r.meta.min}…${r.meta.max}`,
-                r.meta?.def !== undefined && `default ${r.meta.def}`,
+                  ? t.rowSettings(r.meta.states.map((s) => s.label).join(", "))
+                  : r.meta && t.rowRange(r.meta.min, r.meta.max),
+                r.meta?.def !== undefined && t.rowDefault(String(r.meta.def)),
               ]
                 .filter(Boolean)
                 .join("\n")}
@@ -183,7 +185,7 @@ export function ParamsPane({
               {/* A discrete one shows its setting count instead: that is the cue it makes a dropdown. */}
               {r.meta?.states?.length ? (
                 <span className="shrink-0 text-[10px] tabular-nums text-faint">
-                  {r.meta.states.length} settings
+                  {t.settingsCount(r.meta.states.length)}
                 </span>
               ) : r.meta ? (
                 <span className="shrink-0 text-[10px] tabular-nums text-faint">
@@ -192,7 +194,7 @@ export function ParamsPane({
               ) : null}
               {r.bound && (
                 <span
-                  title="bound to a widget in the UI grid"
+                  title={t.boundHint}
                   className="shrink-0 text-[10px] uppercase tracking-wide text-fg-2"
                 >
                   ui

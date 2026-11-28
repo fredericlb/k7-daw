@@ -222,7 +222,7 @@ export function PlaylistEditor({
           <span
             className={`ml-auto flex min-w-0 shrink-0 items-center gap-1 text-xs ${
               autosave.status === "held" || autosave.status === "error"
-                ? "text-amber-500"
+                ? "text-warn"
                 : "text-fg-2"
             }`}
             title={autosave.reason ?? undefined}

@@ -36,7 +36,7 @@ export function GateProgress({
         <div
           className={
             stuck
-              ? "h-full w-full bg-amber-500"
+              ? "h-full w-full bg-warn"
               : pct === null
                 ? "h-full w-1/3 animate-pulse bg-primary"
                 : "h-full bg-primary transition-all"
@@ -45,7 +45,7 @@ export function GateProgress({
         />
       </div>
       <div
-        className={`flex items-center gap-2 px-3 py-1 ${stuck ? "text-amber-500" : "text-fg-2"}`}
+        className={`flex items-center gap-2 px-3 py-1 ${stuck ? "text-warn" : "text-fg-2"}`}
       >
         {!stuck && <Spinner size="xs" inherit className="shrink-0" />}
         <span className="truncate">{label}</span>

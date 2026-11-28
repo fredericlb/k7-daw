@@ -114,11 +114,11 @@ export const RollNoteBox = memo(function RollNoteBox({
     >
       {/* The note reads as a LEVEL before the line is looked for, the colour living on these two halves rather than on the box. */}
       <div
-        className="pointer-events-none absolute inset-x-0 top-0 bg-emerald-500/80"
+        className="pointer-events-none absolute inset-x-0 top-0 bg-ok/80"
         style={{ height: lineY }}
       />
       <div
-        className="pointer-events-none absolute inset-x-0 bottom-0 bg-emerald-500"
+        className="pointer-events-none absolute inset-x-0 bottom-0 bg-ok"
         style={{ top: lineY }}
       />
       {/* The line itself, half the note's width and centred, inside a `velPx` grab zone that takes the press (docs/clipEditors.md). */}

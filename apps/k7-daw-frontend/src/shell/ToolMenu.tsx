@@ -3,12 +3,14 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@studio/ui/dropdown-menu";
 import {
   Check,
   ChevronDown,
   Eraser,
+  ListChecks,
   type LucideIcon,
   MousePointer2,
   Scissors,
@@ -43,13 +45,20 @@ function ToolGlyph({ tool }: { tool: Tool }) {
 export function ToolMenu({
   tool,
   onTool,
+  picking,
+  onPicking,
   className,
 }: {
   tool: Tool;
   onTool: (t: Tool) => void;
+  /** Select mode: a tap on a track's name picks the lane, a held one opens "Group the N tracks". */
+  picking: boolean;
+  onPicking: () => void;
   className: string;
 }) {
-  const name = m["shell.tool"]({ name: TOOL_NAME[tool]() });
+  const name = picking
+    ? m["shell.pickLanesOn"]()
+    : m["shell.tool"]({ name: TOOL_NAME[tool]() });
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -59,7 +68,7 @@ export function ToolMenu({
           title={name}
           className={`${className} [&_svg]:size-3.5`}
         >
-          <ToolGlyph tool={tool} />
+          {picking ? <ListChecks /> : <ToolGlyph tool={tool} />}
           <ChevronDown />
         </button>
       </DropdownMenuTrigger>
@@ -73,6 +82,14 @@ export function ToolMenu({
             {t === tool && <Check className="ml-auto size-5 text-lavender" />}
           </DropdownMenuItem>
         ))}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={onPicking}>
+          <span className="grid size-5 place-items-center text-primary-text">
+            <ListChecks />
+          </span>
+          {m["shell.pickLanes"]()}
+          {picking && <Check className="ml-auto size-5 text-lavender" />}
+        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );

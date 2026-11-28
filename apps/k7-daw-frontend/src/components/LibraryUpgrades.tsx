@@ -40,7 +40,7 @@ export function SubstitutionLine({
   onPin: (s: PinSubstitution) => void;
 }) {
   return (
-    <div className="flex items-center gap-2 text-amber-500">
+    <div className="flex items-center gap-2 text-warn">
       <TriangleAlert className="h-3.5 w-3.5 shrink-0" />
       <span className="flex-1">
         {m["libs.pinMissing"]({
@@ -100,7 +100,7 @@ export function LibraryUpgrades({
       {tooNew.map((l) => (
         <div
           key={`engine-${l.ns}`}
-          className="flex items-center gap-2 text-amber-500"
+          className="flex items-center gap-2 text-warn"
         >
           <TriangleAlert className="h-3.5 w-3.5 shrink-0" />
           <span className="flex-1">

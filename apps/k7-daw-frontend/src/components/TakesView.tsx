@@ -411,7 +411,7 @@ export function TakesView({
                   />
                   {shown && (
                     <div
-                      className="pointer-events-none absolute inset-y-0 bg-amber-400/20 ring-1 ring-amber-400/60"
+                      className="pointer-events-none absolute inset-y-0 bg-warn/20 ring-1 ring-warn/60"
                       style={{
                         left: pct(shown.from),
                         width: `calc(${pct(shown.to)} - ${pct(shown.from)})`,
@@ -429,7 +429,7 @@ export function TakesView({
                   ].map((x) => (
                     <svg
                       key={`xf${x.at}`}
-                      className="pointer-events-none absolute inset-y-0 h-full text-amber-300"
+                      className="pointer-events-none absolute inset-y-0 h-full text-warn"
                       style={{
                         left: pct(x.at - x.length / 2),
                         width: `calc(${pct(x.at + x.length / 2)} - ${pct(x.at - x.length / 2)})`,
@@ -452,7 +452,7 @@ export function TakesView({
                     seams.map((sm) => (
                       <div
                         key={`seam${sm}`}
-                        className="pointer-events-none absolute inset-y-0 w-px border-l border-dashed border-amber-400/70"
+                        className="pointer-events-none absolute inset-y-0 w-px border-l border-dashed border-warn/70"
                         style={{ left: pct(sm) }}
                       />
                     ))}

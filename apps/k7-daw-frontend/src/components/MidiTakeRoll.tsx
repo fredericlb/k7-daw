@@ -116,14 +116,14 @@ export function MidiTakeRoll({
               <span className="text-sm uppercase tracking-wider">
                 {m["clip.countIn"]()}
               </span>
-              <span className="font-mono text-2xl tabular-nums text-red-400">
+              <span className="font-mono text-2xl tabular-nums text-error">
                 {count.beats}
               </span>
             </>
           ) : (
             <>
               <div className="flex min-w-0 flex-col">
-                <span className="text-sm uppercase tracking-wider text-red-400">
+                <span className="text-sm uppercase tracking-wider text-error">
                   {m["clip.recording"]()}
                 </span>
                 <span className="truncate">
@@ -181,7 +181,7 @@ export function MidiTakeRoll({
             .map((n) => (
               <div
                 key={`${n.t}:${n.k}`}
-                className="absolute rounded-sm bg-red-500"
+                className="absolute rounded-sm bg-error"
                 style={{
                   left: `${x(n.t)}%`,
                   width: `${Math.max(0.3, x(n.t + n.d) - x(n.t))}%`,

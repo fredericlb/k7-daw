@@ -21,6 +21,9 @@
   there is a total). A neutral toast with progress belongs to the code that runs the work: it has
   no Dismiss and stays until `dismissToast`.
 - An **action** is a 36 px pill after the text (Restart). An **icon** replaces the kind's glyph.
+- A failure's **message** is the app's headline naming what did not happen; the raw text goes in
+  `detail`, folded under it (`detailsLabel` on the Toaster is the fold's name). An error toast holds
+  until dismissed, so the fold can be opened at leisure.
 
 ## Placement
 

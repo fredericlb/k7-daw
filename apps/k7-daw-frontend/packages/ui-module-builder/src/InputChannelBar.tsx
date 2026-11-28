@@ -14,6 +14,7 @@ import {
 import { ChevronDown, Mic } from "@studio/ui/icons";
 import { cn } from "@studio/ui/lib/utils";
 import { useMemo, useState } from "react";
+import { ENGLISH, useBuilderLabels } from "./labels";
 
 /** One input the engine can route from, as it GROUPS its channels. Mirrors EngineInputDevice. */
 export interface InputDevice {
@@ -37,23 +38,24 @@ export function InputChannelBar({
 }) {
   // Null until somebody flips it, so a stereo input opens on the stereo list without being told.
   const [want, setWant] = useState<1 | 2 | null>(null);
+  const t = useBuilderLabels();
   const width =
     want ?? (Array.isArray(channels) && channels.length === 2 ? 2 : 1);
   const offered = useMemo(
-    () => inputOptions(devices, width, !!onRegroup),
-    [devices, width, onRegroup],
+    () => inputOptions(devices, width, !!onRegroup, t.splitOutOf),
+    [devices, width, onRegroup, t],
   );
   const current = Array.isArray(channels)
     ? (devices.find((d) => sameChannels(d.channels, channels))?.name ??
-      `channel${channels.length > 1 ? "s" : ""} ${channels.join(", ")}`)
+      (channels.length > 1 ? t.channelPair : t.channelOne)(channels.join(", ")))
     : typeof channels === "string"
       ? channels // a preferences label — the rig's own naming, shown as written
-      : "no input";
+      : t.noInput;
 
   return (
     <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-hairline bg-panel/30 px-2 py-1">
       <Mic className="h-3.5 w-3.5 shrink-0 text-fg-2" />
-      <span className="text-xs font-medium">Input</span>
+      <span className="text-xs font-medium">{t.input}</span>
       <div className="flex overflow-hidden rounded border border-hairline">
         {([1, 2] as const).map((n) => (
           <button
@@ -67,7 +69,7 @@ export function InputChannelBar({
               readOnly && "opacity-50",
             )}
           >
-            {n === 1 ? "mono" : "stereo"}
+            {n === 1 ? t.mono : t.stereo}
           </button>
         ))}
       </div>
@@ -77,7 +79,7 @@ export function InputChannelBar({
             variant="secondary"
             size="sm"
             disabled={readOnly || offered.length === 0}
-            title="which of the interface's inputs this module listens on"
+            title={t.inputHint}
           >
             <span className="max-w-[16rem] truncate">{current}</span>
             <ChevronDown className="ml-1 h-4 w-4 opacity-70" />
@@ -88,7 +90,7 @@ export function InputChannelBar({
           className="max-h-[50vh] w-72 overflow-y-auto"
         >
           <DropdownMenuLabel>
-            {width === 1 ? "Mono inputs" : "Stereo pairs"}
+            {width === 1 ? t.monoInputs : t.stereoPairs}
           </DropdownMenuLabel>
           {offered.map((o) => (
             <DropdownMenuItem
@@ -103,13 +105,13 @@ export function InputChannelBar({
               <span
                 className={cn(
                   "ml-auto shrink-0 text-[10px]",
-                  o.regroup ? "text-amber-500" : "text-fg-2",
+                  o.regroup ? "text-warn" : "text-fg-2",
                 )}
               >
                 {o.regroup
                   ? width === 2
-                    ? "pair"
-                    : "split"
+                    ? t.pair
+                    : t.split
                   : o.channels.join("+")}
               </span>
             </DropdownMenuItem>
@@ -117,14 +119,11 @@ export function InputChannelBar({
         </DropdownMenuContent>
       </DropdownMenu>
       {devices.length === 0 ? (
-        <span className="truncate text-[10px] text-fg-2">
-          no interface answering — the engine lists the inputs
-        </span>
+        <span className="truncate text-[10px] text-fg-2">{t.noInterface}</span>
       ) : offered.some((o) => o.regroup) ? (
         // Said BEFORE it is done: a module left on the old arrangement goes quiet with no error anywhere.
-        <span className="truncate text-[10px] text-amber-500">
-          {width === 2 ? "pairing" : "splitting"} regroups the interface — a
-          module on the old channels goes silent
+        <span className="truncate text-[10px] text-warn">
+          {width === 2 ? t.pairingWarn : t.splittingWarn}
         </span>
       ) : null}
     </div>
@@ -144,6 +143,8 @@ export function inputOptions(
   devices: InputDevice[],
   width: 1 | 2,
   canRegroup: boolean,
+  /** The name of one channel split back out of a stereo device. */
+  splitName: (channel: number, device: string) => string = ENGLISH.splitOutOf,
 ): InputOption[] {
   const out: InputOption[] = devices
     .filter((d) => d.channels.length === width)
@@ -177,7 +178,7 @@ export function inputOptions(
         for (const ch of d.channels)
           out.push({
             key: `s:${ch}`,
-            label: `channel ${ch} — out of ${d.name}`,
+            label: splitName(ch, d.name),
             channels: [ch],
             regroup: true,
           });

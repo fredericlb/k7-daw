@@ -76,7 +76,7 @@ export function LoopBrace({
   return (
     <div ref={box} className="pointer-events-none absolute inset-0 z-10">
       <div
-        className="absolute inset-y-0 border-violet-400 border-x-2 bg-violet-500/25"
+        className="absolute inset-y-0 border-primary border-x-2 bg-primary/25"
         style={{ left, width: Math.max(2, right - left) }}
       />
       {(["from", "to"] as const).map((side) => (

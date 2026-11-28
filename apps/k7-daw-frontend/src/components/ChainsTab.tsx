@@ -637,7 +637,7 @@ function ChainsTabView({
   // Only with nothing to draw: a failed RE-read keeps the last graph on screen while useDocument retries.
   if (error && !graph)
     return (
-      <div className="p-4 text-sm text-red-400">
+      <div className="p-4 text-sm text-error">
         {m["graph.unavailable"]({ error })}
       </div>
     );
@@ -754,7 +754,7 @@ function ChainsTabView({
               );
             })}
             {graph.warnings.length > 0 && (
-              <div className="mt-3 border-t border-hairline pt-2 text-xs text-amber-400">
+              <div className="mt-3 border-t border-hairline pt-2 text-xs text-warn">
                 {graphWarningLines(graph).map((w, i) => (
                   <div key={i}>! {w}</div>
                 ))}

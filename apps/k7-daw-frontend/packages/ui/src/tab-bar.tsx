@@ -21,11 +21,16 @@ export function TabBar({
   const ref = React.useRef<HTMLElement | null>(null);
   const box = useLozenge(ref, '[aria-current="page"]');
   return (
-    <div className={cn("flex items-center gap-3", className)}>
+    <div
+      className={cn(
+        "flex max-w-full items-center gap-3 max-sm:gap-2",
+        className,
+      )}
+    >
       <nav
         ref={ref}
         aria-label={label}
-        className="float relative flex h-(--k7-tabbar-h) items-center gap-0 rounded-(--k7-r-tabbar) p-[5px]"
+        className="float relative flex h-(--k7-tabbar-h) min-w-0 items-center gap-0 rounded-(--k7-r-tabbar) p-[5px]"
       >
         {box ? (
           <span
@@ -107,7 +112,7 @@ export function TabBarItem({
     "relative z-10 flex cursor-pointer text-fg-2 outline-none transition-colors focus-visible:shadow-(--k7-focus-ring) aria-[current=page]:text-lavender [&_svg]:size-[22px] [&_svg]:shrink-0",
     row
       ? "h-12 items-center gap-3 rounded-2xl px-3.5 text-left desk:h-8 desk:gap-2.5 desk:rounded-[10px] desk:px-2.5 desk:[&_svg]:size-[18px]"
-      : "h-[54px] w-28 flex-col items-center justify-center gap-0.5 rounded-[27px]",
+      : "h-[54px] w-28 flex-col items-center justify-center gap-0.5 rounded-[27px] max-sm:w-auto max-sm:min-w-11 max-sm:flex-auto max-sm:px-1",
     className,
   );
   const body = (
@@ -115,7 +120,9 @@ export function TabBarItem({
       {icon}
       <span
         className={
-          row ? "text-[15px] font-bold desk:text-sm" : "text-xs font-bold"
+          row
+            ? "text-[15px] font-bold desk:text-sm"
+            : "max-w-full truncate text-xs font-bold max-sm:text-[11px]"
         }
       >
         {label}
@@ -157,7 +164,7 @@ export function TabBarRound({
         "grid cursor-pointer place-items-center rounded-full text-fg-1 outline-none focus-visible:shadow-(--k7-focus-ring)",
         small
           ? "size-11 border border-(--k7-hairline-strong) bg-(--k7-on-fill) [&_svg]:size-[22px] desk:size-8 desk:[&_svg]:size-[18px]"
-          : "float size-(--k7-tabbar-h) [&_svg]:size-6",
+          : "float size-(--k7-tabbar-h) shrink-0 max-sm:size-14 [&_svg]:size-6",
         className,
       )}
       {...props}
