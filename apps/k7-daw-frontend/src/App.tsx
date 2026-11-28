@@ -12,7 +12,6 @@ import {
   useHeldState,
   useStoreState,
 } from "@studio/engine-browser/store";
-import type { PresetInfo } from "@studio/engine-protocol";
 import {
   OutputPicture,
   preloadOutputPicture,
@@ -47,14 +46,11 @@ import {
 } from "@studio/ui/icons";
 import { cn } from "@studio/ui/lib/utils";
 import { LcdSoundsContext, SongClockProvider } from "@studio/ui-chains-react";
-import { ModulePreview } from "@studio/ui-chains-react/module-preview";
 import { flushAutosaves } from "@studio/ui-editor/autosave-buffers";
 import type { BuilderPane } from "@studio/ui-module-builder";
 import { setUpdateBusy } from "@studio/vite-config/register";
 import {
-  lazy,
   type ReactNode,
-  Suspense,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -64,13 +60,12 @@ import {
 } from "react";
 import { useStore } from "zustand";
 import { useAndroidBusy } from "./androidBusy";
-import { aiOrganize, api, moduleStore } from "./api";
+import { aiOrganize, api } from "./api";
 import { go } from "./appNav";
 import { DECK_ICONS, STUDIO_ICONS } from "./chainsIcons";
 import type { AudioClipHandle } from "./components/AudioClipPanel";
 import { AudioClipPanel } from "./components/AudioClipPanel";
 import { BenchSaveButton } from "./components/BenchSaveButton";
-import { ChainsBuilder } from "./components/ChainsBuilder";
 import { ChainsTab } from "./components/ChainsTab";
 import { ClipView } from "./components/ClipView";
 import type {
@@ -135,7 +130,6 @@ import { useLocale } from "./i18n";
 import { effectiveKeys } from "./keys";
 import { refreshLcdSounds, shellSounds, touchesSounds } from "./lcdSounds";
 import { libraryModuleRef } from "./libraryTree";
-import { BuilderWords } from "./moduleBuilderLabels";
 import { noteSpans } from "./noteSpans";
 import { buildPaletteCommands, commandNameOf, makeListArg } from "./palette";
 import { PaneVisible } from "./paneVisible";
@@ -179,7 +173,6 @@ import {
 import type { RollMode } from "./rollMode";
 import type { Pane, Panel } from "./routes";
 import type { RowKey } from "./rows";
-import { saveLabel } from "./saveLabel";
 import { useEngineLostToast, useProgressToast } from "./shell/engineToasts";
 import { FloatingBar } from "./shell/FloatingBar";
 import { GitShareRows, HeaderGit, unsavedCount } from "./shell/HeaderGit";
@@ -202,6 +195,7 @@ import {
 } from "./shell/panels";
 import { RailChevron } from "./shell/RailChevron";
 import { ShellOverlays } from "./shell/ShellOverlays";
+import { useBuilderElements } from "./shell/useBuilderElements";
 import { useCardProps } from "./shell/useCardProps";
 import { useCommandRunner } from "./shell/useCommandRunner";
 import { type PendingWire, useGraphActions } from "./shell/useGraphActions";
@@ -227,16 +221,6 @@ import { runLocal } from "./ui/commands/dispatch";
 import { useIsMobile, usePortrait, useShellLayout } from "./useIsMobile";
 import { useViewRoute } from "./useViewRoute";
 import type { WaveMode } from "./waveMode";
-
-/** One frozen empty list, so a builder with no live plugin does not get a new array per render. */
-const EMPTY_PRESETS: PresetInfo[] = [];
-
-// The two builders open on demand, and carry an editor and a language of their own: loaded then, not with the shell.
-const ModuleBuilder = lazy(() =>
-  import("@studio/ui-module-builder").then((mod) => ({
-    default: mod.ModuleBuilder,
-  })),
-);
 
 /** The shot a new video project is scaffolded with (apps/k7-daw-wasm/song-edit/src/scaffold.rs) — a picture holding only it is untouched. */
 const SCAFFOLD_SAMPLE = /(^|\/)clips\/sample\.mp4$/;
@@ -1755,107 +1739,34 @@ export default function App({
     />
   );
 
-  // EditorTab's two builders, built here so its own props stay references; each is null while closed.
-  const moduleBuilderEl = builder ? (
-    <Suspense fallback={null}>
-      <PaneBoundary
-        name="module builder"
-        resetKey={reloadKey}
-        onError={paneError}
-      >
-        <BuilderWords>
-          <ModuleBuilder
-            // One mount per module: a module opened from the tree beside it starts clean, not on the last one's state.
-            key={builder.path}
-            // ONE store: the account's libraries answer at `_libraries/<name>/…` in every workspace, so a shared module is an ordinary workspace path.
-            store={moduleStore}
-            path={builder.path}
-            kind="module"
-            moduleName={builder.path.split("/").slice(-2)[0] ?? builder.path}
-            paramRef={null}
-            vimMode={vimMode}
-            initialPane={builder.pane}
-            // A library module opens EDITABLE, like the project's own: its Save is the publish — docs/sharedModules.md.
-            onBack={closeModuleBuilder}
-            onDirtyChange={noteBuilderDirty}
-            onSaved={() => {
-              bumpReload();
-              // A library module saved here is live at once, so the Libraries tab is re-read.
-              editorRef.current?.refreshLibraries();
-            }}
-            setStatus={setStatus}
-            // The same save sentence as every other text pane, in the app's language.
-            saveLabel={saveLabel}
-            // What the plugin calls its parameters and what each spans, off `pluginParamMeta` — never the 20 Hz store, which render would read empty.
-            pluginParamNames={
-              builderPlugin
-                ? Object.keys(pluginParamMeta[builderPlugin.pluginId] ?? {})
-                : undefined
-            }
-            pluginParamMeta={
-              builderPlugin
-                ? pluginParamMeta[builderPlugin.pluginId]
-                : undefined
-            }
-            // Ask the MACHINE what this module's plugin has, by loading one on purpose — the way out for a module the project does not wire (api.ts).
-            onScanParams={api.scanPluginParams}
-            // …and the same ref, opened rather than read: only for a plugin this machine SCANNED, on an instance in no project.
-            onShowNativeUI={api.showPluginNativeUI}
-            // The sockets an `io: in` module can listen on — empty with no engine attached, which is the honest answer.
-            inputDevices={inputDevices}
-            // …and the one act that changes that list, offered only with an engine attached, which is what does it.
-            onRegroupInputs={connected ? regroupInputs : undefined}
-            presets={
-              (builderPlugin && presets[builderPlugin.module]) || EMPTY_PRESETS
-            }
-            onListPresets={() =>
-              builderPlugin && listPresets(builderPlugin.module)
-            }
-            // The engine resolves both ends to the same live plugin, so which name is sent does not matter — take the builder's.
-            onSetPreset={(module, sel) => setPreset(module, sel)}
-            // A save into `_modules` forked: follow the copy, or the next save would fork again.
-            onRelocated={(next) => {
-              setBuilder({ path: next, pane: "module" });
-              editorRef.current?.open(next);
-            }}
-            // Claude draws the panel on THIS app's backend, which holds the key — absent when it holds none.
-            onAiOrganize={aiEnabled ? aiOrganize.run : undefined}
-            renderPreview={({ ui, params, bases, script, stage }) => (
-              <ModulePreview
-                icons={STUDIO_ICONS}
-                command={runCommand}
-                name={builder.path.split("/").slice(-2)[0] ?? builder.path}
-                path={builder.path}
-                ui={script ? { ...ui, script } : ui}
-                params={params}
-                bases={bases}
-                stage={stage}
-                paramsStore={builderPlugin ? pluginParamsStore : undefined}
-                onSetParam={builderPlugin ? setPluginParam : undefined}
-              />
-            )}
-          />
-        </BuilderWords>
-      </PaneBoundary>
-    </Suspense>
-  ) : null;
-  const chainsBuilderEl =
-    openBuilder !== null ? (
-      <PaneBoundary
-        name="chains builder"
-        resetKey={reloadKey}
-        onError={paneError}
-      >
-        <ChainsBuilder
-          open={openBuilder}
-          focusNode={builderNode}
-          vimMode={vimMode}
-          onLog={pushLog}
-          onClose={() => setOpenBuilder(null)}
-        />
-      </PaneBoundary>
-    ) : null;
-
+  const { moduleBuilderEl, chainsBuilderEl } = useBuilderElements({
+    aiEnabled,
+    builder,
+    builderNode,
+    builderPlugin,
+    bumpReload,
+    closeModuleBuilder,
+    connected,
+    editorRef,
+    inputDevices,
+    listPresets,
+    noteBuilderDirty,
+    openBuilder,
+    paneError,
+    pluginParamMeta,
+    pluginParamsStore,
+    presets,
+    pushLog,
+    regroupInputs,
+    reloadKey,
+    runCommand,
+    setBuilder,
+    setOpenBuilder,
+    setPluginParam,
+    setPreset,
+    setStatus,
+    vimMode,
+  });
   // Everything the panes are handed that is not already a ref, a setter or a stable callback (hooks/usePaneCallbacks.ts).
   const paneFns = usePaneCallbacks({
     openEvent,
