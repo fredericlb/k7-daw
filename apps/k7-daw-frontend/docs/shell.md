@@ -1250,7 +1250,9 @@ unmounts the ROOT — so one fault in a pane nobody is looking at would take the
 mid-session. Each pane and panel therefore sits in a `PaneBoundary` ([`../src/PaneBoundary.tsx`](../src/PaneBoundary.tsx)):
 it draws a card saying which pane failed and a Retry, with the raw message folded under Details — it
 is for a bug report, not for the person reading the card — writes the fault to the Logs panel, and clears itself
-on the next reload, since new data is a new chance. One more wraps the whole tree in `appMain.tsx`,
+on the next reload, since new data is a new chance. What floats over the page — the transport bar, the
+command bar, each overlay (`shell/OverlayGuard.tsx`) — has a boundary of its own whose card floats too and
+offers Close, so one that throws does not take the engine link, the editor or a recording with it. One more wraps the whole tree in `appMain.tsx`,
 the last line before a white page. `createRoot`'s `onCaughtError` / `onUncaughtError` put every
 fault in the console with its component stack, and a promise nobody caught goes to the Logs panel.
 

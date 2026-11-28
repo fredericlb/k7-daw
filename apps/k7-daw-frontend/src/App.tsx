@@ -234,6 +234,7 @@ import { saveLabel } from "./saveLabel";
 import { useEngineLostToast, useProgressToast } from "./shell/engineToasts";
 import { FloatingBar } from "./shell/FloatingBar";
 import { GitShareRows, HeaderGit, unsavedCount } from "./shell/HeaderGit";
+import { PanelHost } from "./shell/PanelHost";
 import { PanelRail, type RailView } from "./shell/PanelRail";
 import {
   type HeaderPane,
@@ -245,7 +246,6 @@ import {
   DockFrame,
   PANEL_DEFS,
   PANEL_OF_DOCK,
-  PanelFrame,
   type PanelId,
   type RightPanel,
   shownPanel,
@@ -2949,69 +2949,76 @@ export default function App({
     />
   );
   const bar = (
-    <FloatingBar
-      layout={layoutKind}
-      noOverview={isMobile && portrait}
-      railChevron={
-        isMobile ? (
-          <RailChevron
-            className="float pointer-events-auto h-14 items-center rounded-full p-1.5"
-            open={railOpen}
-            onToggle={() => setRailOpen((o) => !o)}
-            unsaved={gitWorkspace ? unsavedCount(gitHandle) : 0}
-            problems={problemCount}
-          />
-        ) : undefined
-      }
-      runCommand={runCommand}
-      onCommandBar={summonBar}
-      recInfo={recInfo}
-      clockSeconds={rulerSeconds}
-      onClock={() =>
-        shell.getState().setRulerSeconds(!shell.getState().rulerSeconds)
-      }
-      meter={masterMeter}
-      hidden={false}
-      rootRef={stripRef}
-      transport={
-        showTransport
-          ? {
-              playing,
-              transportWaiting,
-              recordWithoutArm,
-              transport,
-              noArrangement,
-              recordEnabled,
-              midiArmed,
-              openMidiInputs,
-              setStatus,
-              engineRef,
-              armForRecord,
-              loopOn: !!loopState?.on,
-              onLoop: toggleTransportLoop,
-              output: outputRecord ?? undefined,
-            }
-          : null
-      }
-      output={!showTransport && noArrangement ? outputRecord : null}
-      map={
-        noArrangement
-          ? null
-          : {
-              // Same map the timeline builds its rows from — a row it skipped would put every lane below it out.
-              automation: laneNodes.automation,
-              caret,
-              highlight: openItem,
-              onSeek: seek,
-            }
-      }
-      metronome={{
-        on: metronomeIsOn,
-        level: metronomeLevel,
-        onToggle: toggleMetronome,
-        onLevel: (v) => void runCommand(`transport metronome volume ${v}`),
-      }}
-    />
+    <PaneBoundary
+      floating
+      name="transport bar"
+      resetKey={reloadKey}
+      onError={paneError}
+    >
+      <FloatingBar
+        layout={layoutKind}
+        noOverview={isMobile && portrait}
+        railChevron={
+          isMobile ? (
+            <RailChevron
+              className="float pointer-events-auto h-14 items-center rounded-full p-1.5"
+              open={railOpen}
+              onToggle={() => setRailOpen((o) => !o)}
+              unsaved={gitWorkspace ? unsavedCount(gitHandle) : 0}
+              problems={problemCount}
+            />
+          ) : undefined
+        }
+        runCommand={runCommand}
+        onCommandBar={summonBar}
+        recInfo={recInfo}
+        clockSeconds={rulerSeconds}
+        onClock={() =>
+          shell.getState().setRulerSeconds(!shell.getState().rulerSeconds)
+        }
+        meter={masterMeter}
+        hidden={false}
+        rootRef={stripRef}
+        transport={
+          showTransport
+            ? {
+                playing,
+                transportWaiting,
+                recordWithoutArm,
+                transport,
+                noArrangement,
+                recordEnabled,
+                midiArmed,
+                openMidiInputs,
+                setStatus,
+                engineRef,
+                armForRecord,
+                loopOn: !!loopState?.on,
+                onLoop: toggleTransportLoop,
+                output: outputRecord ?? undefined,
+              }
+            : null
+        }
+        output={!showTransport && noArrangement ? outputRecord : null}
+        map={
+          noArrangement
+            ? null
+            : {
+                // Same map the timeline builds its rows from — a row it skipped would put every lane below it out.
+                automation: laneNodes.automation,
+                caret,
+                highlight: openItem,
+                onSeek: seek,
+              }
+        }
+        metronome={{
+          on: metronomeIsOn,
+          level: metronomeLevel,
+          onToggle: toggleMetronome,
+          onLevel: (v) => void runCommand(`transport metronome volume ${v}`),
+        }}
+      />
+    </PaneBoundary>
   );
   const header = (
     <ProjectHeader
@@ -3088,15 +3095,17 @@ export default function App({
         </PaneBoundary>
       )}
       {dockSlot?.kind === "midiTake" && liveTake && (
-        <MidiTakeRoll
-          take={liveTake}
-          trackName={recInfo.names[liveTake.lane] ?? liveTake.lane}
-          beatsPerBar={recInfo.beatsPerBar}
-          countInBeats={
-            recordEnabled ? recInfo.countIn * recInfo.beatsPerBar : 0
-          }
-          onStop={() => void runCommand("transport stop")}
-        />
+        <PaneBoundary name="midi take" resetKey={reloadKey} onError={paneError}>
+          <MidiTakeRoll
+            take={liveTake}
+            trackName={recInfo.names[liveTake.lane] ?? liveTake.lane}
+            beatsPerBar={recInfo.beatsPerBar}
+            countInBeats={
+              recordEnabled ? recInfo.countIn * recInfo.beatsPerBar : 0
+            }
+            onStop={() => void runCommand("transport stop")}
+          />
+        </PaneBoundary>
       )}
       {dockSlot?.kind === "recording" && (
         <PaneBoundary
@@ -3402,9 +3411,15 @@ export default function App({
       }
     : null;
   const panelHost = shownId ? (
-    <PanelFrame id={shownId} phone={isMobile} onClose={closeAnyPanel}>
+    <PanelHost
+      id={shownId}
+      phone={isMobile}
+      onClose={closeAnyPanel}
+      resetKey={reloadKey}
+      onError={paneError}
+    >
       {panelBody(shownId)}
-    </PanelFrame>
+    </PanelHost>
   ) : null;
   const dockHost = dock.open ? (
     <DockFrame
@@ -3800,17 +3815,25 @@ export default function App({
             {dockHost}
 
             {/* The command bar: a modal card over a scrim (docs/commandBar.md). */}
-            <FloatingCommandBar
-              ref={cmdRef}
-              open={paletteOpen}
-              onDismiss={closePalette}
-              pending={!!barPending}
-              commands={paletteCommands}
-              listArg={listArg}
-              onRun={(line) => void runCommand(line)}
-              onPending={setBarPending}
-              caret={caretAim}
-            />
+            <PaneBoundary
+              floating
+              name="command bar"
+              resetKey={paletteOpen}
+              onError={paneError}
+              onClose={closePalette}
+            >
+              <FloatingCommandBar
+                ref={cmdRef}
+                open={paletteOpen}
+                onDismiss={closePalette}
+                pending={!!barPending}
+                commands={paletteCommands}
+                listArg={listArg}
+                onRun={(line) => void runCommand(line)}
+                onPending={setBarPending}
+                caret={caretAim}
+              />
+            </PaneBoundary>
 
             {/* What Play is still waiting for, along the bottom — the project is drawn meanwhile (components/StartupBar.tsx). */}
             <StartupBar
