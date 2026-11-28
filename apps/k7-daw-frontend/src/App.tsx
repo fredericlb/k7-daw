@@ -18,8 +18,6 @@ import {
   ViewportTab,
 } from "@studio/k7-plugins/video";
 import type { MaybeClipboard } from "@studio/k7-wasm/clipboard";
-// The leaf with no `node:fs` in it — a browser may ask what a path names without dragging the loader in.
-import { moduleKeyFromPath } from "@studio/k7-wasm/module";
 import { resolveEditorFile } from "@studio/k7-wasm/paths";
 import type { ReferenceTrack } from "@studio/k7-wasm/types";
 import { orderCommands, prefsView } from "@studio/k7-wasm/ui";
@@ -95,7 +93,6 @@ import { useVideoRecording } from "./hooks/useVideoRecording";
 import { useLocale } from "./i18n";
 import { effectiveKeys } from "./keys";
 import { refreshLcdSounds, shellSounds, touchesSounds } from "./lcdSounds";
-import { libraryModuleRef } from "./libraryTree";
 import { noteSpans } from "./noteSpans";
 import { buildPaletteCommands, commandNameOf, makeListArg } from "./palette";
 import { m } from "./paraglide/messages.js";
@@ -127,7 +124,7 @@ import { guardSwipeBack } from "./noSwipeBack";
 import { PaneBoundary } from "./PaneBoundary";
 import { useAnyPopin, usePopin } from "./popins";
 import { SHELL_SCOPE } from "./queries/client";
-import { graphQuery, seedGraph } from "./queries/graph";
+import { seedGraph } from "./queries/graph";
 import {
   movedTheAudio,
   movedTheChains,
@@ -158,6 +155,7 @@ import { ShellBar } from "./shell/ShellBar";
 import { ShellHeader } from "./shell/ShellHeader";
 import { ShellOverlays } from "./shell/ShellOverlays";
 import { useBuilderElements } from "./shell/useBuilderElements";
+import { useBuilderPlugin } from "./shell/useBuilderPlugin";
 import { useCardProps } from "./shell/useCardProps";
 import { useCommandRunner } from "./shell/useCommandRunner";
 import { type PendingWire, useGraphActions } from "./shell/useGraphActions";
@@ -321,11 +319,6 @@ export default function App({
   }, [builderOpen, aiEnabled]);
   // A sideways swipe nothing scrolls must not go Back out of the project (noSwipeBack.ts).
   useEffect(guardSwipeBack, []);
-  /** The LIVE plugin behind the builder's module, matched on the chain step's NAME — see docs/moduleBuilder.md. */
-  const [builderPlugin, setBuilderPlugin] = useState<{
-    module: string;
-    pluginId: string;
-  } | null>(null);
   const [editTarget, setEditTarget] = useState<EditFocus | null>(null);
 
   // What the editor has open (a clip/track), for the minimap's highlight ring.
@@ -1393,45 +1386,16 @@ export default function App({
     pendingWire,
     shell,
   });
-  /** Find the open project's node of the builder's module and watch its plugin — `watchPluginParams` is what makes the values LIVE. */
-  useEffect(() => {
-    if (!builder) return void setBuilderPlugin(null);
-    // The key a chain would write — `amps/neural-amp-modeler`, or `@k7-core/audio/amps/nam` for a library module (`@studio/k7-wasm/consts`).
-    const module =
-      libraryModuleRef(builder.path) ?? moduleKeyFromPath(builder.path);
-    if (!module) return void setBuilderPlugin(null);
-    // Another module's plugin is let go at once: a graph that keeps failing would otherwise leave it watched.
-    setBuilderPlugin((cur) => (cur?.module === module ? cur : null));
-    let cancelled = false;
-    void queryClient
-      .fetchQuery(graphQuery(SHELL_SCOPE, reloadKeyRef.current))
-      .then((g) => {
-        if (cancelled) return;
-        const step = Object.values(g.chains ?? {})
-          .flatMap((c) => c.use ?? [])
-          .find((s) => s.module === module && s.pluginId);
-        setBuilderPlugin(
-          step?.pluginId ? { module, pluginId: step.pluginId } : null,
-        );
-      })
-      .catch(() => {
-        if (!cancelled) setBuilderPlugin(null);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [builder, queryClient]);
+  const { builderPlugin } = useBuilderPlugin({
+    builder,
 
-  // …and once one is found, ask for it and keep it coming — its own effect, so the unwatch is paired with the watch.
-  useEffect(() => {
-    if (!builderPlugin) return;
-    const { module, pluginId } = builderPlugin;
-    requestPluginParams(pluginId);
-    watchPluginParams(pluginId, true);
-    listPresets(module);
-    return () => watchPluginParams(pluginId, false);
-  }, [builderPlugin, requestPluginParams, watchPluginParams, listPresets]);
+    listPresets,
+    queryClient,
+    reloadKeyRef,
+    requestPluginParams,
 
+    watchPluginParams,
+  });
   // A shader's knob, written to its node a few times a drag (hooks/useShaderParam.ts).
   const onShaderParam = useShaderParam(quietCommand, refreshVideoDoc);
   // The Logs panel on its problems: the header chip, a track's warning icon and a module's badge all open it.
