@@ -130,7 +130,6 @@ import { useInputDevices } from "./hooks/useInputDevices";
 import { useInstrumentStatus } from "./hooks/useInstrumentStatus";
 import { type SetStatus, useLogs } from "./hooks/useLogs";
 import type { MidiControlApi } from "./hooks/useMidiControl";
-import { useMidiRecording } from "./hooks/useMidiRecording";
 import { useNodePresets } from "./hooks/useNodePresets";
 import { useOutputRecording } from "./hooks/useOutputRecording";
 import { usePaneCallbacks } from "./hooks/usePaneCallbacks";
@@ -141,14 +140,12 @@ import {
 } from "./hooks/usePolls";
 import { useProjectImport } from "./hooks/useProjectDialogs";
 import { useProjectDoc } from "./hooks/useProjectDoc";
-import { useProjectTasks } from "./hooks/useProjectTasks";
 import {
   noteQuietRevision,
   noteRevision,
   useRevision,
 } from "./hooks/useRevision";
 import { useShare } from "./hooks/useShare";
-import { useTakeRecording } from "./hooks/useTakeRecording";
 import { useTimelineDrop } from "./hooks/useTimelineDrop";
 import { useTrackControls } from "./hooks/useTrackControls";
 import { useVideoRecording } from "./hooks/useVideoRecording";
@@ -163,7 +160,6 @@ import {
 import { libraryModuleRef } from "./libraryTree";
 import { confirmMenuItem } from "./menuConfirm";
 import { menuTarget } from "./menuTitle";
-import { midiInDeviceFor, midiInLanes, midiInPlayed } from "./midiIn";
 import { BuilderWords } from "./moduleBuilderLabels";
 import { MultiTap } from "./multiTap";
 import { noteSpans } from "./noteSpans";
@@ -205,7 +201,7 @@ import { guardSwipeBack } from "./noSwipeBack";
 import { PaneBoundary } from "./PaneBoundary";
 import { useAnyPopin, usePopin } from "./popins";
 import { SHELL_SCOPE } from "./queries/client";
-import { graphQuery, seedGraph, useGraph } from "./queries/graph";
+import { graphQuery, seedGraph } from "./queries/graph";
 import {
   movedTheAudio,
   movedTheChains,
@@ -242,6 +238,7 @@ import { useCardProps } from "./shell/useCardProps";
 import { useCommandRunner } from "./shell/useCommandRunner";
 import { type PendingWire, useGraphActions } from "./shell/useGraphActions";
 import { useKeyConditions } from "./shell/useKeyConditions";
+import { useMidiAndTakes } from "./shell/useMidiAndTakes";
 import { useProjectSurfaces } from "./shell/useProjectSurfaces";
 import { useShellPanes } from "./shell/useShellPanes";
 import { ViewCapsule } from "./shell/ViewCapsule";
@@ -1165,119 +1162,37 @@ export default function App({
       local: locked,
     });
 
-  // The shell's own read of the graph moves only when a reload could have moved the CHAINS: the key in force when one last did.
-  const chainsAt = useRef({ chains: chainsKey, key: reloadKey });
-  if (chainsAt.current.chains !== chainsKey)
-    chainsAt.current = { chains: chainsKey, key: reloadKey };
-  const { graph: shellGraph } = useGraph(SHELL_SCOPE, chainsAt.current.key);
-  // The lanes a midi-in node feeds, off that graph: they arm even while they hold no sequence.
-  const midiLanes = useMemo(
-    () => (shellGraph ? midiInLanes(shellGraph) : midiLanesRef.current),
-    [shellGraph],
-  );
-  midiLanesRef.current = midiLanes;
-  // The armed lane's MIDI device: the midi-in node wired to it, read off the graph — apps/k7-daw-wasm/song/docs/midiIn.md.
-  const midiInAny = useMemo(
-    () =>
-      !!shellGraph &&
-      Object.values(shellGraph.chains)
-        .flatMap((c) => c.use)
-        .some((st) => st.device !== undefined),
-    [shellGraph],
-  );
-  // The instruments a keyboard is wired straight into, played live with no lane armed (apps/k7-daw-wasm/song/docs/midiIn.md).
-  const midiPlayed = useMemo(
-    () => (shellGraph ? midiInPlayed(shellGraph) : []),
-    [shellGraph],
-  );
-  const midiIn = useMemo(
-    () => ({
-      any: midiInAny,
-      device:
-        shellGraph && midiArmed ? midiInDeviceFor(shellGraph, midiArmed) : null,
-    }),
-    [midiInAny, shellGraph, midiArmed],
-  );
-  // `runCommand` is defined below and calls THIS, so a local command reaches it through a ref rather than a closure.
-  const runCommandRef = useRef<
-    (
-      line: string,
-      outcome?: { ok: boolean },
-      journal?: CommandJournal,
-    ) => Promise<void>
-  >(async () => {});
-  // The takes view's record button: a take INTO the open event rather than onto its lane (song docs/takes.md).
-  const takes = useTakeRecording({
-    store,
-    engine: () => engineRef.current ?? null,
-    runCommand: (line) => runCommandRef.current(line),
-    playing: recPlaying,
-    transport,
-    seek,
+  const {
+    shellGraph,
+    runCommandRef,
+    takes,
+    projectTasks,
+    openMidiInputs,
+    liveTake,
+    midiDevices,
+  } = useMidiAndTakes({
+    bumpReload,
+    chainsKey,
+    docRef,
+    engineRef,
+    landedMidiRef,
     midiArmed,
+    midiLanesRef,
     midiRecord,
-    setMidiRecord,
-    num: projectDoc?.timeSigNumerator ?? 4,
-    den: projectDoc?.timeSigDenominator ?? 4,
-    tempo: recInfo.tempo,
-    projectPath: ws?.activeProject ?? ".",
-    onLanded: () => bumpReload(),
-  });
-  takeActiveRef.current = takes.active;
-  // The open project's tasks — the timeline flags those with a timecode in its ruler.
-  const projectTasks = useProjectTasks(ws?.activeProject ?? null);
-  // Web MIDI capture, driven by the MIDI record + play + a MIDI-armed track, and the device picker's data.
-  const { midiInputs, openMidiInputs, liveTake } = useMidiRecording({
-    store,
-    tempo: recInfo.tempo,
-    // Either record captures the MIDI-armed lane: the main one is what a take is, the MIDI one a browser-only take.
-    midiRecordEnabled: midiRecord || recRecordEnabled,
-    playing: recPlaying,
-    midiArmed,
+    projectDoc,
     quietCommand,
-    midiDevice: midiIn.device,
-    onNoMidiIn: (track) =>
-      showToast({ message: m["midi.noMidiIn"]({ track }), variant: "error" }),
-    takeTarget: takes.midiTarget,
-    onTakePass: (t, pass) =>
-      void runCommandRef.current(
-        `event take midi ${t.track} ${t.at} ${JSON.stringify(pass)}`,
-      ),
-    onLiveMidi: (track, data) => {
-      engineRef.current?.liveMidi(track, data);
-    },
-    played: midiPlayed,
-    // A take of no notes lands nothing: the live roll it was drawn on goes with it.
-    onEmptyTake: () => setGraphSlot((s) => (s?.kind === "midiTake" ? null : s)),
-    onLanded: (lane) => {
-      // The take's clip opens in the event panel, as an audio take opens its review.
-      landedMidiRef.current = {
-        track: lane,
-        before: new Set(
-          docRef.current?.tracks
-            .find((t) => t.id === lane)
-            ?.clips.map((c) => c.id) ?? [],
-        ),
-      };
-      bumpReload();
-    },
+    recInfo,
+    recPlaying,
+    recRecordEnabled,
+    reloadKey,
+    seek,
+    setGraphSlot,
+    setMidiRecord,
+    store,
+    takeActiveRef,
+    transport,
+    ws,
   });
-  // A project with a midi-in node asks for MIDI access at once, and again on each press of a dropdown — apps/k7-daw-wasm/song/docs/midiIn.md.
-  useEffect(() => {
-    if (!midiIn.any) return;
-    void openMidiInputs();
-    const onDown = (e: PointerEvent) => {
-      if (e.target instanceof Element && e.target.closest("select"))
-        void openMidiInputs();
-    };
-    document.addEventListener("pointerdown", onDown, true);
-    return () => document.removeEventListener("pointerdown", onDown, true);
-  }, [midiIn.any, openMidiInputs]);
-  const midiDevices = useMemo(
-    () => midiInputs.map((d) => d.name),
-    [midiInputs],
-  );
-
   // Background polls: the project errors, the waveform prewarm.
   const { projectErrors, diagnostics, formatTooNew } =
     useProjectErrors(reloadKey);
