@@ -14,16 +14,13 @@ import { cn } from "@studio/ui/lib/utils";
 import type { TrackToggleKind } from "@studio/ui/track-toggle";
 import { MARKER_COLOR, ROW_H } from "@studio/ui-timeline/lanes";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { caretKeyDelta } from "../caretKeys";
 import { laneNamer } from "../clipNames";
 import type { PasteResult } from "../gridCaret";
 import { useLatest } from "../hooks/useLatest";
 import type { ResourceDropEvent } from "../hooks/useTimelineDrop";
-import { isTyping } from "../hooks/useWindowKey";
 import { laneMixOf } from "../laneMix";
 import { cursorOf } from "../modeIcons";
 import { m } from "../paraglide/messages.js";
-import { useEscapeLayer } from "../popins";
 import { usePaneProjectDoc } from "../queries/projectDoc";
 import {
   findRow,
@@ -41,7 +38,7 @@ import {
   useVerbs,
 } from "../state/shellStore";
 import type { DropUpload, TimelineDropEvent } from "../timelineDrop";
-import { moveNudge, type TimelineMode, timelineMode } from "../timelineMode";
+import { type TimelineMode, timelineMode } from "../timelineMode";
 import type { Tool } from "../timelineTools";
 import { followRename, timelineView } from "../timelineView";
 import type { WebAutomationLane, WebProject, WebVideoTrack } from "../types";
@@ -76,6 +73,7 @@ import { useClipDrag } from "./timeline/useClipDrag";
 import { useRowGestures } from "./timeline/useRowGestures";
 import { useTimelineCaret } from "./timeline/useTimelineCaret";
 import { useTimelineHandle } from "./timeline/useTimelineHandle";
+import { useTimelineKeys } from "./timeline/useTimelineKeys";
 import { useTimelineStatus } from "./timeline/useTimelineStatus";
 import { useTimelineViewport } from "./timeline/useTimelineViewport";
 import { VideoRow } from "./timeline/VideoRow";
@@ -612,6 +610,7 @@ function TimelineTabView({
     [beatHi],
   );
 
+  // The drags, in a hook of their own (timeline/useClipDrag.ts).
   const {
     ppbRef,
     unitRef,
@@ -663,56 +662,22 @@ function TimelineTabView({
     toolRef,
     videoTracks,
   });
-  // Escape backs out of a move in hand or a drawn selection — the ladder's innermost rungs, so the shell never also leaves the fullscreen pane.
-  useEscapeLayer(active && mode !== "normal", () => {
-    if (modeRef.current === "move") {
-      setMove(null);
-      setStatus(m["status.timeline.moveCancelled"]());
-      return;
-    }
-    const s = selRef.current;
-    setSel(null);
-    if (s) setCaret(clampCaret(s.head)); // the caret lands where the selection ended
-    setStatus(m["status.timeline.selectionCancelled"]());
+  useTimelineKeys({
+    active,
+    clampCaret,
+    commitMove,
+    mode,
+    modeRef,
+    moveHead,
+    nudgeMove,
+    selRef,
+    setCaret,
+    setMove,
+    setSel,
+    setStatus,
+    step,
   });
-
-  // Caret movement and growing the selection, and only that — every discrete action is a command bound in keys.ts.
-  useEffect(() => {
-    if (!active) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (isTyping(e) || e.key === "Escape") return;
-      // One block per MODE, and the mode is derived from the state this used to read directly (timelineMode.ts).
-      if (modeRef.current === "move") {
-        // Move swallows keys HARD, the ones it answers and every other: a nudge must not also scroll the pane.
-        const d = moveNudge(e.key);
-        if (d) nudgeMove(d);
-        else if (e.key === "Enter") commitMove();
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        return;
-      }
-      const selecting = modeRef.current === "select";
-      // hjkl and the arrows walk in both remaining modes; WHAT they walk is the difference between them.
-      const d = caretKeyDelta(e);
-      if (!d) return;
-      // Left off beat 1 selects the label; right returns to the lane, unless the row has none (clampCaret pins it).
-      if (selecting) moveHead(d.dCol, d.dRow);
-      else if (d.dCol)
-        setCaret((c) =>
-          clampCaret({
-            ...c,
-            beat: d.dCol < 0 ? Math.max(LABEL, c.beat - 1) : c.beat + 1,
-          }),
-        );
-      // Up/down walk the rows: all of them with a label selected, only beat-holding lanes when in the lane.
-      else setCaret((c) => step(c, d.dRow));
-      e.preventDefault();
-    };
-    // Capture phase, so move mode's enter is intercepted before the shell's bubble-phase listener sees it.
-    window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
-  }, [active, clampCaret, step, moveHead, nudgeMove, commitMove]);
-
+  // What the shell's commands drive (timeline/useTimelineHandle.ts).
   useTimelineHandle({
     beatLo,
     bpsRef,
