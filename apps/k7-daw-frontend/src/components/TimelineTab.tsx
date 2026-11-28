@@ -7,28 +7,15 @@
 import { arrayEq, useEngineState } from "@studio/engine-browser/store";
 import type { Clipboard, MaybeClipboard } from "@studio/k7-wasm/clipboard";
 import type { PendingEdit } from "@studio/k7-wasm/edit";
-import {
-  contentBeats as contentBeatsOf,
-  timelineLayout,
-} from "@studio/k7-wasm/gestureTimeline";
+import { contentBeats as contentBeatsOf } from "@studio/k7-wasm/gestureTimeline";
 import { beatsToDuration, parsePosition } from "@studio/k7-wasm/timecode";
 import type { Task } from "@studio/k7-wasm/types";
 import { cn } from "@studio/ui/lib/utils";
 import type { TrackToggleKind } from "@studio/ui/track-toggle";
 import { usePointerFollow } from "@studio/ui-timeline/drag";
 import { holdToArm } from "@studio/ui-timeline/hold";
-import { MARKER_COLOR, mobileGutter, ROW_H } from "@studio/ui-timeline/lanes";
-import { useElementWatch } from "@studio/ui-timeline/measure";
-import { useHZoom, usePanScroll } from "@studio/ui-timeline/panZoom";
-import {
-  memo,
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { MARKER_COLOR, ROW_H } from "@studio/ui-timeline/lanes";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { caretKeyDelta } from "../caretKeys";
 import { materialInstances, materialOf } from "../clipInstances";
 import { laneNamer } from "../clipNames";
@@ -51,7 +38,6 @@ import {
   projectRows,
   type Row,
   type RowTarget,
-  rowIndexOf,
   rowKey,
   rowTarget,
   stepRow,
@@ -68,7 +54,6 @@ import { moveNudge, type TimelineMode, timelineMode } from "../timelineMode";
 import type { Tool } from "../timelineTools";
 import { followRename, timelineView } from "../timelineView";
 import type { WebAutomationLane, WebProject, WebVideoTrack } from "../types";
-import { useIsMobile } from "../useIsMobile";
 import { DRAG_SLOP, type VideoEdit } from "../videoDrag";
 import type { EditTarget } from "./ClipView";
 import { Grid, type RulerMode, rulerScale, rulerTicks } from "./Ruler";
@@ -81,23 +66,18 @@ import { Playhead } from "./timeline/Playhead";
 import {
   type Caret,
   type Cell,
-  type ClipWindow,
   EXPAND_EXTRA,
-  GUTTER_WIDE,
   LABEL,
-  MIN_ZOOM_OUT,
   type Move,
   NATURAL,
   NO_PENDING,
   NO_TASKS,
   NO_VIDEO,
-  PX_PER_BEAT,
   type Selection,
   samePick,
   UNDER_NAMES,
   UNDER_NAMES_TALL,
   type Viewport,
-  WHOLE,
 } from "./timeline/shared";
 import { TimelineRuler } from "./timeline/TimelineRuler";
 import { TimelineSwitch } from "./timeline/TimelineSwitch";
@@ -105,6 +85,7 @@ import { TrackRow } from "./timeline/TrackRow";
 import { useClipDrag } from "./timeline/useClipDrag";
 import { useTimelineHandle } from "./timeline/useTimelineHandle";
 import { useTimelineStatus } from "./timeline/useTimelineStatus";
+import { useTimelineViewport } from "./timeline/useTimelineViewport";
 import { VideoRow } from "./timeline/VideoRow";
 import { UploadProgress } from "./UploadProgress";
 
@@ -520,130 +501,21 @@ function TimelineTabView({
     [proj, barBeats, shownTimeline],
   );
 
-  // --- the zoom: which rows and which beats the view is narrowed to ----------------
-
-  const view = zoom.length ? zoom[zoom.length - 1] : null;
-
-  // A zoom whose rows are gone describes a view that no longer exists: pop it, a level at a time.
-  useEffect(() => {
-    if (!rows.length) return;
-    setZoom((z) => {
-      let out = z;
-      while (
-        out.length &&
-        !(
-          findRow(rows, out[out.length - 1].rowFrom) &&
-          findRow(rows, out[out.length - 1].rowTo)
-        )
-      )
-        out = out.slice(0, -1);
-      return out.length === z.length ? z : out; // same array unless something popped
-    });
-  }, [rows]);
-
-  // The rows on screen. Zoomed runs are contiguous, so a slice suffices. Everything downstream reads this.
-  const visRows: Row[] = useMemo(() => {
-    if (!view) return rows;
-    const a = rowIndexOf(rows, view.rowFrom);
-    const b = rowIndexOf(rows, view.rowTo);
-    if (a < 0 || b < 0) return rows; // mid-pop (see above) — show everything for the frame
-    return rows.slice(Math.min(a, b), Math.max(a, b) + 1);
-  }, [rows, view]);
-
-  // The caret walks every drawn row, but holds a BEAT only on rows that can carry a clip (see docs/timeline.md).
-  const rowsRef = useLatest(visRows);
-
-  // Measure the pane so the beat range fills it exactly. Keyed on `proj` — before it loads there is no pane to observe.
-  const scrollRef = useRef<HTMLDivElement>(null);
-  // Shadows the module constants below, so layout, zoom maths and playhead offset all follow one value.
-  const isMobile = useIsMobile();
-  // Wheel zooms past fit and middle-drag pans; the gutter is the fixed name column and does not scale. It reads the pane's width (a phone's column grows with it, lanes.ts), which useHZoom measures.
-  // Below 1 the song is drawn past its end — only at rest, since a zoomed rectangle IS its range; see docs/timeline.md.
-  const [zoomX, setZoomX, zoomAtX, paneW] = useHZoom(
-    scrollRef,
-    {
-      gutter: (w) => (isMobile ? mobileGutter(w) : GUTTER_WIDE),
-      min: view ? 1 : MIN_ZOOM_OUT,
-    },
-    [proj],
-  );
-  const GUTTER = isMobile ? mobileGutter(paneW) : GUTTER_WIDE;
-  // Narrowing to a rectangle leaves the zoomed-out scale behind, or the wheel would wake up below fit.
-  useEffect(() => {
-    if (view) setZoomX((z) => Math.max(1, z));
-  }, [view, setZoomX]);
-  usePanScroll(scrollRef, [proj]);
-
-  // The beat range on screen, and the only bounds the caret and selection know: the song (or more, zoomed out), or the zoomed rectangle.
-  const layout = timelineLayout(
+  const {
     view,
-    contentBeats,
+    visRows,
+    rowsRef,
+    scrollRef,
+    isMobile,
     zoomX,
+    zoomAtX,
     paneW,
     GUTTER,
-    PX_PER_BEAT,
-    proj?.tempo ?? 0,
-  );
-  const { beatLo, beatHi } = layout;
-
-  // Keep the scroll offset across a pane switch — a display:none box has no layout to hold it. See docs/timeline.md.
-  const savedScroll = useRef({ left: 0, top: 0 });
-  // Once loaded, not per reload: the scroller exists only after the first document, and on mount there is none to hold.
-  const loaded = !!proj;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `loaded` gates the scroller's existence.
-  useEffect(() => {
-    const el = scrollRef.current;
-    if (!el) return;
-    const remember = () => {
-      // What has panned under the name column, which every lane-space layer clips away (UNDER_NAMES).
-      el.style.setProperty("--tl-clip", `${el.scrollLeft}px`);
-      if (el.clientWidth)
-        savedScroll.current = { left: el.scrollLeft, top: el.scrollTop };
-    };
-    el.addEventListener("scroll", remember, { passive: true });
-    el.style.setProperty("--tl-clip", `${el.scrollLeft}px`);
-    return () => el.removeEventListener("scroll", remember);
-  }, [loaded]);
-  // A pane shown again lays out at 0,0: put the offset it had back.
-  useElementWatch(
-    scrollRef,
-    (el) => {
-      const { left, top } = savedScroll.current;
-      if (!el.clientWidth || (!left && !top)) return;
-      if (el.scrollLeft === 0 && el.scrollTop === 0) {
-        el.scrollLeft = left;
-        el.scrollTop = top;
-      }
-    },
-    {},
-    [loaded],
-  );
-
-  // The viewport plus a screen each way, snapped to half-screens so a scroll re-renders only when it crosses one.
-  const [clipWin, setClipWin] = useState<ClipWindow>(WHOLE);
-  const readClipWin = useCallback(() => {
-    const el = scrollRef.current;
-    // A hidden pane measures 0: keep the window it had, it is what comes back.
-    if (!el?.clientWidth || !el.clientHeight) return;
-    const w = el.clientWidth;
-    const h = el.clientHeight;
-    const sx = Math.floor(el.scrollLeft / (w / 2)) * (w / 2);
-    const sy = Math.floor(el.scrollTop / (h / 2)) * (h / 2);
-    const next = { x0: sx - w, x1: sx + 2 * w, y0: sy - h, y1: sy + 2 * h };
-    setClipWin((cur) =>
-      cur.x0 === next.x0 &&
-      cur.x1 === next.x1 &&
-      cur.y0 === next.y0 &&
-      cur.y1 === next.y1
-        ? cur
-        : next,
-    );
-  }, []);
-  useElementWatch(scrollRef, readClipWin, { scroll: true }, [proj]);
-  // Before paint, after useHZoom's own layout effect has moved scrollLeft: a zoom must not draw one frame of missing clips.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: these are the triggers, the reading is off the DOM.
-  useLayoutEffect(readClipWin, [zoomX, paneW, beatLo, beatHi, readClipWin]);
-
+    layout,
+    beatLo,
+    beatHi,
+    clipWin,
+  } = useTimelineViewport({ contentBeats, proj, rows, setZoom, zoom });
   // Keep the caret somewhere it can actually be: rows come and go, and not every row can hold a beat.
   const clampCaret = useCallback(
     (c: Caret): Caret => {
