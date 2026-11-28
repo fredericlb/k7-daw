@@ -155,7 +155,9 @@ gets in by that engine's own rule (its open LAN), not by the token.
 
 What another device's front shows at this device's LAN door (`apps/k7-daw-backend/docs/lan.md`) is the
 **door key**: 32 random bytes the gate holds in memory, given in `whoami` as `lanKey` to every trusted socket
-while the LAN is open, and to nobody while it is closed. The gate draws it anew when the LAN closes and when
+while the LAN is open, and to the machine's own sockets alone while it is closed: the door's switch is the
+front's (a bed's `K7_LAN_OPEN`, a phone's host), so the front must read the key whether or not the engine
+was told the LAN is open, and a loopback socket is the machine already. The gate draws it anew when the LAN closes and when
 a device is unpaired, so a key read before either opens nothing after it. This device's front reads the
 current key from its own engine over loopback and asks again every second.
 

@@ -65,7 +65,13 @@ test("a workspace is connected after Sign in with GitHub in Settings", async ({
 
     await rows.first().click();
     await expect(sync).toBeHidden(SHOWN);
-    await expect(page.getByText(`${WS} is connected to`)).toBeVisible(SHOWN);
+    // A connect is said by the card, not a toast: its "Set up sync" gives way to the remote's state.
+    await expect(
+      workspaceCard(page, WS).getByRole("button", {
+        name: `Set up sync for ${WS}`,
+        exact: true,
+      }),
+    ).toHaveCount(0, SHOWN);
   } finally {
     await page.request.post("/api/files/git/github/signout").catch(() => {});
     await github.close();
