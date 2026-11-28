@@ -9,6 +9,7 @@ mod engine_fake;
 mod harness;
 mod machine_socket;
 mod pairing_gate;
+mod pairing_loopback;
 mod pairing_store;
 mod plugin_units;
 mod project_socket;

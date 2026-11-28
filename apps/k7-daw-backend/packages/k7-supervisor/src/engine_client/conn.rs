@@ -1,7 +1,7 @@
 //! conn.rs — one WebSocket to the engine and the single reply it may be waited on for. A reader task reads
 //! every frame, so the engine's broadcasts never back up, keeps the one that is the awaited type and names
 //! no session (another project's news is not ours), and drops the rest; when the socket ends it drops the
-//! waiter, which wakes the call at once instead of at its deadline.
+//! waiter, which wakes the call at once instead of at its deadline. The engine's token is its first frame.
 
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -46,13 +46,23 @@ fn is_reply_for(msg: &Value, ty: &str) -> bool {
     !named && msg.get("type").and_then(Value::as_str) == Some(ty)
 }
 
+/// `{type:"pair", key}`: a loopback socket shows it when its engine pairs loopback (`k7-runtime-server/docs/pairing.md`).
+pub fn pair_frame(token: &str) -> Option<Message> {
+    (!token.is_empty())
+        .then(|| Message::text(serde_json::json!({"type": "pair", "key": token}).to_string()))
+}
+
 impl Conn {
     /// `None` when nothing answers within `CONNECT`: routine, the engine may not be up yet.
-    pub async fn dial(port: u16, generation: u64) -> Option<Conn> {
+    pub async fn dial(port: u16, token: &str, generation: u64) -> Option<Conn> {
         let url = format!("ws://127.0.0.1:{port}");
         let dialed = async {
             let tcp = TcpStream::connect(("127.0.0.1", port)).await.ok()?;
-            client_async(url, tcp).await.ok().map(|(ws, _)| ws)
+            let (mut ws, _) = client_async(url, tcp).await.ok()?;
+            if let Some(pair) = pair_frame(token) {
+                ws.send(pair).await.ok()?;
+            }
+            Some(ws)
         };
         let ws = timeout(CONNECT, dialed).await.ok().flatten()?;
         let (sink, mut stream) = ws.split();

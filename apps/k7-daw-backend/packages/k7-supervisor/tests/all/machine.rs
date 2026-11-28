@@ -280,6 +280,7 @@ fn via_engine(t: &Path, port: u16, counts: &std::sync::Arc<std::sync::Mutex<Vec<
     let c = counts.clone();
     Via::Engine {
         port,
+        token: String::new(),
         scratch_under: t.join("render-tmp"),
         rendering: std::sync::Arc::new(move |d| c.lock().unwrap().push(d)),
     }
@@ -374,6 +375,7 @@ async fn a_phone_render_with_no_engine_fails_at_once_and_counts_nothing() {
         .port();
     let reply = ask_engine(
         free,
+        "",
         &json!({"type": "render", "id": "x"}),
         Duration::from_secs(1),
     )
@@ -382,4 +384,39 @@ async fn a_phone_render_with_no_engine_fails_at_once_and_counts_nothing() {
         (reply["ok"].clone(), reply["id"].clone()),
         (json!(false), json!("x"))
     );
+}
+
+#[tokio::test]
+async fn a_render_socket_shows_the_engines_token_before_the_command() {
+    use futures_util::{SinkExt, StreamExt};
+    use tokio_tungstenite::tungstenite::Message;
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let engine = tokio::spawn(async move {
+        let (tcp, _) = listener.accept().await.unwrap();
+        let mut ws = tokio_tungstenite::accept_async(tcp).await.unwrap();
+        let mut seen = Vec::new();
+        while let Some(Ok(Message::Text(t))) = ws.next().await {
+            let m: Value = serde_json::from_str(t.as_str()).unwrap();
+            seen.push(
+                m["type"].as_str().unwrap_or("").to_string()
+                    + ":"
+                    + m["key"].as_str().unwrap_or(""),
+            );
+            if m["type"] == "render" {
+                let done = json!({"type": "rendered", "id": m["id"], "ok": true});
+                ws.send(Message::text(done.to_string())).await.unwrap();
+            }
+        }
+        seen
+    });
+    let reply = ask_engine(
+        port,
+        "tok",
+        &json!({"type": "render", "id": "x"}),
+        Duration::from_secs(5),
+    )
+    .await;
+    assert_eq!(reply["ok"], true);
+    assert_eq!(engine.await.unwrap(), ["pair:tok", "render:"]);
 }

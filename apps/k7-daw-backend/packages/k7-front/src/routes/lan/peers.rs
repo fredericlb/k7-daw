@@ -65,12 +65,16 @@ pub fn authority(host: &str, port: u16) -> String {
     }
 }
 
-/// The engine's `whoami`: its id and, when it trusts this device with its LAN open, its door key.
-pub(crate) async fn whoami(host: &str, port: u16) -> Option<Who> {
+/// The engine's `whoami`, `token` shown first when given: its id and, when it trusts this device with its LAN open, its door key.
+pub(crate) async fn whoami(host: &str, port: u16, token: Option<&str>) -> Option<Who> {
     let url = format!("ws://{}/", authority(host, port));
     let ask = async {
         // No Origin is sent: a native client, which the engine lets in (`pairing.md`).
         let (mut ws, _) = tokio_tungstenite::connect_async(url).await.ok()?;
+        if let Some(key) = token.filter(|t| !t.is_empty()) {
+            let pair = serde_json::json!({"type": "pair", "key": key}).to_string();
+            ws.send(Message::text(pair)).await.ok()?;
+        }
         ws.send(Message::text(r#"{"type":"whoami"}"#)).await.ok()?;
         while let Some(Ok(m)) = ws.next().await {
             let Message::Text(t) = m else { continue };
@@ -106,7 +110,7 @@ impl Lan {
             .map(|e| e.id);
         let heard = self.discovery().peers();
         let asked = futures_util::future::join_all(heard.into_iter().map(|p| async move {
-            let who = whoami(&p.host, p.engine).await;
+            let who = whoami(&p.host, p.engine, None).await;
             (p, who)
         }))
         .await;

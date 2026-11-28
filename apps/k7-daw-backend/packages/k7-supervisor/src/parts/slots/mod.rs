@@ -128,7 +128,7 @@ async fn run(
     let (inner_tx, mut inner) = mpsc::unbounded_channel();
     let port = cx.engine.borrow().port;
     let mut st = State {
-        client: EngineClient::new(port),
+        client: EngineClient::new(port, &cx.identity.token),
         cx,
         inner: inner_tx,
         rows: Vec::new(),

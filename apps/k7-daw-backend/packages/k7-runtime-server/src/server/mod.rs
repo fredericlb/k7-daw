@@ -51,6 +51,8 @@ pub struct ServeConfig {
     pub audio_to_browser: bool,
     pub safe_mode_crashes: u32,
     pub allowed_origins: Vec<String>,
+    /// `STUDIO_ENGINE_PAIR_LOOPBACK=1`: a loopback socket shows the engine's token before it is trusted.
+    pub pair_loopback: bool,
     /// The paired devices' file; `None` is `paired-devices.json` in the engine's state folder.
     pub pairing_file: Option<std::path::PathBuf>,
     pub timers: Timers,
@@ -73,6 +75,7 @@ impl ServeConfig {
             audio_to_browser: false,
             safe_mode_crashes: 0,
             allowed_origins: Vec::new(),
+            pair_loopback: false,
             pairing_file: None,
             timers: Timers::default(),
             handle_signals: false,
@@ -81,7 +84,7 @@ impl ServeConfig {
         }
     }
 
-    /// The supervisor's environment: `STUDIO_ENGINE_ID`, `_TOKEN`, `_HOST`, `_SAFE_MODE`, `_ALLOWED_ORIGINS`, `STUDIO_AUDIO_TO_BROWSER`.
+    /// The supervisor's environment: `STUDIO_ENGINE_ID`, `_TOKEN`, `_HOST`, `_SAFE_MODE`, `_ALLOWED_ORIGINS`, `_PAIR_LOOPBACK`, `STUDIO_AUDIO_TO_BROWSER`.
     pub fn from_env(port: u16) -> Self {
         let var = |k: &str| std::env::var(k).unwrap_or_default();
         let mut c = ServeConfig::new(port);
@@ -95,6 +98,7 @@ impl ServeConfig {
         c.allowed_origins =
             crate::pairing::net::parse_origins(&var("STUDIO_ENGINE_ALLOWED_ORIGINS"));
         c.audio_to_browser = var("STUDIO_AUDIO_TO_BROWSER") == "1";
+        c.pair_loopback = var("STUDIO_ENGINE_PAIR_LOOPBACK") == "1";
         c.handle_signals = true;
         c.startup_scan = true;
         c
@@ -252,6 +256,7 @@ pub fn start(api: Api, cfg: ServeConfig) -> Result<Running, String> {
             engine_token: identity.token.clone(),
             boot_id: identity.boot_id.clone(),
             allowed_origins: cfg.allowed_origins,
+            pair_loopback: cfg.pair_loopback,
         },
     ));
     let mut ctx = Ctx::new(host.engine(), identity, gate);

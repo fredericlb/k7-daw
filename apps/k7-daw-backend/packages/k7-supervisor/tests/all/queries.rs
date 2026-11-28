@@ -237,8 +237,11 @@ async fn the_polls_fill_the_snapshot_with_the_fixtures_rows_and_a_stop_empties_i
         f["audioMenuSig"],
         "Focusrite USB ASIO|ASIO|false|false\u{1f}Speakers (Focusrite USB Audio)|Windows Audio|true|true\u{1e}"
     );
-    // The musician's setting is told at every start, before anything else is asked.
-    assert_eq!(bed.received()[0], json!({"type": "lan-open", "open": true}));
+    // The engine's token is shown first, then the musician's setting, before anything else is asked.
+    let got = bed.received();
+    assert_eq!(got[0]["type"], "pair");
+    assert!(!got[0]["key"].as_str().unwrap_or("").is_empty());
+    assert_eq!(got[1], json!({"type": "lan-open", "open": true}));
     bed.send("engine.stop", "");
     let s = bed.until(30, |f| f["status"] == "stopped").await;
     assert_eq!(

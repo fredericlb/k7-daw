@@ -40,6 +40,28 @@ The consequence to keep in mind: "local" is decided by the peer address alone, o
 check below has let the socket in. Anything that proxies
 LAN traffic into the engine over loopback makes that traffic local, and must authenticate it first.
 
+## Loopback pairs when the host runs with a launch secret
+
+On a phone any app reaches loopback, and on a desktop any process does: a host that draws a launch
+secret for its front (the desktop app, the phones, `apps/k7-daw-backend/docs/sessions.md`) also starts
+its engine with `STUDIO_ENGINE_PAIR_LOOPBACK=1`. Then a loopback socket is a stranger until it shows the
+engine's token as `{type:"pair", key}`, and is treated as an unpaired LAN peer meanwhile: the three
+messages below, the 16 KB cap, the byte budget and the 150 s close. A socket that showed the token is the
+machine — the token in `whoami`, the verbs that manage pairing, `render`, the musician's requests; one
+that showed a device's key drives and is no more than that device.
+
+The flag comes from the host and not from the front's secret itself, so the engine never holds the
+secret. The front passes it to the supervisor it runs, whose engine inherits it; a phone's app sets it
+before it starts its engine. Dev sessions, beds, test runs and an engine started by hand set none, and
+keep loopback trusted by its address: nothing there stands between a local process and the front anyway.
+
+Every client that knows the token shows it as its first frame, whichever mode the engine runs in (an
+engine trusting loopback answers `paired` all the same): the supervisor's own socket, its render
+socket and each tunnel channel it opens for a relayed browser, the front's relay when it dials an
+engine directly, and the front reading its own door key. A page dialling the engine directly holds no
+token: in this mode its loopback probe answers `needsPairing`, the relay through its own front ranks
+first (`probe.ts`'s `orderHits`), and the page reaches the engine through the front it signed in to.
+
 ## A page from another site is closed at the handshake
 
 Loopback trust is about the PEER, and every web page the musician has open is a loopback peer: any
@@ -122,8 +144,9 @@ an unreadable one pairs nobody, and the next approval rewrites it.
 unpaired phone must not keep driving until it happens to reconnect, nor keep a key to the LAN door. The device forgets a key the engine refuses, so it shows
 "pair this device" again rather than failing in a loop.
 
-**The engine's token stays on the machine.** `whoami` gives it to a loopback socket alone, and `pair`
-takes it from a loopback socket alone (`same_key`, in constant time). The token is permanent and opens the
+**The engine's token stays on the machine.** `whoami` gives it to the machine's own sockets alone (every
+loopback socket, or only the ones that showed it when loopback pairs), and `pair` takes it from a loopback
+socket alone (`same_key`, in constant time). The token is permanent and opens the
 machine's own file service, so a peer that once learned it would keep that access through an unpair or a
 close of the LAN; no peer off the machine ever needs it. A relay that dials an engine on another machine
 gets in by that engine's own rule (its open LAN), not by the token.
