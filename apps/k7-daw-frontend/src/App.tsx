@@ -19,7 +19,7 @@ import {
   ViewportTab,
 } from "@studio/k7-plugins/video";
 import type { MaybeClipboard } from "@studio/k7-wasm/clipboard";
-import { type PendingEdit, pendingOf } from "@studio/k7-wasm/edit";
+import type { PendingEdit } from "@studio/k7-wasm/edit";
 // The leaf with no `node:fs` in it — a browser may ask what a path names without dragging the loader in.
 import { moduleKeyFromPath } from "@studio/k7-wasm/module";
 import { resolveEditorFile } from "@studio/k7-wasm/paths";
@@ -53,7 +53,6 @@ import { flushAutosaves } from "@studio/ui-editor/autosave-buffers";
 import type { BuilderPane } from "@studio/ui-module-builder";
 import { useElementSize } from "@studio/ui-timeline/measure";
 import { setUpdateBusy } from "@studio/vite-config/register";
-import { useQueryClient } from "@tanstack/react-query";
 import {
   lazy,
   type ReactNode,
@@ -124,7 +123,6 @@ import {
 } from "./contextMenu";
 import { fixedMaster, TARGET_DB, trimFor } from "./gainTrim";
 import type { ClipGridHandle } from "./gridCaret";
-import { firstTimeFor, givesChannel, hasAudibleInput } from "./headphonesHint";
 import { useCameras } from "./hooks/useCameras";
 import { useCommandCatalogue } from "./hooks/useCommandCatalogue";
 import { useCommandKeys } from "./hooks/useCommandKeys";
@@ -179,7 +177,6 @@ import { menuTarget } from "./menuTitle";
 import { midiInDeviceFor, midiInLanes, midiInPlayed } from "./midiIn";
 import { BuilderWords } from "./moduleBuilderLabels";
 import { MultiTap } from "./multiTap";
-import { chainRefFromCreate, wireCommand } from "./nodeInsert";
 import { noteSpans } from "./noteSpans";
 import { buildPaletteCommands, commandNameOf, makeListArg } from "./palette";
 import { PaneVisible } from "./paneVisible";
@@ -221,7 +218,6 @@ import { PaneBoundary } from "./PaneBoundary";
 import { useAnyPopin, usePopin } from "./popins";
 import { SHELL_SCOPE } from "./queries/client";
 import { graphQuery, seedGraph, useGraph } from "./queries/graph";
-import { rememberCommand } from "./recentCommands";
 import {
   movedTheAudio,
   movedTheChains,
@@ -255,6 +251,7 @@ import {
 import { RailChevron } from "./shell/RailChevron";
 import { ShellOverlays } from "./shell/ShellOverlays";
 import { useCardProps } from "./shell/useCardProps";
+import { useCommandRunner } from "./shell/useCommandRunner";
 import { type PendingWire, useGraphActions } from "./shell/useGraphActions";
 import { useKeyConditions } from "./shell/useKeyConditions";
 import { ViewCapsule } from "./shell/ViewCapsule";
@@ -1768,118 +1765,30 @@ export default function App({
     [],
   );
 
-  // The arrow a module is being created on while the command RUNS — the narrower window the canvas draws a placeholder for.
-  const [insertingAt, setInsertingAt] = useState<PendingNode | null>(null);
-  // The graph a writing command handed back goes into the cache, drawn instead of fetched (queries/graph.ts).
-  const queryClient = useQueryClient();
-  // The open project, for the headphones hint, which says itself once per project (headphonesHint.ts).
-  const activeProjectRef = useRef<string | null>(null);
-  activeProjectRef.current = ws?.activeProject ?? null;
-  const warnHeadphones = useCallback(() => {
-    const p = activeProjectRef.current;
-    if (!p || !firstTimeFor(p)) return;
-    showToast({ message: m["live.headphones"](), duration: 0 });
-  }, []);
-  // …and on opening a project whose input is ALREADY audible: one graph read per project, not per poll.
-  useEffect(() => {
-    const p = ws?.activeProject;
-    if (!p) return;
-    let live = true;
-    void queryClient
-      .fetchQuery(graphQuery(SHELL_SCOPE, reloadKeyRef.current))
-      .then((g) => live && hasAudibleInput(g) && warnHeadphones())
-      .catch(() => {});
-    return () => {
-      live = false;
-    };
-  }, [ws?.activeProject, warnHeadphones, queryClient]);
-  // Every command comes through here; `outcome`, when given, is told whether the line WENT THROUGH, and `journal` how it is undone.
-  const runCommand = useCallback(
-    async (
-      line: string,
-      outcome?: { ok: boolean },
-      journal?: CommandJournal,
-    ): Promise<void> => {
-      if (!line.trim()) return;
-      // A pending MIDI learn waits for a control OR the next command, whichever comes first — see docs/midi.md.
-      if (chainsMidiRef.current?.learning) chainsMidiRef.current.cancelLearn();
-      const s = line.trim();
-      pushLog("cmd", `› ${s}`);
-      // A live input given a channel is heard at once: say headphones before the speakers find the mic (headphonesHint.ts).
-      if (givesChannel(s)) warnHeadphones();
-      // Here rather than in the bar, because EVERY command passes here; through a ref, so a rebuilt catalogue does not rebuild this.
-      rememberCommand(commandNameOf(s, paletteRef.current));
-      if (runLocalCommand(s)) return;
-      // CONSUMED, not just read: only the command that follows the pick is an insert, or a later one draws on that stale arrow.
-      const willInsert = pendingInsert.current;
-      pendingInsert.current = null;
-      if (willInsert) setInsertingAt(willInsert);
-      // …and where the node that line creates should GO, consumed the same way: it belongs to THIS line and no later one.
-      const wire = pendingWire.current;
-      pendingWire.current = null;
-      const madeRef = wire ? chainRefFromCreate(s) : null;
-      // A one-shot line shows what it does NOW; a refusal takes it back, the next document makes it true.
-      const doc = docRef.current;
-      const edits = doc
-        ? pendingOf(s, doc.timeSigNumerator, doc.timeSigDenominator)
-        : [];
-      const groupId = ++pendingSeq.current;
-      if (edits.length) setPendingGroups((g) => [...g, { id: groupId, edits }]);
-      const settle = (ok: boolean) => {
-        if (!edits.length) return;
-        if (ok) landedRef.current.add(groupId);
-        else setPendingGroups((g) => g.filter((x) => x.id !== groupId));
-      };
-      try {
-        // The graph only when a view of it is on screen: a hidden ChainsTab asks for it when it is shown again.
-        const send = () =>
-          api.command(s, {
-            want: graphOnScreenRef.current ? ["graph"] : [],
-            journal,
-          });
-        const { output, refused, graph, rev, changed } = await send();
-        // A refusal is neither a success nor a failure, so it gets its own channel rather than being recorded as the first.
-        const said = output.length
-          ? output.join("  ·  ")
-          : m["status.ran"]({ line: s });
-        if (refused) setRefusal(said);
-        else setStatus(said);
-        // What a command said ("copied 1 event(s)") is a toast; the bare "Ran: …" echo is not worth one, nor a `quiet:` command's success.
-        // A command that went through is seen in what changed; only a refusal is a toast (docs/toast.md).
-        if (output.length && refused)
-          showToast({ message: said, variant: "warning" });
-        settle(!refused);
-        for (const o of output) pushLog(refused ? "refused" : "info", o);
-        // The graph the service built while we waited — the answer for the reload below, so for the NEXT key.
-        if (graph)
-          seedGraph(queryClient, SHELL_SCOPE, reloadKeyRef.current + 1, graph);
-        // The token this command produced, adopted BEFORE the reload it pairs with, so the `/revision` tick does not redo it — see `RevisionPoller.note`.
-        if (rev) noteRevision(rev);
-        /** …and the reload, carrying the files this command wrote — `undefined`, from a service that could not diff, still means everything. */
-        reloadWith(changed);
-        // The picker's second half, folded into the first's undo step (docs/chainsGraph.md) — never after a refusal, which it would bury.
-        const after =
-          !refused && madeRef && wire
-            ? wireCommand(madeRef, wire.at, wire.spawn)
-            : null;
-        if (after) await runCommandRef.current(after, undefined, "join");
-        // The one reorganizing verb: the graph hosts drop their held positions with the same reload that drops the pins.
-        if (s === "graph organize") setOrganizeKey((k) => k + 1);
-        if (outcome) outcome.ok = !refused;
-      } catch (e) {
-        settle(false);
-        setStatus(
-          m["status.commandFailed"]({ message: (e as Error).message }),
-          "error",
-        );
-      } finally {
-        // The placeholder comes down in the same update that carries the new graph, so the two swap in one frame.
-        if (willInsert) setInsertingAt(null);
-      }
-    },
-    [pushLog, runLocalCommand, warnHeadphones, queryClient],
-  );
-  runCommandRef.current = runCommand;
+  // A `+` click asks WHICH module before writing anything; picking pre-writes a command. See docs/shell.md.
+  const pendingInsert = useRef<PendingNode | null>(null);
+  // Where the node a CREATING line is about to make should be wired: an arrow or nowhere, plus the world point clicked (see onModulePick).
+  const pendingWire = useRef<PendingWire | null>(null);
+  const { insertingAt, queryClient, runCommand } = useCommandRunner({
+    chainsMidiRef,
+    docRef,
+    graphOnScreenRef,
+    landedRef,
+    paletteRef,
+    pendingInsert,
+    pendingSeq,
+    pendingWire,
+    pushLog,
+    reloadKeyRef,
+    reloadWith,
+    runCommandRef,
+    runLocalCommand,
+    setOrganizeKey,
+    setPendingGroups,
+    setRefusal,
+    setStatus,
+    ws,
+  });
   // A node's preset dropdown: the list, the save and the update, each a `node preset` verb — apps/k7-daw-wasm/song/docs/userPresets.md.
   const {
     presetNames,
@@ -2129,10 +2038,6 @@ export default function App({
     },
     [setMenu],
   );
-  // A `+` click asks WHICH module before writing anything; picking pre-writes a command. See docs/shell.md.
-  const pendingInsert = useRef<PendingNode | null>(null);
-  // Where the node a CREATING line is about to make should be wired: an arrow or nowhere, plus the world point clicked (see onModulePick).
-  const pendingWire = useRef<PendingWire | null>(null);
   // The graph's insert, asset and tap callbacks, and the two pickers they open (shell/useGraphActions.ts).
   const {
     baseModules,
