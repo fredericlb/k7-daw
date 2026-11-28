@@ -23,6 +23,7 @@ import type {
   ModuleUiFile,
 } from "@studio/web-protocol";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useBuilderLabels } from "./labels";
 import {
   hasMalformedUiFile,
   type ModuleUI,
@@ -71,6 +72,7 @@ export function useModuleFiles({
   onBack: () => void;
   onDirtyChange?: (dirty: boolean) => void;
 }) {
+  const t = useBuilderLabels();
   const [content, setContent] = useState<string | null>(null);
   const [ui, setUi] = useState<ModuleUI | null>(null);
   const [parsable, setParsable] = useState(true);
@@ -225,10 +227,10 @@ export function useModuleFiles({
       // A sidecar saves in place wherever it is, shared library included: nothing redirects it.
       await store.write(file.path, text);
       set((f) => (f ? { ...f, exists: true } : f));
-      setStatus(`saved ${file.path}`);
+      setStatus(t.saved(file.path));
       onSaved();
     },
-    [store, onSaved, setStatus],
+    [store, onSaved, setStatus, t],
   );
 
   // `enabled` rather than a null path, so a read-only pane reports about the file it is showing.
@@ -287,13 +289,13 @@ export function useModuleFiles({
         setSavedModule(text);
         onSaved();
         if (landed.path && landed.path !== path) {
-          setStatus(landed.note ?? `saved ${landed.path}`);
+          setStatus(landed.note ?? t.saved(landed.path));
           onRelocated?.(landed.path);
           return;
         }
-        setStatus(`saved ${path}`);
+        setStatus(t.saved(path));
       },
-      [store, path, onSaved, onRelocated, setStatus],
+      [store, path, onSaved, onRelocated, setStatus, t],
     ),
   });
 
@@ -315,11 +317,11 @@ export function useModuleFiles({
       const { note } = await store.publish(path);
       if (note) setStatus(note);
     } catch (e) {
-      setStatus(`saved, but not published — ${(e as Error).message}`);
+      setStatus(t.savedNotPublished((e as Error).message));
     } finally {
       setPublishing(false);
     }
-  }, [moduleSave, panelSave, dspSave, scriptSave, store, path, setStatus]);
+  }, [moduleSave, panelSave, dspSave, scriptSave, store, path, setStatus, t]);
 
   // What Save has to offer: any of the four differing from disk, derived and never a flag.
   const anyDirty = dirty || uiDirty || dspDirty || scriptDirty;
@@ -332,21 +334,21 @@ export function useModuleFiles({
   const leave = useCallback(async () => {
     if (!anyDirty) return onBack();
     const agreed = await askConfirm({
-      title: "Leave without saving?",
-      body: "The module's files are changed here, and Save writes them together.",
-      confirmLabel: "Quitter",
+      title: t.leaveTitle,
+      body: t.leaveBody,
+      confirmLabel: t.leave,
       danger: true,
     });
     if (agreed) onBack();
-  }, [anyDirty, onBack]);
+  }, [anyDirty, onBack, t]);
 
   /** Read every file again from disk — what an edit made OUTSIDE the builder needs; unsaved edits here are asked about first. */
   const refresh = useCallback(async () => {
     if (anyDirty) {
       const agreed = await askConfirm({
-        title: "Reload from disk?",
-        body: "The module's files are changed here. Reloading throws those changes away and shows the files as they are on disk now.",
-        confirmLabel: "Reload",
+        title: t.reloadTitle,
+        body: t.reloadBody,
+        confirmLabel: t.reloadConfirm,
         danger: true,
       });
       if (!agreed) return;
@@ -355,8 +357,8 @@ export function useModuleFiles({
     for (const f of [path, uiFile?.path, dspFile?.path, scriptFile?.path])
       if (f) dropBuffer(f);
     setReloadKey((k) => k + 1);
-    setStatus("module files reloaded from disk");
-  }, [anyDirty, path, uiFile, dspFile, scriptFile, setStatus]);
+    setStatus(t.reloaded);
+  }, [anyDirty, path, uiFile, dspFile, scriptFile, setStatus, t]);
 
   return {
     content,

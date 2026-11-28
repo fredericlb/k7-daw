@@ -2641,7 +2641,7 @@ function TimelineTabView({
                 {/* The transport loop region over its bar range; the ENGINE does the wrapping, this only shows what is looping. */}
                 {loop && (
                   <div
-                    className="pointer-events-none absolute top-0 z-10 h-full border-x-2 border-amber-400 bg-amber-400/20"
+                    className="pointer-events-none absolute top-0 z-10 h-full border-x-2 border-warn bg-warn/20"
                     style={{
                       left: x(loop.lo),
                       width: (loop.hi + 1 - loop.lo) * ppb,
@@ -2683,7 +2683,7 @@ function TimelineTabView({
                     key={`task:${t.line}`}
                     className={cn(
                       "absolute bottom-0 z-20 -translate-x-1/2 border-0 bg-transparent p-0",
-                      t.done ? "text-faint" : "text-amber-400",
+                      t.done ? "text-faint" : "text-warn",
                     )}
                     style={{ left: x(t.beat) }}
                     aria-label={t.text}
@@ -3009,7 +3009,7 @@ function TimelineTabView({
                               frames ? "items-start" : "items-center",
                               onVideoEdit ? "cursor-grab" : "",
                               provisional
-                                ? "border border-dashed border-amber-400 bg-amber-600/50"
+                                ? "border border-dashed border-warn bg-warn/50"
                                 : "bg-(--k7-picture-fill)",
                               live?.pending && "opacity-60",
                             )}
@@ -3478,7 +3478,7 @@ function TimelineTabView({
                         move.trackId !== t.id &&
                         DROP_LANE,
                       dropAt?.lane === t.id && DROP_LANE,
-                      mark?.lanes.has(t.id) && "bg-amber-500/15",
+                      mark?.lanes.has(t.id) && "bg-warn/15",
                       UNDER_NAMES,
                     )}
                     style={{ width: laneW }}
@@ -3688,7 +3688,7 @@ function TimelineTabView({
                                   expanded ? "flex-col" : "items-center",
                                   // Touched by the hovered History row, matched on the MATERIAL its file names.
                                   mark?.clips.has(c.name) &&
-                                    "outline outline-2 outline-amber-500",
+                                    "outline outline-2 outline-warn",
                                   // A TIMELINE placed whole: dashed, its length fixed and its content drawn inside.
                                   c.timeline &&
                                     "outline-dashed outline-1 -outline-offset-1 outline-fg-1/50",

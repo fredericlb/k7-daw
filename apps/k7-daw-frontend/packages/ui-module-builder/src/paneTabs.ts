@@ -2,6 +2,7 @@
 // list: which exist for this module, whether each is ready, and what its name does not say.
 
 import type { ModuleSidecarFile, ModuleUiFile } from "@studio/web-protocol";
+import type { BuilderLabels } from "./labels";
 import { hasLcd, type ModuleUI, WIDGETS_SCRIPT } from "./moduleUi";
 
 /** A path's last segment — the tabs are named by their file, so this is what names them. */
@@ -20,6 +21,7 @@ export function paneTabs({
   dspSourceName,
   ui,
   dirty,
+  labels: t,
 }: {
   path: string;
   uiFile: ModuleUiFile | null;
@@ -28,6 +30,7 @@ export function paneTabs({
   dspSourceName: string | null;
   ui: ModuleUI;
   dirty: { module: boolean; panel: boolean; dsp: boolean; widgets: boolean };
+  labels: BuilderLabels;
 }) {
   return [
     ["module", baseName(path), dirty.module, true, null],
@@ -36,7 +39,7 @@ export function paneTabs({
       baseName(uiFile?.path) ?? UI_BASENAME,
       dirty.panel,
       !!uiFile,
-      uiFile ? null : "not read yet",
+      uiFile ? null : t.tabNotRead,
     ],
     // Only for a module that HAS one: an always-there, usually dead tab would mislead.
     ...(dspSourceName
@@ -46,11 +49,7 @@ export function paneTabs({
             baseName(dspFile?.path) ?? dspSourceName,
             dirty.dsp,
             !!dspFile,
-            dspFile
-              ? dspFile.exists
-                ? null
-                : "doesn't exist yet — saving creates it"
-              : "this host does not serve it",
+            dspFile ? (dspFile.exists ? null : t.tabNotThere) : t.tabNotServed,
           ],
         ] as const)
       : []),
@@ -62,11 +61,11 @@ export function paneTabs({
             baseName(scriptFile.path) ?? WIDGETS_SCRIPT,
             dirty.widgets,
             true,
-            scriptFile.exists ? null : "doesn't exist yet — saving creates it",
+            scriptFile.exists ? null : t.tabNotThere,
           ],
         ] as const)
       : []),
     // Not a file, and last for that reason — see BuilderPane.
-    ["params", "parameters", false, true, null],
+    ["params", t.tabParameters, false, true, null],
   ] as const;
 }

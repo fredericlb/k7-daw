@@ -449,13 +449,13 @@ export function AudioClipPanel({
                   <span className="text-sm uppercase tracking-wider text-fg-2">
                     {m["clip.countIn"]()}
                   </span>
-                  <span className="font-mono text-2xl tabular-nums text-red-400">
+                  <span className="font-mono text-2xl tabular-nums text-error">
                     {count.beats}
                   </span>
                 </>
               ) : (
                 <>
-                  <span className="text-sm uppercase tracking-wider text-red-400">
+                  <span className="text-sm uppercase tracking-wider text-error">
                     {m["clip.recording"]()}
                   </span>
                   <span className="font-mono text-2xl tabular-nums">

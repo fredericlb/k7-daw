@@ -15,6 +15,7 @@ import { YamlPane } from "@studio/ui-editor/yaml-pane";
 import type { Hints } from "@studio/web-protocol";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { assemblyProblem, editedAssembly } from "./assemblyEdit";
+import { useBuilderLabels } from "./labels";
 import type { ModuleStore } from "./store";
 
 /** One promotable row: a member, one of its params, and whether the box already wears it. */
@@ -86,6 +87,7 @@ export function AssemblyBuilder({
   const [content, setContent] = useState<string | null>(null);
   const [saved, setSaved] = useState("");
   const [note, setNote] = useState<string | null>(null);
+  const t = useBuilderLabels();
 
   useEffect(() => {
     let live = true;
@@ -96,12 +98,12 @@ export function AssemblyBuilder({
         setSaved(text ?? "");
       },
       // Said, and nothing loaded: with no content the autosave has no path, so a blank cannot be written over the file.
-      (e: Error) => live && setNote(`could not read ${path}: ${e.message}`),
+      (e: Error) => live && setNote(t.assemblyUnread(path, e.message)),
     );
     return () => {
       live = false;
     };
-  }, [store, path]);
+  }, [store, path, t]);
 
   const parsed = useMemo(
     () => (content == null ? null : readAssemblyTemplate(content)),
@@ -177,9 +179,7 @@ export function AssemblyBuilder({
       <header className="flex items-center gap-3 border-b px-4 py-2">
         <span className="font-medium">{path}</span>
         {readOnly ? (
-          <span className="text-fg-2 text-xs">
-            read-only — this template is in the account's library
-          </span>
+          <span className="text-fg-2 text-xs">{t.assemblyReadOnly}</span>
         ) : null}
         <span className="ml-auto flex items-center gap-2">
           {readOnly && onRequestEdit ? (
@@ -188,7 +188,7 @@ export function AssemblyBuilder({
               className="rounded border px-2 py-1 text-xs"
               onClick={onRequestEdit}
             >
-              Edit…
+              {t.editEllipsis}
             </button>
           ) : null}
           <button
@@ -197,26 +197,26 @@ export function AssemblyBuilder({
             disabled={readOnly || !dirty}
             onClick={save}
           >
-            {dirty ? "Save" : "Saved"}
+            {dirty ? t.save : t.savedState}
           </button>
           <button
             type="button"
             className="rounded border px-2 py-1 text-xs"
             onClick={onClose}
           >
-            Close
+            {t.close}
           </button>
         </span>
       </header>
 
       {problem ? (
-        <p className="border-b px-4 py-1 text-amber-500 text-xs">{problem}</p>
+        <p className="border-b px-4 py-1 text-warn text-xs">{problem}</p>
       ) : null}
       {note ? (
         <p className="border-b px-4 py-1 text-xs text-fg-2">{note}</p>
       ) : null}
       {autosave.reason ? (
-        <p className="border-b px-4 py-1 text-amber-500 text-xs">
+        <p className="border-b px-4 py-1 text-warn text-xs">
           {autosave.reason}
         </p>
       ) : null}
@@ -226,10 +226,10 @@ export function AssemblyBuilder({
           <table className="w-full text-sm">
             <thead className="sticky top-0 bg-ground">
               <tr className="text-left text-fg-2 text-xs">
-                <th className="px-3 py-1">member</th>
-                <th className="px-3 py-1">param</th>
-                <th className="px-3 py-1">value</th>
-                <th className="px-3 py-1">on the box</th>
+                <th className="px-3 py-1">{t.colMember}</th>
+                <th className="px-3 py-1">{t.colParam}</th>
+                <th className="px-3 py-1">{t.colValue}</th>
+                <th className="px-3 py-1">{t.colBox}</th>
               </tr>
             </thead>
             <tbody>
@@ -249,7 +249,7 @@ export function AssemblyBuilder({
                         onChange={() => toggle(r)}
                       />
                       <span className="text-fg-2 text-xs">
-                        {r.as ?? "promote"}
+                        {r.as ?? t.promote}
                       </span>
                     </label>
                   </td>
@@ -258,9 +258,7 @@ export function AssemblyBuilder({
               {!rows.length ? (
                 <tr>
                   <td className="px-3 py-3 text-fg-2" colSpan={4}>
-                    {graph
-                      ? "this template's members declare no params"
-                      : "reading the template's graph…"}
+                    {graph ? t.assemblyNoParams : t.assemblyReading}
                   </td>
                 </tr>
               ) : null}

@@ -5,6 +5,7 @@
 
 import { cn } from "@studio/ui/lib/utils";
 import { type ComponentProps, useCallback, useEffect, useState } from "react";
+import { useBuilderLabels } from "./labels";
 import { ModuleScreen } from "./ModuleBuilder";
 
 export * from "./ModuleBuilder";
@@ -19,6 +20,7 @@ interface Engines {
 
 export function ModuleBuilder(props: Props) {
   const { store, path, onSaved } = props;
+  const t = useBuilderLabels();
   // Read loosely: a builder that reports no dirtiness simply never holds the strip back.
   const { onDirtyChange } = props as {
     onDirtyChange?: (dirty: boolean) => void;
@@ -59,11 +61,7 @@ export function ModuleBuilder(props: Props) {
       type="button"
       disabled={dirty && on !== id}
       onClick={() => setOn(id)}
-      title={
-        dirty && on !== id
-          ? "save first — the other engine opens on its own files"
-          : title
-      }
+      title={dirty && on !== id ? t.engineSaveFirst : title}
       className={cn(
         "rounded px-2 py-0.5 text-xs",
         on === id ? "bg-row text-fg-1" : "text-fg-2 hover:text-fg-1",
@@ -77,22 +75,16 @@ export function ModuleBuilder(props: Props) {
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex shrink-0 items-center gap-1 border-b border-hairline px-2 py-1">
-        <span className="mr-1 text-[11px] text-fg-2">engine</span>
+        <span className="mr-1 text-[11px] text-fg-2">{t.engine}</span>
         {list.engines.map((e) =>
           tab(
             e,
             e === list.engine ? `${e} •` : e,
-            e === list.engine
-              ? `${e} — the default: what a node runs until it picks another`
-              : `${e} — its own panel, widgets and presets`,
+            e === list.engine ? t.engineDefaultHint(e) : t.engineHint(e),
           ),
         )}
         <span className="mx-1 h-3 w-px bg-hairline" />
-        {tab(
-          null,
-          "module",
-          "the module's own file — its label, and which engine is the default",
-        )}
+        {tab(null, t.moduleTab, t.moduleTabHint)}
       </div>
       <div className="min-h-0 flex-1">
         <ModuleScreen

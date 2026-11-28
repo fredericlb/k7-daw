@@ -43,6 +43,7 @@ import { GitScreensHost } from "../git/gitScreens";
 import { useGraphAt } from "../hooks/useGraphAt";
 import type { useProjectImport } from "../hooks/useProjectDialogs";
 import { isLibraryPath } from "../libraryTree";
+import { BuilderWords } from "../moduleBuilderLabels";
 import type { PaneBoundary } from "../PaneBoundary";
 import { PairRequestsPrompt } from "../pairing/PairRequestsPrompt";
 import { m } from "../paraglide/messages.js";
@@ -363,26 +364,28 @@ export function ShellOverlays({
         >
           <div className="absolute inset-0 z-30 bg-ground">
             <Suspense fallback={null}>
-              <AssemblyBuilder
-                store={moduleStore}
-                path={assemblyBuilder.file}
-                graph={assemblyGraph}
-                vimMode={vimMode}
-                // A template lives in the library, so it opens the way a shared module does: locked.
-                readOnly={
-                  isLibraryPath(assemblyBuilder.file) && !assemblyUnlocked
-                }
-                onRequestEdit={
-                  isLibraryPath(assemblyBuilder.file) && !assemblyUnlocked
-                    ? () => setAssemblyUnlocked(true)
-                    : undefined
-                }
-                onClose={() => {
-                  setAssemblyBuilder(null);
-                  setAssemblyUnlocked(false);
-                  bumpReload();
-                }}
-              />
+              <BuilderWords>
+                <AssemblyBuilder
+                  store={moduleStore}
+                  path={assemblyBuilder.file}
+                  graph={assemblyGraph}
+                  vimMode={vimMode}
+                  // A template lives in the library, so it opens the way a shared module does: locked.
+                  readOnly={
+                    isLibraryPath(assemblyBuilder.file) && !assemblyUnlocked
+                  }
+                  onRequestEdit={
+                    isLibraryPath(assemblyBuilder.file) && !assemblyUnlocked
+                      ? () => setAssemblyUnlocked(true)
+                      : undefined
+                  }
+                  onClose={() => {
+                    setAssemblyBuilder(null);
+                    setAssemblyUnlocked(false);
+                    bumpReload();
+                  }}
+                />
+              </BuilderWords>
             </Suspense>
           </div>
         </OverlayGuard>

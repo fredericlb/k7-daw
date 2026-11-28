@@ -268,11 +268,11 @@ export function RackBuilder({
       onCreated(kit);
     } catch (e) {
       // Which file, and what the earlier ones left behind — the samples land before the module by design.
-      const landed = done
-        ? ` — ${done} of ${rackPads.length} sample(s) are already in ${src}`
-        : "";
       showToast({
-        message: `rack : ${(e as Error).message}${landed}`,
+        message: done
+          ? m["rb.failedAfter"]({ done, total: rackPads.length, dir: src })
+          : m["rb.failed"](),
+        detail: (e as Error).message,
         variant: "error",
       });
       setUp(null);
@@ -297,7 +297,7 @@ export function RackBuilder({
         </DialogHeader>
 
         <label className="flex items-center gap-2 text-sm">
-          nom
+          {m["rb.name"]()}
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -345,13 +345,14 @@ export function RackBuilder({
                     drop(row, col, e.dataTransfer.files);
                   }}
                   className={cn(
-                    "flex h-24 flex-col rounded-md border p-1.5",
+                    // A finger's buttons are stacked, so the pad grows to hold them.
+                    "flex h-24 flex-col rounded-md border p-1.5 pointer-coarse:h-auto pointer-coarse:min-h-24",
                     pad
-                      ? "border-emerald-500/60 bg-emerald-500/10"
+                      ? "border-ok/60 bg-ok/10"
                       : "border-dashed border-hairline bg-panel/40",
                   )}
                 >
-                  <div className="flex items-center gap-1 text-[11px] text-fg-2">
+                  <div className="flex items-center gap-1 text-[11px] text-fg-2 pointer-coarse:flex-col">
                     <span className="tabular-nums">{padNote(row, col)}</span>
                     {pad && (
                       <>
@@ -359,7 +360,7 @@ export function RackBuilder({
                           type="button"
                           title={
                             sounding === pad.url
-                              ? "Pause"
+                              ? m["rb.pause"]()
                               : m["rb.listen"]({ name: pad.file.name })
                           }
                           onClick={() =>
@@ -367,7 +368,12 @@ export function RackBuilder({
                               ? audio.current?.pause()
                               : play(pad)
                           }
-                          className="ml-auto rounded p-0.5 hover:bg-row hover:text-fg-1"
+                          aria-label={
+                            sounding === pad.url
+                              ? m["rb.pause"]()
+                              : m["rb.listen"]({ name: pad.file.name })
+                          }
+                          className="ml-auto rounded p-0.5 hover:bg-row hover:text-fg-1 pointer-coarse:ml-0 pointer-coarse:grid pointer-coarse:size-11 pointer-coarse:place-items-center"
                         >
                           {sounding === pad.url ? (
                             <Pause className="h-3 w-3" />
@@ -381,7 +387,7 @@ export function RackBuilder({
                           title={m["rb.clearPad"]({ name: pad.file.name })}
                           aria-label={m["rb.clearPad"]({ name: pad.file.name })}
                           onClick={() => clearPad(row, col)}
-                          className="rounded p-0.5 hover:bg-error/20 hover:text-error"
+                          className="rounded p-0.5 hover:bg-error/20 hover:text-error pointer-coarse:grid pointer-coarse:size-11 pointer-coarse:place-items-center"
                         >
                           <X className="h-3 w-3" />
                         </button>
@@ -402,7 +408,7 @@ export function RackBuilder({
                             return next;
                           })
                         }
-                        className="mt-1 w-full rounded border border-transparent bg-transparent font-mono text-xs font-semibold focus:border-hairline"
+                        className="mt-1 w-full rounded border border-transparent bg-transparent font-mono text-xs font-semibold focus:border-hairline pointer-coarse:min-h-11"
                         aria-label={m["rb.padSymbol"]()}
                       />
                       <span
@@ -445,7 +451,7 @@ export function RackBuilder({
 
         <div className="flex items-center gap-2">
           {/* What blocks the CREATE, said in place rather than on a dead button. */}
-          <span className="min-w-0 flex-1 truncate text-xs text-amber-400">
+          <span className="min-w-0 flex-1 truncate text-xs text-warn">
             {issues[0] ?? ""}
           </span>
           <Button

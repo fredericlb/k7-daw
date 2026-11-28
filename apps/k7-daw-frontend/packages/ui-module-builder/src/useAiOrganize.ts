@@ -15,6 +15,7 @@ import {
 import { askChoice, askTextAction } from "@studio/project-shell/ask";
 import { useCallback, useRef, useState } from "react";
 import { claudeCodePrompt, whereIs } from "./claudeCodePrompt";
+import { useBuilderLabels } from "./labels";
 import { hasLcd } from "./moduleUi";
 
 /** The dialog's second button: the prompt on the clipboard, for a Claude Code session to write the files. */
@@ -71,6 +72,7 @@ export function useAiOrganize({
   setStatus: (s: string) => void;
 }): { run?: () => void; busy: string | null } {
   const [busy, setBusy] = useState<string | null>(null);
+  const t = useBuilderLabels();
   // The latest inputs, read when the answer ARRIVES: a minute later, the buffers are these, not the click's.
   const latest = useRef({ onPanel, onScript, setStatus });
   latest.current = { onPanel, onScript, setStatus };
@@ -81,42 +83,36 @@ export function useAiOrganize({
     let mode: AiOrganizeMode = "reset";
     if (hasLayout(uiText)) {
       const how = await askChoice({
-        title: "AI organize",
-        body: "This module already has a panel. Update it — Claude changes what you describe and keeps the rest — or reset it, and Claude designs a new one from the parameters alone.",
+        title: t.aiOrganize,
+        body: t.aiHasPanel,
         choices: [
-          { key: "reset", label: "Reset" },
-          { key: "update", label: "Update" },
+          { key: "reset", label: t.aiReset },
+          { key: "update", label: t.aiUpdate },
         ],
       });
       if (how === null) return;
       mode = how as AiOrganizeMode;
     }
     // Copying needs to know which file a session is to write; before the panel is read, it cannot say.
-    const actions = uiPath
-      ? [{ key: COPY, label: "Copy for Claude Code" }]
-      : [];
+    const actions = uiPath ? [{ key: COPY, label: t.aiCopy }] : [];
     const asked = await askTextAction(
       mode === "update"
         ? {
-            title: "AI organize — update",
-            body: "What should change? Claude keeps every widget you do not mention where it is.\nCtrl+Z in the code brings the old panel back.",
-            placeholder:
-              "e.g. move the filter to its own page, make the cutoff a big knob",
-            confirmLabel: "Update",
+            title: t.aiUpdateTitle,
+            body: t.aiUpdateBody,
+            placeholder: t.aiUpdatePlaceholder,
+            confirmLabel: t.aiUpdate,
             actions,
             // An update with nothing to change is a request for nothing.
-            validate: (v) => (v.trim() ? "" : "say what should change"),
+            validate: (v) => (v.trim() ? "" : t.aiSayWhat),
           }
         : {
-            title: "AI organize",
-            body: `Claude draws a new panel from the ${params.length} parameters, with screens where a picture helps.${
-              uiText.trim()
-                ? " It REPLACES the panel and widgets.js; Ctrl+Z in the code brings them back."
-                : ""
-            }\nAnything in particular? Leave empty to let it choose.`,
-            placeholder:
-              "e.g. one page, a big filter screen, leave the MIDI out",
-            confirmLabel: "Organize",
+            title: t.aiOrganize,
+            body: uiText.trim()
+              ? t.aiReplaceBody(params.length)
+              : t.aiNewBody(params.length),
+            placeholder: t.aiNewPlaceholder,
+            confirmLabel: t.aiGo,
             actions,
           },
     );
@@ -137,18 +133,14 @@ export function useAiOrganize({
       });
       try {
         await navigator.clipboard.writeText(text);
-        latest.current.setStatus(
-          `Prompt copied — paste it into Claude Code in the repository holding ${whereIs(uiPath)}. It writes the file itself; once the change reaches the studio (push, then pull here), the builder's ↻ Refresh shows it.`,
-        );
+        latest.current.setStatus(t.aiCopied(whereIs(uiPath)));
       } catch (e) {
         // No clipboard outside a secure context, or refused: saying so beats a silent nothing.
-        latest.current.setStatus(
-          `Could not copy the prompt: ${(e as Error).message}`,
-        );
+        latest.current.setStatus(t.aiCopyFailed((e as Error).message));
       }
       return;
     }
-    setBusy("Sending the module…");
+    setBusy(t.aiSending);
     try {
       const res = await call(req, setBusy);
       const { ui, issues } = checkAiResult(
@@ -157,21 +149,16 @@ export function useAiOrganize({
         req,
       );
       const broken = res.widgetsJs.trim() ? compiles(res.widgetsJs) : null;
-      if (broken) issues.push(`widgets_js does not compile: ${broken}`);
+      if (broken) issues.push(t.aiBadScript(broken));
       if (!ui || issues.length) throw new Error(issues.join("; "));
       const screens = hasLcd(ui);
-      if (screens && !canWriteScript)
-        throw new Error(
-          "the panel draws screens and this host keeps no widgets.js",
-        );
+      if (screens && !canWriteScript) throw new Error(t.aiNoScript);
       latest.current.onPanel(res.uiText);
       // A panel with no screen leaves widgets.js alone: an emptied stub would be saved as an empty file.
       if (screens) latest.current.onScript(res.widgetsJs);
-      latest.current.setStatus(
-        res.notes || "AI organize: panel replaced — Save to keep it",
-      );
+      latest.current.setStatus(res.notes || t.aiDone);
     } catch (e) {
-      latest.current.setStatus(`AI organize failed: ${(e as Error).message}`);
+      latest.current.setStatus(t.aiFailed((e as Error).message));
     } finally {
       setBusy(null);
     }
@@ -186,6 +173,7 @@ export function useAiOrganize({
     canWriteScript,
     uiPath,
     scriptPath,
+    t,
   ]);
 
   return { run: call ? () => void run() : undefined, busy };

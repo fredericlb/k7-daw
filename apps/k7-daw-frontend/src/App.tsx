@@ -177,6 +177,7 @@ import { libraryModuleRef } from "./libraryTree";
 import { confirmMenuItem } from "./menuConfirm";
 import { menuTarget } from "./menuTitle";
 import { midiInDeviceFor, midiInLanes, midiInPlayed } from "./midiIn";
+import { BuilderWords } from "./moduleBuilderLabels";
 import { MultiTap } from "./multiTap";
 import { chainRefFromCreate, wireCommand } from "./nodeInsert";
 import { noteSpans } from "./noteSpans";
@@ -2618,75 +2619,79 @@ export default function App({
         resetKey={reloadKey}
         onError={paneError}
       >
-        <ModuleBuilder
-          // One mount per module: a module opened from the tree beside it starts clean, not on the last one's state.
-          key={builder.path}
-          // ONE store: the account's libraries answer at `_libraries/<name>/…` in every workspace, so a shared module is an ordinary workspace path.
-          store={moduleStore}
-          path={builder.path}
-          kind="module"
-          moduleName={builder.path.split("/").slice(-2)[0] ?? builder.path}
-          paramRef={null}
-          vimMode={vimMode}
-          initialPane={builder.pane}
-          // A library module opens EDITABLE, like the project's own: its Save is the publish — docs/sharedModules.md.
-          onBack={closeModuleBuilder}
-          onDirtyChange={noteBuilderDirty}
-          onSaved={() => {
-            bumpReload();
-            // A library module saved here is live at once, so the Libraries tab is re-read.
-            editorRef.current?.refreshLibraries();
-          }}
-          setStatus={setStatus}
-          // The same save sentence as every other text pane, in the app's language.
-          saveLabel={saveLabel}
-          // What the plugin calls its parameters and what each spans, off `pluginParamMeta` — never the 20 Hz store, which render would read empty.
-          pluginParamNames={
-            builderPlugin
-              ? Object.keys(pluginParamMeta[builderPlugin.pluginId] ?? {})
-              : undefined
-          }
-          pluginParamMeta={
-            builderPlugin ? pluginParamMeta[builderPlugin.pluginId] : undefined
-          }
-          // Ask the MACHINE what this module's plugin has, by loading one on purpose — the way out for a module the project does not wire (api.ts).
-          onScanParams={api.scanPluginParams}
-          // …and the same ref, opened rather than read: only for a plugin this machine SCANNED, on an instance in no project.
-          onShowNativeUI={api.showPluginNativeUI}
-          // The sockets an `io: in` module can listen on — empty with no engine attached, which is the honest answer.
-          inputDevices={inputDevices}
-          // …and the one act that changes that list, offered only with an engine attached, which is what does it.
-          onRegroupInputs={connected ? regroupInputs : undefined}
-          presets={
-            (builderPlugin && presets[builderPlugin.module]) || EMPTY_PRESETS
-          }
-          onListPresets={() =>
-            builderPlugin && listPresets(builderPlugin.module)
-          }
-          // The engine resolves both ends to the same live plugin, so which name is sent does not matter — take the builder's.
-          onSetPreset={(module, sel) => setPreset(module, sel)}
-          // A save into `_modules` forked: follow the copy, or the next save would fork again.
-          onRelocated={(next) => {
-            setBuilder({ path: next, pane: "module" });
-            editorRef.current?.open(next);
-          }}
-          // Claude draws the panel on THIS app's backend, which holds the key — absent when it holds none.
-          onAiOrganize={aiEnabled ? aiOrganize.run : undefined}
-          renderPreview={({ ui, params, bases, script, stage }) => (
-            <ModulePreview
-              icons={STUDIO_ICONS}
-              command={runCommand}
-              name={builder.path.split("/").slice(-2)[0] ?? builder.path}
-              path={builder.path}
-              ui={script ? { ...ui, script } : ui}
-              params={params}
-              bases={bases}
-              stage={stage}
-              paramsStore={builderPlugin ? pluginParamsStore : undefined}
-              onSetParam={builderPlugin ? setPluginParam : undefined}
-            />
-          )}
-        />
+        <BuilderWords>
+          <ModuleBuilder
+            // One mount per module: a module opened from the tree beside it starts clean, not on the last one's state.
+            key={builder.path}
+            // ONE store: the account's libraries answer at `_libraries/<name>/…` in every workspace, so a shared module is an ordinary workspace path.
+            store={moduleStore}
+            path={builder.path}
+            kind="module"
+            moduleName={builder.path.split("/").slice(-2)[0] ?? builder.path}
+            paramRef={null}
+            vimMode={vimMode}
+            initialPane={builder.pane}
+            // A library module opens EDITABLE, like the project's own: its Save is the publish — docs/sharedModules.md.
+            onBack={closeModuleBuilder}
+            onDirtyChange={noteBuilderDirty}
+            onSaved={() => {
+              bumpReload();
+              // A library module saved here is live at once, so the Libraries tab is re-read.
+              editorRef.current?.refreshLibraries();
+            }}
+            setStatus={setStatus}
+            // The same save sentence as every other text pane, in the app's language.
+            saveLabel={saveLabel}
+            // What the plugin calls its parameters and what each spans, off `pluginParamMeta` — never the 20 Hz store, which render would read empty.
+            pluginParamNames={
+              builderPlugin
+                ? Object.keys(pluginParamMeta[builderPlugin.pluginId] ?? {})
+                : undefined
+            }
+            pluginParamMeta={
+              builderPlugin
+                ? pluginParamMeta[builderPlugin.pluginId]
+                : undefined
+            }
+            // Ask the MACHINE what this module's plugin has, by loading one on purpose — the way out for a module the project does not wire (api.ts).
+            onScanParams={api.scanPluginParams}
+            // …and the same ref, opened rather than read: only for a plugin this machine SCANNED, on an instance in no project.
+            onShowNativeUI={api.showPluginNativeUI}
+            // The sockets an `io: in` module can listen on — empty with no engine attached, which is the honest answer.
+            inputDevices={inputDevices}
+            // …and the one act that changes that list, offered only with an engine attached, which is what does it.
+            onRegroupInputs={connected ? regroupInputs : undefined}
+            presets={
+              (builderPlugin && presets[builderPlugin.module]) || EMPTY_PRESETS
+            }
+            onListPresets={() =>
+              builderPlugin && listPresets(builderPlugin.module)
+            }
+            // The engine resolves both ends to the same live plugin, so which name is sent does not matter — take the builder's.
+            onSetPreset={(module, sel) => setPreset(module, sel)}
+            // A save into `_modules` forked: follow the copy, or the next save would fork again.
+            onRelocated={(next) => {
+              setBuilder({ path: next, pane: "module" });
+              editorRef.current?.open(next);
+            }}
+            // Claude draws the panel on THIS app's backend, which holds the key — absent when it holds none.
+            onAiOrganize={aiEnabled ? aiOrganize.run : undefined}
+            renderPreview={({ ui, params, bases, script, stage }) => (
+              <ModulePreview
+                icons={STUDIO_ICONS}
+                command={runCommand}
+                name={builder.path.split("/").slice(-2)[0] ?? builder.path}
+                path={builder.path}
+                ui={script ? { ...ui, script } : ui}
+                params={params}
+                bases={bases}
+                stage={stage}
+                paramsStore={builderPlugin ? pluginParamsStore : undefined}
+                onSetParam={builderPlugin ? setPluginParam : undefined}
+              />
+            )}
+          />
+        </BuilderWords>
       </PaneBoundary>
     </Suspense>
   ) : null;

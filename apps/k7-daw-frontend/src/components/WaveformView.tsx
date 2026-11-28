@@ -213,7 +213,7 @@ export function WaveformView({
             {wf.seconds.toFixed(2)}s · {wf.clipBeats.toFixed(2)} beats
             {/* What the marks add up to, said in words — the roll's header says the same. */}
             {loop && (
-              <span className="ml-2 text-violet-400">
+              <span className="ml-2 text-primary-text">
                 · loop {+loop.win.toFixed(3)}b
                 {loop.passes > 1 && ` × ${loop.passes}`}
               </span>
@@ -236,7 +236,7 @@ export function WaveformView({
         className="min-h-0 flex-1 overflow-x-auto overflow-y-hidden"
       >
         {error ? (
-          <div className="p-3 text-sm text-red-400">
+          <div className="p-3 text-sm text-error">
             {m["wave.unavailable"]({ error })}
           </div>
         ) : !wf ? (

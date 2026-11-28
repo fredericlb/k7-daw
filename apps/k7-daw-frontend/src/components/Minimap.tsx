@@ -124,7 +124,7 @@ export const Minimap = memo(function Minimap({
             <div
               key={`video:${row.track.id}`}
               title={`${row.track.name} — a video lane`}
-              className="absolute inset-x-0 bg-violet-500/40"
+              className="absolute inset-x-0 bg-primary/40"
               style={{ top: ri * rowH, height: rowH }}
             />
           ) : row.kind === "automation" ? (
@@ -148,7 +148,7 @@ export const Minimap = memo(function Minimap({
           ) : (
             <div
               key={row.track.id}
-              className={`absolute inset-x-0 ${hlTrack === row.track.id ? "bg-amber-400/15 outline outline-1 -outline-offset-1 outline-amber-400" : ""}`}
+              className={`absolute inset-x-0 ${hlTrack === row.track.id ? "bg-warn/15 outline outline-1 -outline-offset-1 outline-warn" : ""}`}
               style={{ top: ri * rowH, height: rowH }}
             >
               {row.track.clips.map((c, i) => (
@@ -158,7 +158,7 @@ export const Minimap = memo(function Minimap({
                   // A clip open in the editor gets an amber ring.
                   className={`absolute rounded-[1px] ${rowH >= 4 ? "bottom-px top-px" : "inset-y-0"} ${
                     row.track.mute ? "opacity-40" : ""
-                  } ${hlClip && (c.id === hlClip || c.name === hlClip) ? "outline outline-1 outline-offset-1 outline-amber-400 brightness-125" : ""}`}
+                  } ${hlClip && (c.id === hlClip || c.name === hlClip) ? "outline outline-1 outline-offset-1 outline-warn brightness-125" : ""}`}
                   style={{
                     left: pct(c.start),
                     width: `${((c.length > 0 ? c.length : NATURAL) / totalBeats) * 100}%`,

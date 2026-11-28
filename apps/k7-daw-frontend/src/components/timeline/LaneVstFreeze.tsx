@@ -23,7 +23,7 @@ export function LaneVstFreeze({
   return (
     <span
       className={cn(
-        "ml-1 inline-flex shrink-0 text-sky-400",
+        "ml-1 inline-flex shrink-0 text-primary-text",
         !rendered && "opacity-50",
       )}
       role="img"

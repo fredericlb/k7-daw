@@ -78,7 +78,7 @@ function NotesOver({
               spanBeats={span}
               loopStart={m.loopStart}
               loopEnd={m.loopEnd}
-              tone="text-sky-300"
+              tone="text-primary-text"
             />
           </div>
         );

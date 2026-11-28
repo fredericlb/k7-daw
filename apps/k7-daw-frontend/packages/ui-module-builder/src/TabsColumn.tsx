@@ -14,6 +14,7 @@ import { askConfirm } from "@studio/project-shell/ask";
 import { ChevronDown, ChevronUp, Plus, Trash2 } from "@studio/ui/icons";
 import { cn } from "@studio/ui/lib/utils";
 import { useEffect, useState } from "react";
+import { useBuilderLabels } from "./labels";
 import type { ModuleUI } from "./moduleUi";
 
 export function TabsColumn({
@@ -32,6 +33,7 @@ export function TabsColumn({
   onChange: (ui: ModuleUI, at: PageRef) => void;
 }) {
   const tabs = ui.tabs ?? [];
+  const t = useBuilderLabels();
   // The rename field holds what is TYPED; a name refused (empty, taken) springs back on blur.
   const [draft, setDraft] = useState<string | null>(null);
   // biome-ignore lint/correctness/useExhaustiveDependencies: the open tab is the trigger, not an input.
@@ -45,9 +47,9 @@ export function TabsColumn({
     const n = Object.keys(tabs[i].widgets).length;
     if (n) {
       const agreed = await askConfirm({
-        title: `Remove the "${tabs[i].name}" tab?`,
-        body: `Its ${n} widget${n > 1 ? "s go" : " goes"} with it. Ctrl+Z in the code brings it back.`,
-        confirmLabel: "Remove",
+        title: t.removeTabTitle(tabs[i].name),
+        body: n > 1 ? t.removeTabBody(n) : t.removeTabBodyOne,
+        confirmLabel: t.remove,
         danger: true,
       });
       if (!agreed) return;
@@ -70,24 +72,24 @@ export function TabsColumn({
         <button
           type="button"
           onClick={() => onSelect(null)}
-          title="Widgets drawn on every tab"
+          title={t.everyTabHint}
           className={cn(
             "rounded px-2 py-1 text-left italic",
             at === null ? "bg-row text-fg-1" : "text-fg-2 hover:text-fg-1",
           )}
         >
-          Every tab
+          {t.everyTab}
         </button>
       )}
-      {tabs.map((t, i) =>
+      {tabs.map((tab, i) =>
         i === at ? (
-          <div key={t.name} className="space-y-0.5 rounded bg-row p-1">
+          <div key={tab.name} className="space-y-0.5 rounded bg-row p-1">
             <input
               className="w-full rounded border border-hairline bg-ground px-1.5 py-0.5 text-xs text-fg-1 outline-none focus:border-primary"
-              value={draft ?? t.name}
+              value={draft ?? tab.name}
               maxLength={TAB_NAME_MAX}
               disabled={disabled}
-              title={`The tab's name — at most ${TAB_NAME_MAX} characters`}
+              title={t.tabNameHint(TAB_NAME_MAX)}
               onChange={(e) => setDraft(e.target.value)}
               onBlur={() => commit(i)}
               onKeyDown={(e) => {
@@ -97,21 +99,21 @@ export function TabsColumn({
             />
             <div className="flex items-center gap-0.5">
               <IconBtn
-                title="Move up"
+                title={t.moveUp}
                 disabled={disabled || i === 0}
                 onClick={() => move(i, -1)}
               >
                 <ChevronUp className="h-3.5 w-3.5" />
               </IconBtn>
               <IconBtn
-                title="Move down"
+                title={t.moveDown}
                 disabled={disabled || i === tabs.length - 1}
                 onClick={() => move(i, 1)}
               >
                 <ChevronDown className="h-3.5 w-3.5" />
               </IconBtn>
               <IconBtn
-                title="Remove this tab"
+                title={t.removeThisTab}
                 disabled={disabled}
                 onClick={() => void remove(i)}
               >
@@ -121,12 +123,12 @@ export function TabsColumn({
           </div>
         ) : (
           <button
-            key={t.name}
+            key={tab.name}
             type="button"
             onClick={() => onSelect(i)}
             className="truncate rounded px-2 py-1 text-left text-fg-2 hover:text-fg-1"
           >
-            {t.name}
+            {tab.name}
           </button>
         ),
       )}
@@ -134,14 +136,10 @@ export function TabsColumn({
         type="button"
         onClick={add}
         disabled={disabled}
-        title={
-          tabs.length
-            ? "Add a tab"
-            : "Split the panel into tabs — what is on it becomes the first one"
-        }
+        title={tabs.length ? t.addTabHint : t.splitTabsHint}
         className="mt-1 flex items-center gap-1 rounded px-2 py-1 text-left text-fg-2 hover:text-fg-1 disabled:opacity-50"
       >
-        <Plus className="h-3.5 w-3.5" /> {tabs.length ? "Tab" : "Add tabs"}
+        <Plus className="h-3.5 w-3.5" /> {tabs.length ? t.tab : t.addTabs}
       </button>
     </div>
   );
@@ -162,6 +160,7 @@ function IconBtn({
     <button
       type="button"
       title={title}
+      aria-label={title}
       disabled={disabled}
       onClick={onClick}
       className="rounded p-0.5 text-fg-2 hover:text-fg-1 disabled:opacity-30"

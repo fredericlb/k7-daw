@@ -13,7 +13,6 @@ import {
   projectsUrl,
 } from "@studio/project-shell/launch";
 import { GateWait } from "@studio/project-shell/progress";
-import { Button } from "@studio/ui/button";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { engines } from "../api";
 import {
@@ -250,7 +249,12 @@ export function EngineGate({
           }
         />
       );
-    return <NoEngine onRefresh={searchAgain} />;
+    return (
+      <NoEngine
+        onRefresh={searchAgain}
+        projectsHref={projectsUrl(window.location.origin)}
+      />
+    );
   }
 
   return (

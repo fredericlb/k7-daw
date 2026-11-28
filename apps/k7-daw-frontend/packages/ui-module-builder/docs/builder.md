@@ -389,6 +389,10 @@ the alpha, which only the text beside it sets.
   live already says it, in a place you can act on. The other three are the HOST's `saveLabel`, the
   same sentence its other text panes print, so the builder never says "not saved" in a second wording
   or a second language; without one it falls back to English.
+- **Every word is the host's to give.** `labels.ts` holds them in English, and a host wraps the
+  screen it mounts in `BuilderLabelsProvider` with its own table (k7: `moduleBuilderLabels.ts`, from
+  its catalogues), as `@studio/ui-chains-react` takes its labels. What stays as it comes: the sentences
+  the Rust checks answer, the text written INTO a panel, and the prompt a Claude Code session reads.
 - **A missing file is a buffer, not an error** (`ModuleStore.read`) — the panel may not exist
   yet, and the store answers with the path the file WOULD take and blank content, so the
   first save creates it through the ordinary write route. But an edit that could never be written

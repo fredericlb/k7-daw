@@ -150,9 +150,7 @@ export function Breadcrumb({
                       setMenu(null);
                     }}
                     className={`shrink-0 rounded p-1 ${
-                      isActiveProject
-                        ? "text-emerald-500"
-                        : "text-faint hover:text-fg-1"
+                      isActiveProject ? "text-ok" : "text-faint hover:text-fg-1"
                     }`}
                   >
                     <Play
