@@ -16,7 +16,6 @@ import { useLatest } from "../hooks/useLatest";
 import { laneMixOf } from "../laneMix";
 import { cursorOf } from "../modeIcons";
 import { m } from "../paraglide/messages.js";
-import { usePaneProjectDoc } from "../queries/projectDoc";
 import { projectRows, rowKey } from "../rows";
 import {
   useReloadKey,
@@ -26,7 +25,6 @@ import {
 } from "../state/shellStore";
 import { type TimelineMode, timelineMode } from "../timelineMode";
 import type { Tool } from "../timelineTools";
-import { followRename, timelineView } from "../timelineView";
 import type { WebProject } from "../types";
 import { Grid, type RulerMode, rulerScale, rulerTicks } from "./Ruler";
 import { AutomationRow } from "./timeline/AutomationRow";
@@ -37,15 +35,12 @@ import { laneDrop } from "./timeline/laneDrop";
 import { Playhead } from "./timeline/Playhead";
 import type { TimelineHandle, TimelineTabProps } from "./timeline/props";
 import {
-  type Caret,
   EXPAND_EXTRA,
   LABEL,
   type Move,
   NATURAL,
   NO_PENDING,
   NO_TASKS,
-  NO_VIDEO,
-  type Selection,
   UNDER_NAMES,
   UNDER_NAMES_TALL,
 } from "./timeline/shared";
@@ -56,6 +51,7 @@ import { useCaretMoves } from "./timeline/useCaretMoves";
 import { useClipDrag } from "./timeline/useClipDrag";
 import { useRowGestures } from "./timeline/useRowGestures";
 import { useTimelineCaret } from "./timeline/useTimelineCaret";
+import { useTimelineDocument } from "./timeline/useTimelineDocument";
 import { useTimelineHandle } from "./timeline/useTimelineHandle";
 import { useTimelineKeys } from "./timeline/useTimelineKeys";
 import { useTimelineLoop } from "./timeline/useTimelineLoop";
@@ -134,56 +130,27 @@ function TimelineTabView({
   const onVideoArm = readOnly ? undefined : cmds.videoArm;
   const onVideoToggle = readOnly ? undefined : cmds.videoToggle;
   const onReorder = readOnly ? undefined : cmds.reorder;
-  // The shared document at this reload key, re-asked on a backoff while the service is not answering (queries/projectDoc.ts).
-  const { doc: songDoc, failure } = usePaneProjectDoc(reloadKey);
-  // Which of the project's timelines the pane draws, null for the song: session state, never written (timelineView.ts).
-  const [openTimeline, setOpenTimeline] = useState<string | null>(null);
-  const { doc: proj, timeline: shownTimeline } = useMemo(
-    () => timelineView(songDoc, openTimeline),
-    [songDoc, openTimeline],
-  );
-  // The engine plays what the pane shows: the open timeline alone from its start, else the song (timeline play).
-  const onTimelinePlay = cmds.timelinePlay;
-  // The song is what a project opens on, so only a CHANGE of timeline is sent; a pane leaving one gives the song back.
-  const sentTimeline = useRef<string | null>(null);
-  useEffect(() => {
-    if (readOnly || !onTimelinePlay) return;
-    if (openTimeline === sentTimeline.current) return;
-    sentTimeline.current = openTimeline;
-    onTimelinePlay(openTimeline);
-    if (openTimeline) onSeek?.(0);
-  }, [openTimeline, onTimelinePlay, readOnly, onSeek]);
-  const playRef = useRef(onTimelinePlay);
-  playRef.current = onTimelinePlay;
-  useEffect(
-    () => () => {
-      if (sentTimeline.current !== null) playRef.current?.(null);
-    },
-    [],
-  );
-  // A renamed timeline stays open under its new name; a removed one gives the pane back to Main.
-  const timelineIds = useMemo(
-    () => (songDoc?.timelines ?? []).map((t) => t.id),
-    [songDoc],
-  );
-  const lastIds = useRef<string[]>([]);
-  useEffect(() => {
-    const before = lastIds.current;
-    lastIds.current = timelineIds;
-    setOpenTimeline((open) => followRename(open, before, timelineIds));
-  }, [timelineIds]);
-  // A timeline's own picture lanes, which draw on the song's of their name wherever it is placed.
-  const videoTracks = shownTimeline
-    ? (timelineVideoTracks?.[shownTimeline.id] ?? NO_VIDEO)
-    : songVideoTracks;
-  // In a timeline's view a new lane is that timeline's.
-  const onNewLane =
-    shownTimeline && !readOnly && cmds.newTimelineLane
-      ? () => cmds.newTimelineLane?.(shownTimeline.id)
-      : onNewTrack;
-  const error = failure ? failure.message : null;
-  const [caret, setCaret] = useState<Caret>({ row: "", beat: 0 });
-  const [sel, setSel] = useState<Selection | null>(null);
+  const {
+    songDoc,
+    setOpenTimeline,
+    proj,
+    shownTimeline,
+    videoTracks,
+    onNewLane,
+    error,
+    caret,
+    setCaret,
+    sel,
+    setSel,
+  } = useTimelineDocument({
+    cmds,
+    onNewTrack,
+    onSeek,
+    readOnly,
+    reloadKey,
+    songVideoTracks,
+    timelineVideoTracks,
+  });
   // Expanded: taller lanes showing each clip's content. A per-session view toggle, on by default, not a saved preference.
   const wantExpanded = useShell((s) => s.lanesExpanded);
   const setExpanded = useShell((s) => s.setLanesExpanded);
