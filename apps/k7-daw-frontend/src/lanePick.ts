@@ -1,9 +1,6 @@
 // lanePick.ts — the lanes picked together, for "Group the N tracks": Shift+click, or the timeline's select mode on touch.
 
-/**
- * The set after `id` is picked or dropped. `anchor` is the lane the caret was on, which the first Shift+click brings in
- * with it; select mode passes null, since only the lanes tapped are meant.
- */
+/** The set after `id` is picked or dropped; the first Shift+click brings `anchor` along, select mode passes null. */
 export function togglePicked(
   picked: readonly string[],
   id: string,

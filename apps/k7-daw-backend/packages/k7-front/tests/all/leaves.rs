@@ -169,3 +169,32 @@ async fn ai_settings_keep_the_key_and_show_only_its_hint() {
     .await;
     assert_eq!(s, 400);
 }
+
+#[tokio::test]
+async fn an_ai_settings_file_of_another_shape_is_kept_aside_and_never_overwritten() {
+    let f = front("ai-damaged", &[]).await;
+    let c = cookie();
+    let dir = f.root.join("prefs").join("ai");
+    let put = r#"{"model":"claude-sonnet-4-5"}"#;
+    let headers = [c.clone(), json_type()];
+    let (s, _, b) = call(f.addr, "PUT", "/api/ai/settings", &headers, put).await;
+    assert_eq!(s, 200, "{b}");
+    let file = std::fs::read_dir(&dir)
+        .unwrap()
+        .next()
+        .unwrap()
+        .unwrap()
+        .path();
+    std::fs::write(&file, "[\"sk-ant-kept\"]").unwrap();
+    let (s, _, b) = call(f.addr, "PUT", "/api/ai/settings", &headers, put).await;
+    assert!(s == 500 && b.contains("kept as"), "{s} {b}");
+    let asides: Vec<String> = std::fs::read_dir(&dir)
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .filter(|p| p.to_string_lossy().contains(".json.corrupt-"))
+        .map(|p| std::fs::read_to_string(p).unwrap())
+        .collect();
+    assert_eq!(asides, ["[\"sk-ant-kept\"]"]);
+    let (s, _, b) = call(f.addr, "PUT", "/api/ai/settings", &headers, put).await;
+    assert_eq!(s, 200, "{b}");
+}
