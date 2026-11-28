@@ -22,14 +22,12 @@ import type { PendingEdit } from "@studio/k7-wasm/edit";
 // The leaf with no `node:fs` in it — a browser may ask what a path names without dragging the loader in.
 import { moduleKeyFromPath } from "@studio/k7-wasm/module";
 import { resolveEditorFile } from "@studio/k7-wasm/paths";
-import { beatsToPosition, parsePosition } from "@studio/k7-wasm/timecode";
 import type { ReferenceTrack } from "@studio/k7-wasm/types";
 import { orderCommands, prefsView } from "@studio/k7-wasm/ui";
 import { projectsUrl } from "@studio/project-shell/launch";
 import type { CommandJournal } from "@studio/project-shell/project";
 import { onToast, showToast } from "@studio/project-shell/toast";
 import { type HistoryDeps, runRedo, runUndo } from "@studio/project-shell/undo";
-import { Choice } from "@studio/ui/choice";
 import {
   AudioLines,
   Columns3,
@@ -49,7 +47,6 @@ import { flushAutosaves } from "@studio/ui-editor/autosave-buffers";
 import type { BuilderPane } from "@studio/ui-module-builder";
 import { setUpdateBusy } from "@studio/vite-config/register";
 import {
-  type ReactNode,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -77,22 +74,14 @@ import {
   useSummonKey,
 } from "./components/FloatingCommandBar";
 import { FloatingWindow } from "./components/FloatingWindow";
-import { HistoryPanel } from "./components/HistoryPanel";
-import { LiveLogsPanel } from "./components/LiveLogsPanel";
 import { MasterMeter, type MasterMeterHandle } from "./components/MasterMeter";
 import type { MinimapItem } from "./components/Minimap";
 import type { RollHandle } from "./components/PianoRoll";
-import { PlaylistsPanel } from "./components/PlaylistsPanel";
 import { RackBuilder } from "./components/RackBuilder";
 import { ReferenceBar } from "./components/ReferenceBar";
-import { ReferencesPanel } from "./components/ReferencesPanel";
-import { ResourcesPanel } from "./components/ResourcesPanel";
-import { SETTINGS_TABS, SettingsPanel } from "./components/SettingsPanel";
-import { SharePanel } from "./components/SharePanel";
+import { SETTINGS_TABS } from "./components/SettingsPanel";
 import { StartupBar } from "./components/StartupBar";
 import { SurfaceTab } from "./components/SurfaceTab";
-import { TagsPanel } from "./components/TagsPanel";
-import { TasksPanel } from "./components/TasksPanel";
 import { type TimelineHandle, TimelineTab } from "./components/TimelineTab";
 import { fixedMaster, TARGET_DB, trimFor } from "./gainTrim";
 import type { ClipGridHandle } from "./gridCaret";
@@ -168,7 +157,7 @@ import type { RowKey } from "./rows";
 import { DockBody } from "./shell/DockBody";
 import { useEngineLostToast, useProgressToast } from "./shell/engineToasts";
 import { FloatingBar } from "./shell/FloatingBar";
-import { GitShareRows, HeaderGit, unsavedCount } from "./shell/HeaderGit";
+import { HeaderGit, unsavedCount } from "./shell/HeaderGit";
 import { PanelHost } from "./shell/PanelHost";
 import { PanelRail, type RailView } from "./shell/PanelRail";
 import {
@@ -182,11 +171,11 @@ import {
   PANEL_DEFS,
   PANEL_OF_DOCK,
   type PanelId,
-  type RightPanel,
   shownPanel,
   TOOLBAR_PANELS,
 } from "./shell/panels";
 import { RailChevron } from "./shell/RailChevron";
+import { RightPanelBody } from "./shell/RightPanelBody";
 import { ShellOverlays } from "./shell/ShellOverlays";
 import { useBuilderElements } from "./shell/useBuilderElements";
 import { useCardProps } from "./shell/useCardProps";
@@ -2149,166 +2138,41 @@ export default function App({
       }}
     />
   );
-  // Resources and References, Tasks and History: one panel each, with a segment between the two bodies.
-  const segment = (
-    id: "resources" | "references" | "tasks" | "history" | "tags",
-  ): ReactNode => {
-    const pair =
-      id === "resources" || id === "references"
-        ? (["resources", "references"] as const)
-        : (["tasks", "history", "tags"] as const);
-    const label = (p: string) =>
-      m[`shell.segment.${p}` as "shell.segment.resources"]();
-    return (
-      <Choice
-        label={PANEL_DEFS[id].title()}
-        value={id}
-        onValueChange={(v) => setRightPanel(v)}
-        options={pair.map((p) => ({ value: p, label: label(p) }))}
-        className="mb-2"
-      />
-    );
-  };
-  const panelBody = (id: RightPanel): ReactNode => {
-    switch (id) {
-      case "settings":
-        return (
-          <SettingsPanel
-            tab={settingsTab}
-            engine={engineRef.current ?? null}
-            vimMode={vimMode}
-            onRun={runCommand}
-          />
-        );
-      case "playlists":
-        return <PlaylistsPanel vimMode={vimMode} onRun={runCommand} />;
-      case "references":
-        return (
-          <>
-            {segment("references")}
-            <PaneBoundary
-              name="references"
-              resetKey={reloadKey}
-              onError={paneError}
-            >
-              <ReferencesPanel
-                playing={reference?.path ?? null}
-                sounding={referenceSounding}
-                onPlay={setReference}
-                onToggle={() => referenceToggle.current?.()}
-                playerSlot={setReferenceSlot}
-              />
-            </PaneBoundary>
-          </>
-        );
-      case "resources":
-        return (
-          <>
-            {segment("resources")}
-            <PaneBoundary
-              name="resources"
-              resetKey={reloadKey}
-              onError={paneError}
-            >
-              <ResourcesPanel reloadKey={reloadKey} />
-            </PaneBoundary>
-          </>
-        );
-      case "tasks":
-        return (
-          <>
-            {segment("tasks")}
-            <PaneBoundary name="tasks" resetKey={reloadKey} onError={paneError}>
-              <TasksPanel
-                project={locked ? null : (ws?.activeProject ?? null)}
-                timecode={() =>
-                  beatsToPosition(
-                    (store.getSnapshot().playhead * recInfo.tempo) / 60,
-                    projectDoc?.timeSigNumerator ?? 4,
-                    projectDoc?.timeSigDenominator ?? 4,
-                  )
-                }
-                onSeek={(tc) =>
-                  seek(
-                    (parsePosition(
-                      tc,
-                      projectDoc?.timeSigNumerator ?? 4,
-                      projectDoc?.timeSigDenominator ?? 4,
-                    ) *
-                      60) /
-                      recInfo.tempo,
-                  )
-                }
-                onRun={runCommand}
-              />
-            </PaneBoundary>
-          </>
-        );
-      case "tags":
-        return (
-          <>
-            {segment("tags")}
-            <PaneBoundary name="tags" resetKey={reloadKey} onError={paneError}>
-              <TagsPanel
-                project={locked ? null : (ws?.activeProject ?? null)}
-                onRun={runCommand}
-              />
-            </PaneBoundary>
-          </>
-        );
-      case "history":
-        return (
-          <>
-            {segment("history")}
-            <PaneBoundary
-              name="history"
-              resetKey={reloadKey}
-              onError={paneError}
-            >
-              <HistoryPanel
-                describe={describeStep}
-                git={gitHandle.state}
-                gitTransport={gitTransport}
-                onMark={setHistoryMark}
-                onRollback={rollback}
-              />
-            </PaneBoundary>
-          </>
-        );
-      case "export":
-        return (
-          <SharePanel
-            busy={share.busy}
-            host={share.host}
-            last={share.last}
-            onReveal={() => void share.reveal()}
-            onShare={() => void share.shareLast()}
-            hasPicture={!!videoDoc}
-            timelines={(projectDoc?.timelines ?? []).map((t) => t.id)}
-            onRun={(c) => void runCommand(c)}
-            sync={
-              gitWorkspace ? (
-                <GitShareRows
-                  git={gitHandle}
-                  transport={gitTransport}
-                  workspace={gitWorkspace}
-                />
-              ) : undefined
-            }
-          />
-        );
-      case "logs":
-        return (
-          <PaneBoundary name="logs" resetKey={reloadKey} onError={paneError}>
-            <LiveLogsPanel
-              store={logs}
-              warnings={placedSentences}
-              onClear={() => void runCommand("ui logs clear")}
-            />
-          </PaneBoundary>
-        );
-    }
-  };
+  const rightBody = (
+    <RightPanelBody
+      {...{
+        describeStep,
+        engineRef,
+        gitHandle,
+        gitTransport,
+        gitWorkspace,
+        locked,
+        logs,
+        paneError,
+        placedSentences,
+        projectDoc,
+        recInfo,
+        reference,
+        referenceSounding,
+        referenceToggle,
+        reloadKey,
+        rollback,
+        runCommand,
+        seek,
+        setHistoryMark,
+        setReference,
+        setReferenceSlot,
+        setRightPanel,
+        settingsTab,
+        share,
+        shownId,
+        store,
+        videoDoc,
+        vimMode,
+        ws,
+      }}
+    />
+  );
   // A right panel ends above the dock, and the toasts sit above it too (spec: bottom-editors.md).
   const dockUp = dock.open && !isMobile;
   const railShown = railOpen;
@@ -2361,7 +2225,7 @@ export default function App({
       resetKey={reloadKey}
       onError={paneError}
     >
-      {panelBody(shownId)}
+      {rightBody}
     </PanelHost>
   ) : null;
   const dockHost = dock.open ? (
