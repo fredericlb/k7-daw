@@ -67,7 +67,7 @@ import {
 } from "react";
 import { useStore } from "zustand";
 import { useAndroidBusy } from "./androidBusy";
-import { aiOrganize, api, engines, moduleStore } from "./api";
+import { aiOrganize, api, moduleStore } from "./api";
 import { go } from "./appNav";
 import { DECK_ICONS, STUDIO_ICONS } from "./chainsIcons";
 import { shownNamers } from "./clipNameWords";
@@ -126,6 +126,7 @@ import { fixedMaster, TARGET_DB, trimFor } from "./gainTrim";
 import type { ClipGridHandle } from "./gridCaret";
 import { firstTimeFor, givesChannel, hasAudibleInput } from "./headphonesHint";
 import { useCameras } from "./hooks/useCameras";
+import { useCommandCatalogue } from "./hooks/useCommandCatalogue";
 import { useCommandKeys } from "./hooks/useCommandKeys";
 import { useEditorDock } from "./hooks/useEditorDock";
 import { useEngineLink } from "./hooks/useEngineLink";
@@ -197,6 +198,7 @@ import {
 } from "./shellEquality";
 import { createStatusLine } from "./statusLine";
 import { eventIdOf, takesEventOf } from "./takes";
+import { toastFailure } from "./toastFailure";
 // The shell's BROWSER composition point: k7's builtin plugins register their pane drawers here (apps/k7-daw-frontend/packages/k7-sdk/docs/sdk.md).
 import "./plugins";
 import { entityFile, fileStem } from "@studio/k7-wasm/paths";
@@ -759,23 +761,8 @@ export default function App({
   );
   // Live plugin params go to an EXTERNAL store: at ~20 Hz a top-level setState would re-render the app each frame.
   const pluginParamsStore = useRef(new PluginParamsStore()).current;
-  // The backend command catalogue (canonical name + trailing param names), for the step-by-step palette. Fetched once.
-  const [backendCmds, setBackendCmds] = useState<CommandInfo[]>([]);
-  /** What this person has made of the command catalogue — names, icons, order, in the ACCOUNT's preferences (commandPrefs.ts). */
-  const [commandPrefs, setCommandPrefs] = useState<CommandPrefs>({});
-  useEffect(() => {
-    void engines
-      .prefs()
-      .then((p: unknown) =>
-        setCommandPrefs((p as { commands?: CommandPrefs })?.commands ?? {}),
-      )
-      .catch(() => {}); // never saved any: the defaults are the catalogue's own
-  }, []);
-  // Optimistic and not awaited; ONE call per Save, because this state is the app's root.
-  const saveCommandPrefs = useCallback((next: CommandPrefs) => {
-    setCommandPrefs(next);
-    void engines.patchPrefs({ commands: next }).catch(() => {});
-  }, []);
+  // The command catalogue and this person's layer over it, both asked again until they answer (hooks/useCommandCatalogue.ts).
+  const { backendCmds, commandPrefs, saveCommandPrefs } = useCommandCatalogue();
   // The keymap as this person has it, computed once per prefs change — the key listener reads it on every press.
   const effKeys = useMemo(() => effectiveKeys(commandPrefs), [commandPrefs]);
   const lastActive = useRef<string | null>(null);
@@ -1179,24 +1166,23 @@ export default function App({
         ? graphSlot
         : null;
 
-  // The initial fetch: the project header, the workspace (opening its active project), and the command catalogue.
+  // The initial fetch: the project header and the workspace (opening its active project).
   useEffect(() => {
     void api
       .project()
       .then(askProject())
       .catch(() => {});
     const showWs = askWs();
-    void api.workspace().then((w) => {
-      showWs(w);
-      // The gate OPENED this project before mounting us (useGatePhase.ts), so the load it began is already here: a second open re-pushed the whole project.
-      setEngineLoad(w.engineLoad ?? null);
-      lastActive.current = w.activeProject;
-      if (!w.activeProject) fullscreen("editor");
-    });
-    void api
-      .commands()
-      .then(setBackendCmds)
-      .catch(() => {});
+    void api.workspace().then(
+      (w) => {
+        showWs(w);
+        // The gate OPENED this project before mounting us (useGatePhase.ts), so the load it began is already here: a second open re-pushed the whole project.
+        setEngineLoad(w.engineLoad ?? null);
+        lastActive.current = w.activeProject;
+        if (!w.activeProject) fullscreen("editor");
+      },
+      toastFailure((message) => m["status.workspaceFailed"]({ message })),
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

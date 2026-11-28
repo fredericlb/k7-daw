@@ -1393,6 +1393,11 @@ renaming works, saving says it worked, a reload shows the catalogue's own names 
 it would have to shorten (`droppedKeys`, `apps/k7-daw-backend/packages/k7-front/src/routes/prefs.rs`), so an omission is a 400
 naming the field rather than a feature that quietly does not last the session.
 
+| choice | why |
+|---|---|
+| no write until the stored document has been read, and a failed read is asked again with a growing pause (`src/commandPrefsSync.ts`) | a Save over an unread document replaces the person's commands with the defaults; `patchPrefs` lets a read failure through for the same reason |
+| a write that fails keeps the change in the page and says so, with Retry | the person decides whether it is worth another try; silence would lose it at the next reload |
+
 ### A name is a SENTENCE, so there is one field per language
 
 The row carries one text field per locale the app is built with — `en` and `fr` today, read off

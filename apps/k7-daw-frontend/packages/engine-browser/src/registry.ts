@@ -150,8 +150,8 @@ export function registryClient<E, P extends EnginePrefs = EnginePrefs>(
       ),
 
     async patchPrefs(p) {
-      // A missing document is an empty one, not a failure: the first save is what creates it.
-      const current = await this.prefs().catch(() => ({}) as P);
+      // The server answers {} for a never-saved document, so a failed read must stop the write: merging over nothing wipes it.
+      const current = await this.prefs();
       return this.savePrefs({ ...current, ...p });
     },
   };
