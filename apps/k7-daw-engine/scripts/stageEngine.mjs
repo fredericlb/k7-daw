@@ -10,6 +10,8 @@ import {
   statSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
+import { distDir } from "./buildTools.mjs";
+import { stripEngine } from "./stripEngine.mjs";
 import { findSupervisor, supervisorTargetDir } from "./supervisorBuild.mjs";
 
 const exe = (n) => (process.platform === "win32" ? `${n}.exe` : n);
@@ -61,10 +63,12 @@ export function stageEngine({ repo, bin }) {
     throw new Error(
       `no build of k7-supervisor under ${supervisorTargetDir(repo)} — build it first`,
     );
-  copyFileSync(
-    newestBuild(repo, "k7-runtime", "k7-runtime"),
-    join(bin, exe("k7-runtime")),
-  );
+  const built = newestBuild(repo, "k7-runtime", "k7-runtime");
+  const staged = join(bin, exe("k7-runtime"));
+  copyFileSync(built, staged);
+  // The supervisor needs no step: cargo's release profile strips it.
+  if (process.platform === "darwin")
+    stripEngine({ built, staged, symbols: join(distDir(repo), "symbols") });
   copyFileSync(supervisor, join(bin, exe("k7-supervisor")));
   const ort = readdirSync(dirname(supervisor)).filter((f) =>
     /^(libonnxruntime.*\.(dylib|so.*)|onnxruntime.*\.dll|DirectML\.dll)$/.test(

@@ -34,6 +34,12 @@ One flat folder because each binary looks for the next beside itself. An archive
 release: unpacking it is the whole install, and the config is a file the user edits, so there is
 nothing for an installer to do.
 
+| choice | why |
+|---|---|
+| on a Mac the staged engine is stripped of its local symbols (`strip -x`), before anything signs it | 55 MB become 40 MB, and the compressed download loses 2.4 MB; a strip after signing breaks the signature |
+| its symbols are kept in `dist/symbols/k7-runtime.dSYM`, made from the build's binary by `dsymutil` | a crash report of a shipped engine is read against the `.dSYM` with the same UUID; it is made while the object files are still in the build folder, and is not shipped (400 MB) |
+| a `$STUDIO_PREBUILT_BIN` folder is copied as it is | its engine was stripped by the staging that made it |
+
 `stageEngine` also takes a staged folder as it is, from `$STUDIO_PREBUILT_BIN`: that is how CI's
 desktop app job packages the desktop app around the binaries the engine job built, compiling nothing.
 
