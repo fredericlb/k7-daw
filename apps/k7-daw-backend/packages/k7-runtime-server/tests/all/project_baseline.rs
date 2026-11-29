@@ -57,6 +57,26 @@ async fn the_second_document_is_diffed_against_the_first() {
 }
 
 #[tokio::test]
+async fn a_song_with_no_baseline_is_listed_as_a_rebuild_and_the_next_one_is_not() {
+    let s = Server::start(ServeConfig::new(0));
+    let mut w = s.connect().await;
+    applied(&mut w, &doc("k7:a", 120.0, "Bass")).await;
+    applied(&mut w, &doc("k7:a", 140.0, "Bass")).await;
+    let lists = fake::with_state(&s.engine, |st| st.project.change_lists.clone()).unwrap();
+    let verdict =
+        |i: usize| serde_json::from_str::<Value>(&lists[i].1).unwrap()["fullRebuild"].clone();
+    assert_eq!(
+        (verdict(0), verdict(1)),
+        (Value::Bool(true), Value::Bool(false))
+    );
+    assert!(
+        serde_json::from_str::<Value>(&lists[0].1).unwrap()["changes"][0]
+            .get("track")
+            .is_none()
+    );
+}
+
+#[tokio::test]
 async fn a_document_the_engine_refused_is_not_the_baseline() {
     let s = Server::start(ServeConfig::new(0));
     let mut w = s.connect().await;

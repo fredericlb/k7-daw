@@ -103,8 +103,14 @@ impl Mt<'_> {
         let Some(p) = self.project() else {
             return Err("the engine has no project area".into());
         };
-        let base = self.baselines.get(session, self.epoch(session));
-        let changes = diff(&base, value).to_json();
+        let epoch = self.epoch(session);
+        let base = self.baselines.get(session, epoch);
+        let list = diff(&base, value);
+        let changes = if self.baselines.holds(session, epoch) {
+            list.to_json()
+        } else {
+            list.to_json_from_nothing()
+        };
         let mut out = Applied::default();
         let ok = unsafe {
             (p.apply)(

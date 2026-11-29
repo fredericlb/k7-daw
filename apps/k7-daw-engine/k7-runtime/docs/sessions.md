@@ -257,8 +257,8 @@ machine keeps compiled plays with nobody attached (`apps/k7-daw-backend/packages
 - **Its footswitch is the engine's to hear.** A slot's document may carry `footswitch: {cc, plugins}`,
   which the supervisor adds and the engine reads in the `slot` session only (`apps/k7-daw-backend/packages/k7-runtime-server/src/doc/project.rs`). While
   that chain plays, the engine opens every MIDI input itself (`engine/SlotMidi.cpp`); each press of
-  the CC (its value rising to 64 or past it) re-applies the chain with `plugins` off, and the next press
-  re-applies it as sent (`engine/SlotSession.cpp`). A press re-applies through the same diff as any
-  `project`, so turning plugins off is a change it already makes, and nothing new reaches the audio
-  thread. Only the chain's own plugins are listed, so a bypassed slot plays dry through the rig's
+  the CC (its value rising to 64 or past it) switches `plugins` off on the live edit, and the next press
+  switches them on again (`engine/SlotSession.cpp`). A press is an overlay, as a live mute is: the
+  document, the engine's copy of it and the server's baseline are not touched, so the server's next diff is
+  against the chain as sent, and every slot apply ends by engaging again from the document. Only the chain's own plugins are listed, so a bypassed slot plays dry through the rig's
   fader. A new document sent to the slot starts engaged; the slot dropped, its inputs close.

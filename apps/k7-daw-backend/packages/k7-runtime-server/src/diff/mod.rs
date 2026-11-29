@@ -38,7 +38,15 @@ impl Diff {
     /// The JSON the engine reads: the verdict, the warnings and the changes. A rebuild applies none of them in
     /// place, so their snapshots (the whole of a first song) are left out and only the words go.
     pub fn to_json(&self) -> String {
-        let full = self.needs_full_rebuild();
+        self.json(self.needs_full_rebuild())
+    }
+
+    /// The same list for a session with no baseline: a song diffed from nothing is built whole, so the verdict is a rebuild.
+    pub fn to_json_from_nothing(&self) -> String {
+        self.json(true)
+    }
+
+    fn json(&self, full: bool) -> String {
         let mut changes = self.changes.clone();
         if full {
             for c in &mut changes {

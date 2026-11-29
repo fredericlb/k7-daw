@@ -1,4 +1,5 @@
 #include "EngineHost.h"
+#include <stdexcept>
 
 #include "MasterGainPlugin.h"
 
@@ -228,7 +229,8 @@ void EngineHost::applyFull(const std::string& session, const ProjectDoc& doc, co
     auto* tc = impl_->transport(session);
     if (edit == nullptr || tc == nullptr) {   // every other transport call in this file guards; this one did not
         studio::warn("could not create an edit for this project");
-        return;
+        // A throw, not a return: an apply that built nothing must not answer success, or the server adopts a baseline the engine never reached.
+        throw std::runtime_error("could not create an edit for this project");
     }
     const double t1 = juce::Time::getMillisecondCounterHiRes();
     populateEdit(impl_->engine, *edit, doc, baseDir, &impl_->session(session).pluginsById, &impl_->session(session).presetSaveById);

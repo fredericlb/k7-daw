@@ -95,6 +95,7 @@ int32_t applyTracks(K7Host* h, K7Str session, K7Str planJson, K7Str changesJson,
         }
         // The plan of the merged song comes with the steps: this side makes none.
         doc.sendPlan = readSendPlan(plan.at("sendPlan"));
+        checkSendPlan(doc);
         host(h)->apply(id, std::move(doc), changesOf(changesJson), "");
         return 1;
     } catch (const std::exception& e) {

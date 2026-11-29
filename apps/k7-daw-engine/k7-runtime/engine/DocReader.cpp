@@ -172,7 +172,13 @@ ProjectDoc readDoc(const json& j) {
     doc.countIn = get<int>(s, "countIn");
     for (const auto& t : j.at("tracks")) doc.tracks.push_back(readTrack(t));
     doc.sendPlan = readSendPlan(j.at("sendPlan"));
+    checkSendPlan(doc);
     return doc;
+}
+
+void checkSendPlan(const ProjectDoc& doc) {
+    for (const auto& p : doc.sendPlan)
+        if (p.source >= doc.tracks.size()) throw std::out_of_range("the send plan names a track the document does not hold");
 }
 
 namespace {

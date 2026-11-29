@@ -3,6 +3,7 @@
 // by field. JUCE-free: DocReader.cpp and ProjectDoc.cpp compile straight in.
 
 #include "DocReader.h"
+#include "SendPlan.h"
 #include "test_harness.h"
 
 #include <algorithm>
@@ -171,6 +172,50 @@ void a_change_of_an_unknown_kind_is_refused() {
     CHECK(refused);
 }
 
+// The builder indexes the tracks by the plan's source, so a plan past the tracks is refused where the document is read.
+void a_send_plan_past_the_tracks_is_refused() {
+    auto doc = golden();
+    doc["sendPlan"][0]["source"] = 9;
+    bool refused = false;
+    try {
+        readDoc(doc);
+    } catch (const std::exception&) {
+        refused = true;
+    }
+    CHECK(refused);
+    ProjectDoc held = readDoc(golden());
+    held.sendPlan[0].source = held.tracks.size();
+    refused = false;
+    try {
+        checkSendPlan(held);
+    } catch (const std::exception&) {
+        refused = true;
+    }
+    CHECK(refused);
+}
+
+// feedsBusOnly is written twice (here and in the server's plan.rs): the corpus holds the two to one answer.
+void feeds_bus_only_agrees_with_the_servers_plan() {
+    int routed = 0;
+    for (const auto& c : corpus()) {
+        for (const char* side : {"from", "to"}) {
+            const auto doc = readDoc(c.at(side));
+            for (size_t i = 0; i < doc.tracks.size(); ++i) {
+                bool routing = false, found = false;
+                for (const auto& p : doc.sendPlan)
+                    if (p.source == i) {
+                        routing = routing || p.routing;
+                        found = found || p.found;
+                    }
+                if (found) CHECK(feedsBusOnly(doc.tracks[i]) == routing);
+                else CHECK(!routing);
+                routed += routing;
+            }
+        }
+    }
+    CHECK(routed > 0);
+}
+
 void a_missing_field_is_refused() {
     auto bad = golden();
     bad["tracks"][0].erase("clips");
@@ -196,6 +241,8 @@ int main() {
     RUN(a_change_carries_its_scalars_and_its_words);
     RUN(a_rebuild_list_has_the_verdict_and_no_snapshots);
     RUN(a_change_of_an_unknown_kind_is_refused);
+    RUN(a_send_plan_past_the_tracks_is_refused);
+    RUN(feeds_bus_only_agrees_with_the_servers_plan);
     RUN(a_missing_field_is_refused);
     TEST_MAIN_END();
 }

@@ -321,9 +321,8 @@ struct EngineHost::Impl {
         return s ? s->transport() : nullptr;
     }
 
-    // The slot's footswitch, the chain as applied (engaged) and whether a press bypassed it — message thread; last, so its inputs close first.
+    // The slot's footswitch and whether a press bypassed its plugins — message thread; last, so its inputs close first.
     SlotFootswitch slotFootswitch;
-    ProjectDoc slotEngaged;
     bool slotBypassed = false;
     SlotMidi slotMidi;
 };

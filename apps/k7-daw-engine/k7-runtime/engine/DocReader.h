@@ -26,6 +26,9 @@ AutomationDoc readAutomation(const nlohmann::json& j);
 /** Which bus each send lands on, as the server planned it. */
 std::vector<PlannedSend> readSendPlan(const nlohmann::json& j);
 
+/** Throws when the plan names a track the document does not hold: the builder indexes the tracks by it. */
+void checkSendPlan(const ProjectDoc& doc);
+
 /** The server's change list for one apply, read like the document: the verdict, the warnings, the changes in order. */
 ChangeList readChanges(const nlohmann::json& j);
 

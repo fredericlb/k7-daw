@@ -117,6 +117,13 @@ void askAreas(void* ctx) {
     CHECK(transport.set_armed(a->host, of(session), of("nobody"), 1, &armed, &reason,
                               [](void* c, K7Str s) { static_cast<std::string*>(c)->assign(s.ptr, s.len); }) == 0);
     CHECK(!reason.empty());
+    // A tracks update whose plan names a track the session does not hold fails, and the server adopts nothing.
+    const std::string badPlan = R"({"steps":[],"sendPlan":[{"source":3,"to":"x","found":true,"routing":false,"bus":1,"firstOnBus":true,"level":1.0}]})";
+    const std::string noChanges = R"({"fullRebuild":false,"warnings":[],"changes":[]})";
+    std::string why;
+    CHECK(project.apply_tracks(a->host, of(session), of(badPlan), of(noChanges), &why,
+                               [](void* c, K7Str s) { static_cast<std::string*>(c)->assign(s.ptr, s.len); }) == 0);
+    CHECK(why.find("send plan") != std::string::npos);
     project.reset(a->host, of(session));
     a->ran = true;
     k7_engine_api()->core->quit(a->host);

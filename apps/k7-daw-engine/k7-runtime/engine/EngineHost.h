@@ -414,6 +414,9 @@ public:
     /** Forget a session entirely. What `flush` means once it addresses one project. */
     void dropSession(const std::string& session);
 
+    // The footswitch's plugins on the live slot edit: off while bypassed, as the document says otherwise.
+    void heardSlotChain();
+
     /** The session a SLOT plays in: the supervisor's frozen chain, never let go for having no page (docs/sessions.md). */
     static constexpr const char* kSlotSession = "slot";
 
@@ -422,6 +425,12 @@ public:
 
     /** The slot's footswitch, bound to the chain just applied to it: each press bypasses `fs.plugins` or brings them back; unbound closes its inputs. Message thread. */
     void setSlotFootswitch(SlotFootswitch fs);
+
+    // One press of the footswitch, as its MIDI input delivers it: the slot's listed plugins off, or on again. Message thread.
+    void pressSlotFootswitch();
+
+    // Whether the live plugin of that id is on in the session's edit; false when there is none.
+    bool pluginEnabled(const std::string& session, const std::string& id) const;
 
     // Marshal `fn` onto the engine (message) thread — safe from any thread, which is how the network thread mutates.
     void post(std::function<void()> fn);

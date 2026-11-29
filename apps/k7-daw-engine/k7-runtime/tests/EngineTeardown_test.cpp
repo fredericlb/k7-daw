@@ -90,6 +90,31 @@ void twoSessionsRecording() {
     CHECK(juce::Desktop::isScreenSaverEnabled());
 }
 
+// A press of the slot's footswitch is an overlay: the plugins go off on the live edit, and the next slot document brings them back.
+void slotPressIsAnOverlay() {
+    EngineHost host;
+    ProjectDoc doc = song();
+    PluginDoc fx;
+    fx.id = "plain:fx";
+    fx.type = "reverb";
+    fx.name = "Reverb";
+    doc.tracks[0].plugins = {fx};
+    host.applyFull(EngineHost::kSlotSession, doc, "");
+    const SlotFootswitch pedal{64, {"plain:fx"}};
+    host.setSlotFootswitch(pedal);
+    CHECK(host.pluginEnabled(EngineHost::kSlotSession, "plain:fx"));
+    host.pressSlotFootswitch();
+    CHECK(!host.pluginEnabled(EngineHost::kSlotSession, "plain:fx"));
+    host.pressSlotFootswitch();
+    CHECK(host.pluginEnabled(EngineHost::kSlotSession, "plain:fx"));
+    // Pressed again, then the SAME document: the server's diff is empty, and the chain is engaged all the same.
+    host.pressSlotFootswitch();
+    CHECK(!host.pluginEnabled(EngineHost::kSlotSession, "plain:fx"));
+    host.apply(EngineHost::kSlotSession, doc, ChangeList{}, "");
+    host.setSlotFootswitch(pedal);
+    CHECK(host.pluginEnabled(EngineHost::kSlotSession, "plain:fx"));
+}
+
 }  // namespace
 
 int main() {
@@ -98,5 +123,6 @@ int main() {
     RUN(teardownWhileRecording);
     RUN(transportCycles);
     RUN(twoSessionsRecording);
+    RUN(slotPressIsAnOverlay);
     TEST_MAIN_END();
 }
