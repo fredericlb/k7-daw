@@ -42,6 +42,34 @@ EngineHost::EngineHost() : impl_(std::make_unique<Impl>()) {
     registerBuiltInPlugins(impl_->engine);
 }
 
+namespace {
+// How long a live mute or solo waits for the document that writes it, past which it is a click the verb refused.
+constexpr double kLiveMixStaleMs = 10000.0;
+
+// `doc` as it is heard: the live mutes and solos its document has not caught up with yet.
+ProjectDoc heardOf(const ProjectDoc& doc, const std::map<std::string, Session::LiveMix>& live) {
+    ProjectDoc heard = doc;
+    for (auto& t : heard.tracks)
+        if (auto it = live.find(t.id); it != live.end()) {
+            if (it->second.mute) t.mute = *it->second.mute;
+            if (it->second.solo) t.solo = *it->second.solo;
+        }
+    return heard;
+}
+
+// A document arrived: what it now says, and what waited too long, stops being held over it.
+void settleLiveMix(Session& s, const ProjectDoc& doc) {
+    const double now = juce::Time::getMillisecondCounterHiRes();
+    for (auto it = s.liveMix.begin(); it != s.liveMix.end();) {
+        const auto t = std::find_if(doc.tracks.begin(), doc.tracks.end(), [&](const TrackDoc& d) { return d.id == it->first; });
+        const bool agrees = t != doc.tracks.end() && (!it->second.mute || *it->second.mute == t->mute) &&
+                            (!it->second.solo || *it->second.solo == t->solo);
+        if (agrees || now - it->second.at > kLiveMixStaleMs) it = s.liveMix.erase(it);
+        else ++it;
+    }
+}
+}  // namespace
+
 const ProjectDoc& EngineHost::current(const std::string& session) const {
     // A session nobody has sent a project to holds the empty doc — asking about one must not make it.
     static const ProjectDoc kEmpty{};
@@ -726,33 +754,6 @@ EngineHost::LoopState EngineHost::loop(const std::string& session) const {
 }
 
 // Scrub to an absolute position in seconds; Tracktion keeps playing from the new spot if the transport rolls.
-namespace {
-// How long a live mute or solo waits for the document that writes it, past which it is a click the verb refused.
-constexpr double kLiveMixStaleMs = 10000.0;
-
-// `doc` as it is heard: the live mutes and solos its document has not caught up with yet.
-ProjectDoc heardOf(const ProjectDoc& doc, const std::map<std::string, Session::LiveMix>& live) {
-    ProjectDoc heard = doc;
-    for (auto& t : heard.tracks)
-        if (auto it = live.find(t.id); it != live.end()) {
-            if (it->second.mute) t.mute = *it->second.mute;
-            if (it->second.solo) t.solo = *it->second.solo;
-        }
-    return heard;
-}
-
-// A document arrived: what it now says, and what waited too long, stops being held over it.
-void settleLiveMix(Session& s, const ProjectDoc& doc) {
-    const double now = juce::Time::getMillisecondCounterHiRes();
-    for (auto it = s.liveMix.begin(); it != s.liveMix.end();) {
-        const auto t = std::find_if(doc.tracks.begin(), doc.tracks.end(), [&](const TrackDoc& d) { return d.id == it->first; });
-        const bool agrees = t != doc.tracks.end() && (!it->second.mute || *it->second.mute == t->mute) &&
-                            (!it->second.solo || *it->second.solo == t->solo);
-        if (agrees || now - it->second.at > kLiveMixStaleMs) it = s.liveMix.erase(it);
-        else ++it;
-    }
-}
-}  // namespace
 
 // On `current` with the live overlay, never into it: the click's document must still see the change in its diff (docs/engineHost.md).
 void EngineHost::mixLive(const std::string& session, const std::string& track, std::optional<bool> mute,
