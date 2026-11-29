@@ -60,7 +60,8 @@ playback: a stretcher inside the platter),
 would cost and the ground truth it lacks),
 [library-versions-plan.md](library-versions-plan.md), [module-builder-plan.md](module-builder-plan.md),
 [project-sync-plan.md](project-sync-plan.md) (git moves projects, iCloud keys and the workspace list),
-[dsp-literal-plan.md](dsp-literal-plan.md) (a module's DSP graph as k7x data) and
+[dsp-literal-plan.md](dsp-literal-plan.md) (a module's DSP graph as k7x data),
+[engine-rust-plan.md](engine-rust-plan.md) (the engine's C++ shrunk to Tracktion's border) and
 [rename-test-plan.md](rename-test-plan.md), the METHOD for renaming an app, a service or a protocol prefix:
 the order of the phases, and the rule that every check carries its failure signature.
 [inventaire.md](inventaire.md) is the standing inventory of dead and duplicated code —
