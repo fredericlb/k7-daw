@@ -41,8 +41,12 @@ The count-in is not bounded here: Tracktion clamps it.
 - **Supersede is a ledger over the message queue.** A newer `project` skips every document job queued since the last
   fence; a `tracks` delta skips only one naming the same tracks; any other verb of the session is a fence. A job is
   skipped, never reordered, and the ticket is taken and the job posted under one lock.
-- **`tracks` is merged in Rust.** The engine says which ids it holds; Rust picks each delta track's position and the
-  engine replaces by position and applies. A track the project does not hold is a warning, not an append.
+- **`tracks` is merged in Rust.** The engine says which ids it holds; Rust picks each delta track's position,
+  merges the delta into the session's baseline, diffs the merged song (`diff.md`) and hands the engine the steps,
+  the new send plan and the list; the engine replaces by position and applies. A track the project does not hold
+  is a warning, not an append.
+- **The send plan rides in the document** as `sendPlan`, made where the document is parsed, so the builder, the
+  diff and a level change read one plan (`diff.md`).
 - **A keyboard's held notes are followed per socket**, only for the messages the engine will play, and released on
   close: a tablet losing Wi-Fi never sends its note-off.
 - **A list field that is neither an array nor null is refused**, where nlohmann walked an object's values.

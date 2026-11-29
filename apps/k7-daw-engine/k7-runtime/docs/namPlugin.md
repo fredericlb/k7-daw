@@ -111,7 +111,7 @@ to 0.05 dB — the cabinet heard is the one named, not merely some filter. Both 
 render measures the clipping. The script compares harmonics to the fundamental, so it sees the
 SHAPE and never the level.
 
-Picking another model or another IR is a REPLACE in the diff (`projectDiff.md`), since both are
+Picking another model or another IR is a REPLACE in the diff (`apps/k7-daw-backend/packages/k7-runtime-server/docs/diff.md`), since both are
 loaded when the plugin is created.
 
 An IR longer than ten seconds is refused. A cabinet's response dies within one, and a file past ten

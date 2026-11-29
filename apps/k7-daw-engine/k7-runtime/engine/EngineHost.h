@@ -1,6 +1,6 @@
 // EngineHost — owns the Tracktion Engine and projects a ProjectDoc onto a live Edit. The ONLY layer that
 // includes Tracktion/JUCE, and its interface keeps them out (forward decls only), so the WebSocket server
-// compiles without seeing JUCE. applyFull() builds from scratch; apply(target) diffs and mutates in place,
+// compiles without seeing JUCE. applyFull() builds from scratch; apply(target, changes) mutates in place by the server's list,
 // which stable ids are what make possible. See docs/engineHost.md.
 
 #pragma once
@@ -67,9 +67,9 @@ public:
     // Build a fresh Edit from the document, kept as the diff baseline; baseDir resolves clip/plugin paths (empty when they are already absolute).
     void applyFull(const std::string& session, const ProjectDoc& doc, const std::string& baseDir);
 
-    // Move the engine to `target` by the smallest set of changes, falling back to a full rebuild when one demands it; returns the changeset for logging.
+    // Move the engine to `target` by the changes the server computed, rebuilding when its list says so (or there is no edit to change in place).
     // By value, so a caller done with its document MOVES it into the baseline rather than have it copied there.
-    ProjectDiff apply(const std::string& session, ProjectDoc target, const std::string& baseDir);
+    void apply(const std::string& session, ProjectDoc target, const ChangeList& changes, const std::string& baseDir);
 
     // Forget the project entirely, leaving the engine alive with its audio device and scan cache, so the next apply rebuilds fully. Message-thread only.
     void reset(const std::string& session);

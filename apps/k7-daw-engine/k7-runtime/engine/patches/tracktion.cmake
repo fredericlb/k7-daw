@@ -3,7 +3,7 @@
 
 include("${CMAKE_CURRENT_LIST_DIR}/../eurorack/patches/studio_replace.cmake")
 
-# The constructor sizes the excerpt, the update decodes only what no old sound can lend, and nothing re-decodes under the audio lock (docs/projectDiff.md).
+# The constructor sizes the excerpt, the update decodes only what no old sound can lend, and nothing re-decodes under the audio lock (apps/k7-daw-backend/packages/k7-runtime-server/docs/diff.md).
 set(dir "modules/tracktion_engine/plugins/effects")
 studio_replace("${dir}/tracktion_SamplerPlugin.h"
     "void setExcerpt (double startTime, double length);"

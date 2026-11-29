@@ -85,12 +85,12 @@ seconds, so it snaps every note to the start of its 32-sample sub-block, pattern
 
 ## A save is in place; the rest is identity
 
-The source is NOT part of the plugin's identity (`keyOf`): a changed source diffs as
+The source is NOT part of the plugin's identity (`plugin_key`): a changed source diffs as
 `PatternChanged`, applied by setting the live plugin's `pattern` property, so a save re-evaluates
 without restarting the lane. The file service re-sends the document when a file a lane plays is
 saved (`patternFiles`). A source that fails to evaluate keeps the previous pattern playing and says
 why, once per distinct error. Everything else — label, catch-all, claimed labels, what it plays,
-the banks — is fixed at construction and part of `keyOf`.
+the banks — is fixed at construction and part of `plugin_key`.
 
 ## Guards
 

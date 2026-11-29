@@ -25,14 +25,14 @@ The engine is split into two layers:
 ```
 engine/                 library — the audio host (JUCE/Tracktion state lives here)
   ProjectDoc.{h,cpp}      data model mirroring the JSON on the wire
-  ProjectDiff.{h,cpp}     diff() incoming doc vs current, apply() minimal change
+  ProjectDiff.h           the server's change list as data (Change, ChangeList): computed in Rust, read by DocReader, applied by EngineHost::apply
   EngineHost.{h,cpp}      lifecycle spine — the ONLY public header (JUCE-free)
   EngineHostImpl.h         PImpl state (all JUCE state in one place)
   EngineTypes.h            small shared value types
   EditBuilder.{h,cpp}     graph build: populateEdit + track/clip/plugin/aux helpers
   WarpMarkers.h            which interior warp markers reach Tracktion: one far off the clip's speed puts a start a beat off.
                            JUCE-free and header-only, so tests/ has it in the FAST binary (docs/warp.md)
-  SendPlan.h               which bus every send lands on, decided once for the builder AND the diff — JUCE-free
+  SendPlan.h               feedsBusOnly: a muted track that sends is a routing — the plan itself arrives in the document, made by the server
   Biquad.h                 juce::IIRFilter's arithmetic without its lock, for the audio thread alone
   RecordSource.{h,cpp}     a platter's record MAPPED, or decoded once into the record cache and mapped (docs/turntable.md)
   HeldMemory.h             what one of OUR plugins says it holds, in bytes (docs/load.md)
@@ -234,7 +234,7 @@ from allocating — read it before adding a node kind),
 points cannot carry the points in between — read it before touching `applyClipWarp`),
 `clipIdentity.md` (a clip is named by its PLACEMENT id, never its material — read it before
 inserting or removing a clip, since a fourth site that spells the rule again will get it wrong),
-`projectDiff.md` (what goes into a plugin's identity, what re-inserts a clip, and the two cases that
+`apps/k7-daw-backend/packages/k7-runtime-server/docs/diff.md` (what goes into a plugin's identity, what re-inserts a clip, and the two cases that
 force a full rebuild — every rule there exists because leaving it out produced an EMPTY diff),
 `meterClients.md` (level measurers and their clients: reading one CLEARS it, output meters die with
 the Edit and input ones do not, and why `inputClients` is keyed by device name),
@@ -250,16 +250,16 @@ core needs, the resampler and the latency it reports, and each module's choices)
 
 ## Key concepts
 
-### ProjectDoc and ProjectDiff
+### ProjectDoc and the change list
 
 `ProjectDoc` is the plain data model the song layer sends (tracks, clips, MIDI notes,
 plugins, sends). It must mirror the song crate's `ProjectDoc` and the
 JSON on the wire (`@studio/engine-protocol`).
 
-`ProjectDiff` does the smart work: `diff()` the incoming doc against the current one and
-`apply()` the minimal change. `keyOf(...)` identity and `needsFullRebuild()` decide
-incremental-vs-rebuild. A full rebuild is the safe fallback for plugin add/remove/param
-changes. Getting identity wrong means a changed plugin/param silently keeps the old one.
+The server does the smart work: it keeps each session's baseline, diffs the incoming doc against it
+and sends `apply` the document with the changes (`apps/k7-daw-backend/packages/k7-runtime-server/docs/diff.md`).
+`apply()` executes the list; the server's verdict (`fullRebuild`) decides incremental-vs-rebuild.
+Getting identity wrong (it is the server's `plugin_key`) means a changed plugin/param silently keeps the old one.
 
 ### EngineHost
 
@@ -383,27 +383,27 @@ a layout, not a symbol, so nothing in the toolchain objects to a mismatch.
 What it does is add a field's worth of offset to everything after it. `tracks` is the LAST member of
 `ProjectDoc`, so *any* field inserted above it moves it, and a stale translation unit reads
 `doc.tracks` off the end of the struct: a garbage `std::vector`, and an access violation the moment
-something walks it — typically `keyOf`, on the first project the engine is handed. The supervisor would
+something walks it — typically in the builder, on the first project the engine is handed. The supervisor would
 then sit in a two-second `engine is gone — relaunching` loop and no project could ever be played. Nothing
 in the log names the engine as the culprit; `installCrashHandler` (below) is what does.
 
 **`main()` checks this before anything else.** `modelLayoutHere()` in `ProjectDoc.h` is a
-number built out of the model's `sizeof`s; `modelLayoutInDiff()` and `modelLayoutInBuilder()` are
-that same inline function compiled into `ProjectDiff.cpp` and `EditBuilder.cpp`, so a **stale
+number built out of the model's `sizeof`s; `modelLayoutInReader()` and `modelLayoutInBuilder()` are
+that same inline function compiled into `DocReader.cpp` and `EditBuilder.cpp`, so a **stale
 object answers with the layout it was built against**. Disagreement means half a rebuild, and the
-engine says so and exits 4 instead of dying later in `keyOf`:
+engine says so and exits 4 instead of dying later in the builder:
 
 ```
 [fatal] this engine is HALF REBUILT: ProjectDoc has a different layout in different objects.
 ```
 
-Two readers rather than one, because the seam is not only lib-versus-server: `ProjectDiff.obj`
+Two readers rather than one, because the seam is not only lib-versus-server: `DocReader.obj`
 stale beside a fresh `EditBuilder.obj` is the same disease and a single stamp would miss it. It is
 not exhaustive — a TU that reads no document is not asked — but it covers the two that walk
 `doc.tracks`, which is where the corruption lands.
 
 The cost of missing it is what earns the check: a relaunch loop with a `bad_alloc` stack that names
-`keyOf` reads as a bad project file, a broken file-service link or low memory — anything but the
+the builder reads as a bad project file, a broken file-service link or low memory — anything but the
 build. The usual cause is triggering a second build while the first holds `EditBuilder.cpp` open —
 an `EPERM` on a write is the tell, and it is worth stopping for.
 
@@ -488,9 +488,9 @@ ctest --test-dir build/<preset> -C RelWithDebInfo -R 'studio_' --output-on-failu
 `npm run test --workspace k7-runtime` builds and runs every fast suite, under the build folder's
 lock (`scripts/buildLock.mjs`), so it waits for the dev watcher instead of racing it; `test:all` adds
 the two Tracktion-linked ones. The fast tier covers the **JUCE-free data layer** —
-`tests/ProjectDiff_test.cpp` exercises `diff()`/`needsFullRebuild()` (rename
-not re-add, param drag stays incremental, plugin swap forces rebuild, removals before
-adds, …). Tiny hand-rolled harness (`tests/test_harness.h`, `CHECK`/`RUN`). Anything
+`tests/DocReader_test.cpp` reads the server's document and change lists (its corpus,
+`fixtures/diff_corpus.json`); the diff's own cases (rename not re-add, param drag stays incremental,
+plugin swap, removals before adds, …) are the server's `tests/all/diff.rs`. Tiny hand-rolled harness (`tests/test_harness.h`, `CHECK`/`RUN`). Anything
 needing a live `te::Edit` is covered by CLI smoke-runs instead.
 
 ## Verify

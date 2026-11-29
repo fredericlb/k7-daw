@@ -18,7 +18,7 @@
 
 #include "PluginParams.h"    // applyPluginParams (via addPlugin)
 #include "PluginScan.h"      // cachedPluginInfos (via makeExternalPlugin)
-#include "SendPlan.h"        // which bus each send lands on, shared with the diff
+#include "SendPlan.h"        // feedsBusOnly: a muted track that sends is a routing
 #include "LoadGuard.h"       // a plugin that crashes the engine as it loads is pinned on its binary
 
 #include <algorithm>
@@ -315,7 +315,7 @@ void applyTrackParams(te::AudioTrack& track, const TrackDoc& t) {
 void applySendLevels(te::Edit& edit, const ProjectDoc& doc, const std::string& trackId) {
     auto* lane = trackById(edit, trackId, doc);
     if (lane == nullptr) return;
-    for (const auto& p : planSends(doc)) {
+    for (const auto& p : doc.sendPlan) {
         if (p.bus == 0 || doc.tracks[p.source].id != trackId) continue;
         for (auto* plugin : lane->pluginList)
             if (auto* aux = dynamic_cast<te::AuxSendPlugin*>(plugin); aux && aux->busNumber == p.bus)
@@ -423,7 +423,7 @@ std::string resolveBuiltInType(const std::string& ptype) {
 }
 
 // The whole of plugin creation, onto whichever LIST it is going: a track's, or the edit's master list — docs/editBuilder.md.
-// The FILES a module loads — its preset, its model and cabinet, its record — where they differ from `was`, all of them when null (docs/projectDiff.md).
+// The FILES a module loads — its preset, its model and cabinet, its record — where they differ from `was`, all of them when null (apps/k7-daw-backend/packages/k7-runtime-server/docs/diff.md).
 void loadPluginFiles(te::Edit& edit, te::Plugin& plugin, const PluginDoc& p, const PluginDoc* was) {
     const auto moved = [&](const std::string PluginDoc::*field) {
         return !(p.*field).empty() && (was == nullptr || was->*field != p.*field);
@@ -814,8 +814,8 @@ void populateEdit(te::Engine& engine, te::Edit& edit, const ProjectDoc& doc,
     for (auto& [plugin, from] : sidechains)
         wireSidechain(edit, *plugin, from, doc);
 
-    // Auxiliary sends, a second pass once every track exists, wired from the plan the diff compares (SendPlan.h, docs/editBuilder.md).
-    for (const auto& p : planSends(doc)) {
+    // Auxiliary sends, a second pass once every track exists, wired from the plan the document carries (docs/editBuilder.md).
+    for (const auto& p : doc.sendPlan) {
         auto* src = audioTracks[static_cast<int>(p.source)];
         auto* dest = p.found ? trackById(edit, p.to, doc) : nullptr;
         if (dest == nullptr) {

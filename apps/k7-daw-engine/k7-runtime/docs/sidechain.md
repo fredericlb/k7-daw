@@ -55,7 +55,7 @@ engine goes on playing another, with nothing on screen to suggest it. So a diffe
 is `PluginReloaded`, and `wireSidechain` re-aims the LIVE instance — the module keeps its state. A
 source track that arrives in the same diff is wired too: `EngineHost::apply` makes every new lane
 before the loop, so the source has its `EditItemID` by the time the module is placed
-(`docs/projectDiff.md`).
+(`apps/k7-daw-backend/packages/k7-runtime-server/docs/diff.md`).
 
 ## Muting the source still feeds it
 

@@ -297,7 +297,7 @@ void appendLevelMeter(Session& s, te::AudioTrack& track) {
     s.levelClients.push_back(std::move(client));
 }
 
-// The hidden preview lane, gone: it sits LAST, and a lane added after it would take a document index it holds (docs/projectDiff.md).
+// The hidden preview lane, gone: it sits LAST, and a lane added after it would take a document index it holds (apps/k7-daw-backend/packages/k7-runtime-server/docs/diff.md).
 void removePreviewLane(te::Edit& edit);
 }  // namespace
 
@@ -362,23 +362,25 @@ static void removeClipFor(te::AudioTrack& t, const ClipDoc& c) {
         }
 }
 
-ProjectDiff EngineHost::apply(const std::string& session, ProjectDoc target, const std::string& baseDir) {
+void EngineHost::apply(const std::string& session, ProjectDoc target, const ChangeList& changes, const std::string& baseDir) {
     WarningScope ws{session};   // same reason as applyFull, for the incremental path
     BuildScope build{session, false};   // …adding to the standing warnings rather than replacing them
     impl_->session(session).lastTouchedMs = juce::Time::getMillisecondCounterHiRes();
-    ProjectDiff d = diff(impl_->session(session).current, target);
+    const ProjectDiff& d = changes.changes;
+    // The diff's own complaint (a key two entries share) is said here, so it stands with the build's.
+    for (const auto& w : changes.warnings) warn(w);
 
     // No live edit yet, or a change the incremental path can't handle: rebuild.
-    if (!impl_->session(session).edit || impl_->session(session).halfBuilt || needsFullRebuild(d)) {
+    if (!impl_->session(session).edit || impl_->session(session).halfBuilt || changes.fullRebuild) {
         applyFull(session, target, baseDir);   // sets impl_->session(session).current = target
-        return d;
+        return;
     }
 
     auto& engine = impl_->engine;
     auto& edit = *impl_->session(session).edit;
     impl_->session(session).baseDir = baseDir;
 
-    // Tracks ADDED at the end get their lanes first, in DOCUMENT order — the diff lists changes by id, and two lanes made in that order would swap (docs/projectDiff.md).
+    // Tracks ADDED at the end get their lanes first, in DOCUMENT order — the diff lists changes by id, and two lanes made in that order would swap (apps/k7-daw-backend/packages/k7-runtime-server/docs/diff.md).
     if (std::any_of(d.begin(), d.end(), [](const Change& c) { return c.kind == ChangeKind::TrackAdded; })) {
         auto& s = impl_->session(session);
         removePreviewLane(edit);
@@ -386,7 +388,7 @@ ProjectDiff EngineHost::apply(const std::string& session, ProjectDoc target, con
         // Anything but one lane per kept track means this edit is not what the baseline says; the rebuild is the answer that cannot be wrong.
         if (had != (int)s.current.tracks.size() || had != (int)s.levelMeters.size()) {
             applyFull(session, target, baseDir);
-            return d;
+            return;
         }
         edit.ensureNumberOfAudioTracks((int)target.tracks.size());
         auto lanes = te::getAudioTracks(edit);
@@ -458,25 +460,25 @@ ProjectDiff EngineHost::apply(const std::string& session, ProjectDoc target, con
                 const TrackDoc* td = nullptr;
                 for (const auto& x : target.tracks)
                     if (x.id == c.trackId) { td = &x; break; }
-                if (t == nullptr || td == nullptr || !c.plugin) { rebuild(); return d; }
+                if (t == nullptr || td == nullptr || !c.plugin) { rebuild(); return; }
 
                 // A tap between the modules makes "after the previous one" ambiguous, and is rare enough not to guess at, so the rebuild takes it.
                 for (int i = 0; i < t->pluginList.size(); ++i)
-                    if (dynamic_cast<WaveformTapPlugin*>(t->pluginList[i]) != nullptr) { rebuild(); return d; }
+                    if (dynamic_cast<WaveformTapPlugin*>(t->pluginList[i]) != nullptr) { rebuild(); return; }
 
                 int docPos = -1;
                 for (size_t i = 0; i < td->plugins.size(); ++i)
                     if (td->plugins[i].id == c.plugin->id) { docPos = static_cast<int>(i); break; }
-                if (docPos < 0) { rebuild(); return d; }
+                if (docPos < 0) { rebuild(); return; }
 
                 int at = 0;   // first in the chain: the front, exactly where populateEdit would put it
                 if (docPos > 0) {
                     auto prev = impl_->session(session).pluginsById.find(td->plugins[docPos - 1].id);
                     if (prev == impl_->session(session).pluginsById.end() || prev->second == nullptr) {
                         rebuild();
-                        return d;
+                        return;
                     }
-                    if (t->pluginList.indexOf(prev->second.get()) < 0) { rebuild(); return d; }
+                    if (t->pluginList.indexOf(prev->second.get()) < 0) { rebuild(); return; }
                     // Past the previous module's @mix pair too, or the new one would land inside it.
                     at = indexAfterModule(t->pluginList, prev->second.get());
                 }
@@ -495,7 +497,7 @@ ProjectDiff EngineHost::apply(const std::string& session, ProjectDoc target, con
             case ChangeKind::TrackRemoved:
             case ChangeKind::TracksReordered:
             case ChangeKind::SendsRewired:
-                break;  // unreachable (handled by needsFullRebuild above), like SampleRateChanged
+                break;  // unreachable (the list's verdict is a rebuild), like SampleRateChanged
             // In place, since the routing signature is unchanged: the fader-drag case, which a rebuild would stop the song for.
             case ChangeKind::SendLevelChanged:
                 applySendLevels(edit, target, c.trackId);
@@ -526,7 +528,7 @@ ProjectDiff EngineHost::apply(const std::string& session, ProjectDoc target, con
                 // watchedParams is deliberately NOT cleared: a client's interest in an id outlives the plugin behind it, exactly as across a rebuild.
                 break;
             }
-            /** The same instance, another preset, model, IR, record or second input — so its tails and its place survive (docs/projectDiff.md). */
+            /** The same instance, another preset, model, IR, record or second input — so its tails and its place survive (apps/k7-daw-backend/packages/k7-runtime-server/docs/diff.md). */
             case ChangeKind::PluginReloaded: {
                 if (!c.plugin) break;
                 auto it = impl_->session(session).pluginsById.find(c.plugin->id);
@@ -589,7 +591,7 @@ ProjectDiff EngineHost::apply(const std::string& session, ProjectDoc target, con
                         applyAutomationLane(edit, *it->second, *c.automation);
                 break;
             case ChangeKind::SampleRateChanged:
-                break;  // unreachable (handled by needsFullRebuild above)
+                break;  // unreachable (the list's verdict is a rebuild)
         }
     }
 
@@ -615,7 +617,6 @@ ProjectDiff EngineHost::apply(const std::string& session, ProjectDoc target, con
     for (const auto& c : d)
         if (c.kind == ChangeKind::TrackOutputChanged && c.track)
             applyTrackOutput(session, *c.track);
-    return d;
 }
 
 // The count-in in bars, mapped to Tracktion's CountIn enum, which caps at two (0 means none); during one it rolls those bars and clicks them, metronome or not.

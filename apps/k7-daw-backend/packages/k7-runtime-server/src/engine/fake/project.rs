@@ -39,6 +39,8 @@ pub struct ProjectFake {
     pub slot_loaded: bool,
     /// The change list the server sent with each apply, `(session, json)`, oldest first.
     pub change_lists: Vec<(String, String)>,
+    /// What each `apply_tracks` was handed as its plan (`{steps, sendPlan}`), oldest first.
+    pub track_plans: Vec<Value>,
     /// Each session's life, as the engine's epoch tells it; a reset moves it to a number never used before.
     pub epochs: HashMap<String, u64>,
     next_epoch: u64,
@@ -194,6 +196,7 @@ unsafe extern "C" fn apply_tracks(
     let failure = with(host, |s| {
         s.calls.push(format!("apply_tracks {session}"));
         s.project.change_lists.push((session.clone(), changes_json));
+        s.project.track_plans.push(plan.clone());
         if let Some(e) = &s.project.apply_error {
             return Some(e.clone());
         }
@@ -205,7 +208,7 @@ unsafe extern "C" fn apply_tracks(
         else {
             return Some("no project".to_owned());
         };
-        for step in plan.as_array().into_iter().flatten() {
+        for step in plan["steps"].as_array().into_iter().flatten() {
             let Some(slot) = step["index"]
                 .as_u64()
                 .and_then(|i| tracks.get_mut(i as usize))

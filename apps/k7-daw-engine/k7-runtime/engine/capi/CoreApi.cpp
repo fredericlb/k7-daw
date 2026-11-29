@@ -41,7 +41,7 @@ struct Posted {
 
 int32_t layoutConsistent() {
     const std::size_t here = modelLayoutHere();
-    return here == modelLayoutInDiff() && here == modelLayoutInBuilder() ? 1 : 0;
+    return here == modelLayoutInReader() && here == modelLayoutInBuilder() ? 1 : 0;
 }
 
 void installCrash() { guardVoid("install_crash_handler", [] { installCrashHandler(); }); }

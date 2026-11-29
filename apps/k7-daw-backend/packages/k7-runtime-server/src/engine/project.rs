@@ -5,9 +5,9 @@
 
 use super::ffi::{K7Host, K7Str, K7StrEach, K7Warning, K7WarningSink, collect, table};
 use super::{Api, Engine, Mt};
-use crate::diff::diff;
+use crate::diff::{diff, plan_json};
 use crate::wire::json;
-use serde_json::Value;
+use serde_json::{Value, json};
 use std::ffi::c_void;
 use std::sync::Arc;
 
@@ -140,13 +140,15 @@ impl Mt<'_> {
         };
         let base = self.baselines.get(session, self.epoch(session));
         let merged = Arc::new(merge_tracks(&base, plan)?);
-        let (plan_json, changes) = (json::dump(plan), diff(&base, &merged).to_json());
+        // The engine merges the steps into its own copy; the plan of the merged song goes with them.
+        let steps = json::dump(&json!({"steps": plan, "sendPlan": merged["sendPlan"]}));
+        let changes = diff(&base, &merged).to_json();
         let mut error = String::new();
         let ok = unsafe {
             (p.apply_tracks)(
                 self.host(),
                 K7Str::of(session),
-                K7Str::of(&plan_json),
+                K7Str::of(&steps),
                 K7Str::of(&changes),
                 (&mut error as *mut String).cast(),
                 Some(set_reason),
@@ -180,6 +182,7 @@ fn merge_tracks(base: &Value, plan: &Value) -> Result<Value, String> {
             .and_then(|i| tracks.get_mut(i as usize));
         *slot.ok_or("track index past the document")? = step["track"].clone();
     }
+    doc["sendPlan"] = plan_json(&doc);
     Ok(doc)
 }
 

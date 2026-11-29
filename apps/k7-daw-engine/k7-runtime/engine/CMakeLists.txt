@@ -10,8 +10,6 @@
 
 add_library(studio_engine STATIC
     ProjectDoc.cpp
-    ProjectDiff.cpp
-    DiffShadow.cpp
     EngineHost.cpp
     AudioDevices.cpp
     PluginParams.cpp

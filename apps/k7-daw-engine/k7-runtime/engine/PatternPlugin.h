@@ -97,7 +97,7 @@ private:
     PatternSchedule schedule_;
     std::unique_ptr<Worker> worker_;
 
-    // Fixed for the plugin's life: any of these changing is a new plugin (ProjectDiff keyOf).
+    // Fixed for the plugin's life: any of these changing is a new plugin (the server's diff: plugin_key).
     std::string label_;
     std::string subject_;
     bool catchAll_ = false;

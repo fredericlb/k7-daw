@@ -4,7 +4,7 @@ The server keeps each session's baseline (the last document the engine applied),
 that turn it into the next one, and hands `apply` the document AND that list. The engine reads a
 diff instead of computing one; it keeps applying it, and keeps its own copy of the document for the
 lookups the apply makes. `src/diff/` holds the rules, `engine/DocReader.cpp` in k7-runtime reads the
-list as it reads the document.
+list as it reads the document, and the engine refuses an apply that comes without one.
 
 ## Choices
 
@@ -12,19 +12,18 @@ list as it reads the document.
 |---|---|
 | the baseline is adopted only when `apply` answers 1 | a baseline the engine never applied makes every later diff wrong, silently |
 | a baseline is trusted only under the engine's *epoch* for the session (`baseline_epoch`) | the engine forgets a session on its own (an abandoned project, a drop); two baselines that disagree cannot be told apart by their content |
-| a `tracks` update is merged into the baseline here, then diffed like a document | the engine's own merge produced the same document; one diff, one baseline |
+| a `tracks` update is merged into the baseline here, then diffed like a document; the steps go to the engine with the merged song's `sendPlan` | one diff, one baseline; the engine merges the steps into its own copy and makes no plan |
 | the list is JSON from a Rust struct, with the verdict (`fullRebuild`), the warnings and the changes | one source for the shape, read by the engine like the document |
 | a list that forces a rebuild carries no snapshots | the rebuild applies none of them, and a first song would otherwise travel three times |
-| `text` is made once from the change | the page's log and the engine's reply hold the words the C++ diff wrote |
+| `text` is made once from the change | the page's log and the engine's reply hold the same words |
 | the send plan is computed with the document and sent inside it as `sendPlan` | the builder, the diff and a level change agree on one plan, made once |
 | a duplicate key is a warning in the list, said by the engine under the session's build | it stays a standing warning of the project, as a build's own are |
 
-## The shadow
+## The corpus
 
-While the C++ diff still exists, the engine computes its own list beside this one and compares them
-(`engine/DiffShadow.cpp`): a difference fails the apply in a debug build and in the engine's tests, and warns
-in a release. `fixtures/diff_corpus.json`, written by `tests/all/diff_cases.rs`, is the corpus both diffs are held
-to; the order of one plugin's params is the one thing the comparison leaves free, since the C++ map is unordered.
+`fixtures/diff_corpus.json`, written by `tests/all/diff_cases.rs`, holds every case with its documents and
+its list; the engine's `DocReader_test.cpp` reads each list as the engine reads it at an apply. The order of
+one plugin's params in a list is the map's, and carries no meaning.
 
 ## What goes into a plugin's identity — what its CONSTRUCTOR builds
 

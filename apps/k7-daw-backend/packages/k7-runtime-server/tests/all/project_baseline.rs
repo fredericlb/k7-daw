@@ -125,3 +125,25 @@ async fn a_project_opened_takes_the_slot_over_and_the_slot_starts_again() {
     assert_eq!(got[2].0, "slot");
     assert_eq!(got[2].1, ["TrackAdded", "TrackAdded"]);
 }
+
+#[tokio::test]
+async fn a_tracks_update_carries_the_send_plan_of_the_song_it_makes() {
+    let s = Server::start(ServeConfig::new(0));
+    let mut w = s.connect().await;
+    applied(&mut w, &doc("k7:a", 120.0, "Bass")).await;
+    w.send(r#"{"type":"tracks","session":"k7:a","tracks":[{"id":"t1","sends":[{"to":"t2","level":0.5,"enabled":true}]}]}"#).await;
+    crate::harness::eventually("the update", || lists(&s).len() == 2).await;
+    let plan = fake::with_state(&s.engine, |st| st.project.track_plans[0].clone()).unwrap();
+    assert_eq!(plan["steps"][0]["index"], 0);
+    let sends = plan["sendPlan"].as_array().unwrap();
+    assert_eq!(sends.len(), 1);
+    assert_eq!(
+        (
+            sends[0]["to"].as_str(),
+            sends[0]["bus"].as_i64(),
+            sends[0]["firstOnBus"].as_bool()
+        ),
+        (Some("t2"), Some(1), Some(true))
+    );
+    assert_eq!(lists(&s)[1].1, ["SendsRewired", "TrackRenamed"]);
+}

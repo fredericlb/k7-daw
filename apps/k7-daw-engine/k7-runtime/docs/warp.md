@@ -38,8 +38,8 @@ a project importing a real warp map asks for `elastique` and gets the path below
 that a `varispeed` clip carries only two markers — the extra ones are simply ignored, which is the
 one thing here that could surprise somebody.
 
-A changed `algorithm` re-inserts the clip: `clipMoved` compares it, so flipping the desk's KEY
-button really does swap the mode rather than leaving the old one running (`docs/projectDiff.md`).
+A changed `algorithm` re-inserts the clip: `clip_moved` compares it, so flipping the desk's KEY
+button really does swap the mode rather than leaving the old one running (`apps/k7-daw-backend/packages/k7-runtime-server/docs/diff.md`).
 
 ## Why loop points do not work
 

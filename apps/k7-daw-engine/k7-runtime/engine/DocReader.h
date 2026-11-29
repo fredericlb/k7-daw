@@ -5,6 +5,7 @@
 
 #pragma once
 
+#include "ProjectDiff.h"
 #include "ProjectDoc.h"
 #include "SlotFootswitch.h"
 
@@ -17,6 +18,16 @@ ProjectDoc readDoc(const nlohmann::json& j);
 TrackDoc readTrack(const nlohmann::json& j);
 
 PluginDoc readPlugin(const nlohmann::json& j);
+
+ClipDoc readClip(const nlohmann::json& j);
+
+AutomationDoc readAutomation(const nlohmann::json& j);
+
+/** Which bus each send lands on, as the server planned it. */
+std::vector<PlannedSend> readSendPlan(const nlohmann::json& j);
+
+/** The server's change list for one apply, read like the document: the verdict, the warnings, the changes in order. */
+ChangeList readChanges(const nlohmann::json& j);
 
 /** The slot's footswitch carried by the document, unbound when it carries none. */
 SlotFootswitch readFootswitch(const nlohmann::json& doc);

@@ -19,13 +19,14 @@ language: all JUCE threading stays behind that API. Almost everything else here 
   state for later diffing. `baseDir` resolves clip and plugin paths (empty when they are
   already absolute). A build that throws or gets no Edit leaves the session `halfBuilt`, and
   the next `apply` rebuilds rather than diff against a baseline the Edit does not match.
-- `apply(target)` moves the engine to `target` by the smallest set of changes: it diffs
-  internally (and checks its list against the server's, which `diff.md` in the Rust server describes), applies incrementally — falling back to a full rebuild when a change requires
-  it, such as a sample-rate change — updates the baseline, and returns the changeset for
-  logging. Because `ProjectDoc` carries stable ids, the diff can say "track 'drums' gain
-  changed" instead of tearing the graph down.
+- `apply(target, changes)` moves the engine to `target` by the list of changes the server computed
+  (`apps/k7-daw-backend/packages/k7-runtime-server/docs/diff.md`): it applies them incrementally, falling
+  back to a full rebuild when the list's verdict says one is needed (a sample-rate change) or the session has
+  no edit to change, and adopts `target` as its copy of the document. It computes no diff of its own, so a
+  list that does not come from the server's baseline is a wrong apply; the epoch below is what keeps the
+  two baselines one.
 - `reset()` forgets the project entirely: close plugin editors, drop every plugin and its
-  preset state, destroy the Edit, empty the diff baseline. The engine stays alive with its
+  preset state, destroy the Edit, empty the engine's copy of the document and give the session a new epoch. The engine stays alive with its
   audio device and plugin scan cache, and the next apply diffs against nothing — so no
   plugin or state survives. Call it when switching projects, where diffing against the old
   song is meaningless.
@@ -76,7 +77,7 @@ printed once per apply for the same reason, so a slow first play is diagnosable 
 ### A retimed clip is RE-INSERTED, and a stub in that switch is not free
 
 `ClipMoved` covers any change to a clip's start, length, source, offset, source window,
-loop, warp **or notes** — `clipMoved()` in ProjectDiff compares all of them together, because
+loop, warp **or notes** — `clip_moved` in the server's diff compares all of them together, because
 they are applied in one place: at INSERT time, by `clipPositionFor`, `applyClipLoop`,
 `applyClipWarp` and the MIDI fill, and nowhere else.
 
@@ -94,7 +95,7 @@ carries.
 
 An empty stub in that switch is the shape of failure worth remembering: the diff still runs,
 so the changeset still says `~ clip on deckA moved` and the log reads as a success while
-nothing in the edit moves. `needsFullRebuild()` does not list `ClipMoved`, so there is no
+nothing in the edit moves. The server's verdict (`needs_full_rebuild`) does not list `ClipMoved`, so there is no
 rebuild to cover for it either.
 
 Such a stub also hides from anything that renders. An **offline render stretches the same
@@ -107,7 +108,7 @@ a clip warp — commits on release rather than per pixel.
 
 ### Adding a plugin does not rebuild the song
 
-`needsFullRebuild()` does not list `PluginAdded`, and that omission is deliberate: listing it
+The server's verdict (`needs_full_rebuild`) does not list `PluginAdded`, and that omission is deliberate: listing it
 makes putting one module in a chain throw the whole Edit away and build another from the
 document — every plugin instantiated again, the 31 that have not changed along with the 1 that
 has. On a real 32-plugin song:
@@ -142,7 +143,7 @@ Edit, and therefore the transport with it, so unlinking a module would stop the 
 the plugin out of the live chain leaves what is rolling untouched. A module SWAP surfaces as
 remove + add, removals first, and so costs no rebuild either.
 
-**What is verified, and what is not.** The policy is unit-tested (`ProjectDiff_test.cpp`),
+**What is verified, and what is not.** The policy is unit-tested (the server's `tests/all/diff.rs`),
 and the timings above are measured against the real project, inserting both at the end of a
 chain and in the middle. The resulting chain ORDER is not: `pluginInstanceInfos` iterates a
 map keyed by id, so no engine surface reports the order a track's plugins actually sit in,
@@ -289,6 +290,14 @@ itself rather than having the caller read the state and write back the opposite 
 would race the 20-per-second broadcast the caller read it from. A track with no live input
 cannot be armed: there would be nothing to capture, so it refuses rather than record
 silence.
+
+### A session's epoch tells the server its baseline is stale
+
+The server diffs each document against the last one it handed `apply`, and trusts that copy only while the
+session's `projectEpoch` is the one it was kept under. The epoch is new for every session and every `reset()`,
+and comes from one counter, so a session dropped and made again never reuses one. A project the engine lets go
+of on its own (`releaseAbandonedProjects`) moves it just as a `flush` does, which is why the server asks
+instead of being told.
 
 ### The count-in is engine-global
 

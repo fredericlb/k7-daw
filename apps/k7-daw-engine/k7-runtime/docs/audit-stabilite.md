@@ -259,18 +259,18 @@ lane is made before the change loop, in document order, the hidden preview lane 
 way, and every lane is then found through the NEW document — which, those three being rebuilds,
 agrees with the old one on every kept track. Measured, a track with its clip and two modules goes in
 in 26 ms with the transport rolling, against 146 ms and a stopped transport for the rebuild
-(`docs/projectDiff.md`). `diff_track_removed_forces_rebuild`, `diff_track_reorder_forces_rebuild`,
-`diff_track_inserted_mid_song_forces_rebuild` and `diff_track_added_at_end_is_in_place` pin it.
+(`apps/k7-daw-backend/packages/k7-runtime-server/docs/diff.md`). the server's `track_removed`, `track_reorder`,
+`track_inserted_mid_song` and `track_added_at_end` cases pin it.
 
 ## Sends are part of the diff
 
 A send's level, a send added, and a muted track that sends — a ROUTING rather than a muted lane —
 are wired once, by the build. Left out of the diff, each would be an empty diff: unheard until
-something else rebuilt. `SendPlan.h` decides the buses once for both the builder and the diff;
+something else rebuilt. The server decides the buses once for both the builder and the diff (`sendPlan`);
 a changed routing signature is a rebuild, a level alone is set on the live aux send. Measured live:
 a send moved from 1.0 to 0.5 under a playing tone gives exactly 0.75 of the level, as `~ a: send
 level`, with no stop; and the four send shapes render identically before and after the plan
-(`docs/projectDiff.md`, `docs/editBuilder.md`).
+(`apps/k7-daw-backend/packages/k7-runtime-server/docs/diff.md`, `docs/editBuilder.md`).
 
 ## A module that LOADS something reloads it in place
 
@@ -279,7 +279,7 @@ instance (`PluginReloaded`), not re-created, so a tail, a needle or a chain posi
 edit. Measured: a record swapped under a playing deck triples the level on cue, and a NAM model
 swapped under a playing amp keeps sounding, neither stopping the transport. Only what a constructor
 builds — a jsdsp graph, a pattern's shape — or a file DROPPED is a replace
-(`docs/projectDiff.md`).
+(`apps/k7-daw-backend/packages/k7-runtime-server/docs/diff.md`).
 
 ## A rack edit decodes what changed, and nothing under the audio lock
 
@@ -290,7 +290,7 @@ rack's audio takes to read. `engine/patches/tracktion.cmake` makes the construct
 only, decodes what no old sound holds, moves the rest's buffers under the lock in O(1), and drops the
 refresh. With a rack now RELOADED in place rather than replaced, remapping one of eight 90-second pads
 stalls the message thread 1 ms instead of 181, and the audio stream's longest gap is its idle 12 ms
-instead of 30 (`docs/projectDiff.md`).
+instead of 30 (`apps/k7-daw-backend/packages/k7-runtime-server/docs/diff.md`).
 
 ## A failure on the socket is answered, never silent
 

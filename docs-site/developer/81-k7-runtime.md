@@ -90,9 +90,9 @@ The diff depends on **stable identity**: tracks, clips and plugins match by `id`
 | `PluginAdded`, `PluginRemoved`, `PluginParamChanged`, `PluginEnabledChanged`, `PluginReloaded`, `PatternChanged`, `AutomationChanged` | `SendsRewired` |
 | `SendLevelChanged` | |
 
-Applying in place is what keeps a reverb tail ringing and a held note held while you edit. `needsFullRebuild()` decides; a full rebuild goes through `EditBuilder` (`apps/k7-daw-engine/k7-runtime/engine/EditBuilder.cpp`), which also builds the offline render's edit. Sends are planned once for the whole song in `SendPlan.h`, shared by the builder and the diff.
+Applying in place is what keeps a reverb tail ringing and a held note held while you edit. The server's diff decides (`needs_full_rebuild`, `apps/k7-daw-backend/packages/k7-runtime-server/src/diff/`); a full rebuild goes through `EditBuilder` (`apps/k7-daw-engine/k7-runtime/engine/EditBuilder.cpp`), which also builds the offline render's edit. Sends are planned once for the whole song by the server, which sends the plan inside the document (`sendPlan`).
 
-To add a field to `ProjectDoc`: add it to `apps/k7-daw-engine/k7-runtime/engine/ProjectDoc.h`, parse and bound it in `apps/k7-daw-backend/packages/k7-runtime-server/src/doc/`, read it in `apps/k7-daw-engine/k7-runtime/engine/DocReader.cpp`, compare it in `apps/k7-daw-engine/k7-runtime/engine/ProjectDiff.cpp` (choosing in place or rebuild), apply it in `EngineHost`/`EditBuilder`, mirror it in `apps/k7-daw-frontend/packages/engine-protocol/project.ts`, and produce it in the compiler (`apps/k7-daw-wasm/song`). Add a case to `apps/k7-daw-engine/k7-runtime/tests/ProjectDiff_test.cpp`.
+To add a field to `ProjectDoc`: add it to `apps/k7-daw-engine/k7-runtime/engine/ProjectDoc.h`, parse and bound it in `apps/k7-daw-backend/packages/k7-runtime-server/src/doc/`, read it in `apps/k7-daw-engine/k7-runtime/engine/DocReader.cpp`, compare it in `apps/k7-daw-backend/packages/k7-runtime-server/src/diff/` (choosing in place or rebuild), apply it in `EngineHost`/`EditBuilder`, mirror it in `apps/k7-daw-frontend/packages/engine-protocol/project.ts`, and produce it in the compiler (`apps/k7-daw-wasm/song`). Add a case to `apps/k7-daw-backend/packages/k7-runtime-server/tests/all/diff_cases.rs`.
 
 ## Hosted plugins
 
@@ -130,7 +130,7 @@ Other generators in the same workspace: `gen:builtin-params` (writes `apps/k7-da
 
 ## Tests
 
-`apps/k7-daw-engine/k7-runtime/tests/CMakeLists.txt` builds small binaries that compile the JUCE-free sources directly, so they build in seconds and need no audio device: `studio_engine_tests` (the diff), `studio_docjson_tests`, `studio_pairing_tests`, `studio_session_tests`, and suites for the turntable loop, warp markers, recorder tap, arpeggiator, dither, acceleration limiter, note clock, watchdog, MIDI graph, DSP graph, pattern schedule, sample banks, Strudel host, eurorack and amp models.
+`apps/k7-daw-engine/k7-runtime/tests/CMakeLists.txt` builds small binaries that compile the JUCE-free sources directly, so they build in seconds and need no audio device: `studio_engine_tests` (the model), `studio_docjson_tests`, `studio_pairing_tests`, `studio_session_tests`, and suites for the turntable loop, warp markers, recorder tap, arpeggiator, dither, acceleration limiter, note clock, watchdog, MIDI graph, DSP graph, pattern schedule, sample banks, Strudel host, eurorack and amp models.
 
 ```sh
 npm test --workspace k7-runtime        # builds the studio_* targets in the platform's preset, runs them

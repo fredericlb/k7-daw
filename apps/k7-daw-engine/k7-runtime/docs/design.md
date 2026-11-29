@@ -42,11 +42,11 @@ plugins optional with a `source@start` / `type:path` fallback). A **rename** is
 
 ### Change ordering
 
-`diff()` emits: global (sample rate → tempo → time sig) → track removals → track
+The server's diff emits: global (sample rate → tempo → time sig) → track removals → track
 adds (each followed by its contents) → per-track rename + clip/plugin/automation
 deltas. `apply()` executes top-to-bottom without dangling references.
 `SampleRateChanged` forces a full rebuild (the device reopens);
-`needsFullRebuild()` detects it and falls back to `applyFull()`.
+its verdict (`fullRebuild`) makes `apply()` fall back to `applyFull()`.
 
 ### What is incremental, and what is not
 

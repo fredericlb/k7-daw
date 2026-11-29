@@ -125,7 +125,7 @@ would be two linear gains in series, and eight compiled DSP graphs per set for n
 - **They sum BEFORE the EQ**, because a deck's strip equalises what it sends to the fader, not each
   instrument apart.
 - **A new record resets the four gains.** `deckFile` is part of a plugin's identity
-  (`apps/k7-daw-engine/k7-runtime/docs/projectDiff.md`), so putting a song on re-creates the platter and its `Gain`
+  (`apps/k7-daw-backend/packages/k7-runtime-server/docs/diff.md`), so putting a song on re-creates the platter and its `Gain`
   goes back to the declared 1. The desk clears its own knobs in `putOn` to match — without that it
   would draw a cut that is not applied, and nothing would say so.
 - **The test that decides**: all four at unity, render, compare with the record — it must stay about

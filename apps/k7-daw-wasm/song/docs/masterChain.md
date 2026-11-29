@@ -76,7 +76,7 @@ and removes in place: reshaping the mix bus is a decision taken between two take
 
 Turning a master module's knob or bypassing it does NOT: those are applied in place, like a
 track's, since a rebuild for a knob costs seconds and cuts every tail
-(`apps/k7-daw-engine/k7-runtime/docs/projectDiff.md`).
+(`apps/k7-daw-backend/packages/k7-runtime-server/docs/diff.md`).
 
 **Order** is part of the comparison: swapping the compressor and the EQ leaves both keys present
 and changes the sound, so an unordered comparison would conclude "nothing moved".

@@ -1,5 +1,5 @@
 //! project.rs — a whole document off the wire: its settings bounded, its ids made unique, its tracks and master
-//! chain read, and the slot's footswitch carried along. The result is the JSON `apply` hands the C++ reader.
+//! chain read, its send plan made, and the slot's footswitch carried along. The result is the JSON `apply` hands the C++ reader.
 //! What a reader gets wrong: the warnings of the parse belong to no session (it runs on a socket's task), so none is kept as a standing warning; only the engine's own build keeps those.
 
 use super::Checks;
@@ -9,6 +9,7 @@ use super::bounds::{
 use super::plugin::plugin;
 use super::read::{Obj, Read, missing_key};
 use super::track::track;
+use crate::diff::plan_json;
 use serde_json::{Map, Value, json};
 use std::collections::HashSet;
 
@@ -158,8 +159,10 @@ pub fn parse_project(msg: &Value, session: &str, checks: &Checks) -> Read<Parsed
     if let Some(fs) = footswitch(&j, session)? {
         doc.insert("footswitch".into(), fs);
     }
+    let mut doc = Value::Object(doc);
+    doc["sendPlan"] = plan_json(&doc);
     Ok(Parsed {
-        doc: Value::Object(doc),
+        doc,
         name,
         tempo,
         tracks: n,

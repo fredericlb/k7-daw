@@ -135,6 +135,17 @@ struct SendDoc {
     bool enabled = false;
 };
 
+// One enabled send with the bus it lands on, decided ONCE by the server and carried in the document (docs/diff.md in k7-runtime-server).
+struct PlannedSend {
+    size_t source = 0;          // the sending track's index in the document
+    std::string to;             // the destination track's id
+    bool found = false;         // whether the document holds that destination; an absent one is skipped
+    bool routing = false;       // the source's OUTPUT goes to `to`, rather than an aux send
+    int bus = 0;                // the aux bus, from 1; 0 for a routing or an absent destination
+    bool firstOnBus = false;    // the send that wires the bus's return on the destination
+    double level = 0.0;         // linear
+};
+
 struct AutomationDoc {
     std::string param;                              // target parameter name
     std::string pluginId;                           // the plugin this drives (a "chain:module" id)
@@ -189,16 +200,18 @@ struct ProjectDoc {
     // Count-in length in BARS rolled clicking before capture, so the take starts on the beat; 0 == none, and Tracktion clamps above two.
     int countIn = 0;
     std::vector<TrackDoc> tracks;
+    // The bus of every enabled send, in document order; the builder wires from it and a level change finds its auxiliary send by it.
+    std::vector<PlannedSend> sendPlan;
 };
 
 // This translation unit's view of the model's LAYOUT — see AGENTS.md, "a half-rebuilt engine".
 inline std::size_t modelLayoutHere() {
     return sizeof(ProjectDoc) * 31u + sizeof(TrackDoc) * 17u + sizeof(ClipDoc) * 7u +
-           sizeof(PluginDoc) * 3u + sizeof(SendDoc);
+           sizeof(PluginDoc) * 3u + sizeof(SendDoc) + sizeof(PlannedSend) * 5u;
 }
 
-// The same number as seen by the units that READ a document — each compiled separately, docs/projectDiff.md.
-std::size_t modelLayoutInDiff();
+// The same number as seen by the units that READ a document — each compiled separately, AGENTS.md.
+std::size_t modelLayoutInReader();
 std::size_t modelLayoutInBuilder();
 
 }  // namespace studio

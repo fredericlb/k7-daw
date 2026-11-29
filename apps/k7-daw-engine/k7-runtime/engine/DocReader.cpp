@@ -3,6 +3,8 @@
 
 #include "DocReader.h"
 
+#include <map>
+#include <stdexcept>
 #include <string>
 #include <utility>
 #include <vector>
@@ -24,6 +26,8 @@ std::vector<std::pair<double, double>> readPairs(const json& list) {
     for (const auto& p : list) out.emplace_back(p.at(0).get<double>(), p.at(1).get<double>());
     return out;
 }
+
+}  // namespace
 
 ClipDoc readClip(const json& c) {
     ClipDoc cl;
@@ -60,8 +64,6 @@ ClipDoc readClip(const json& c) {
     }
     return cl;
 }
-
-}  // namespace
 
 PluginDoc readPlugin(const json& p) {
     PluginDoc pl;
@@ -100,6 +102,15 @@ PluginDoc readPlugin(const json& p) {
     return pl;
 }
 
+AutomationDoc readAutomation(const json& a) {
+    AutomationDoc au;
+    au.param = get<std::string>(a, "param");
+    au.pluginId = get<std::string>(a, "pluginId");
+    au.bipolar = get<bool>(a, "bipolar");
+    au.points = readPairs(a.at("points"));
+    return au;
+}
+
 TrackDoc readTrack(const json& t) {
     TrackDoc tr;
     tr.id = get<std::string>(t, "id");
@@ -124,15 +135,24 @@ TrackDoc readTrack(const json& t) {
     }
     tr.inputFromPlugin = get<std::string>(t.at("inputFrom"), "plugin");
     tr.inputFromPair = get<int>(t.at("inputFrom"), "pair");
-    for (const auto& a : t.at("automation")) {
-        AutomationDoc au;
-        au.param = get<std::string>(a, "param");
-        au.pluginId = get<std::string>(a, "pluginId");
-        au.bipolar = get<bool>(a, "bipolar");
-        au.points = readPairs(a.at("points"));
-        tr.automation.push_back(std::move(au));
-    }
+    for (const auto& a : t.at("automation")) tr.automation.push_back(readAutomation(a));
     return tr;
+}
+
+std::vector<PlannedSend> readSendPlan(const json& list) {
+    std::vector<PlannedSend> out;
+    for (const auto& p : list) {
+        PlannedSend ps;
+        ps.source = get<size_t>(p, "source");
+        ps.to = get<std::string>(p, "to");
+        ps.found = get<bool>(p, "found");
+        ps.routing = get<bool>(p, "routing");
+        ps.bus = get<int>(p, "bus");
+        ps.firstOnBus = get<bool>(p, "firstOnBus");
+        ps.level = get<double>(p, "level");
+        out.push_back(std::move(ps));
+    }
+    return out;
 }
 
 ProjectDoc readDoc(const json& j) {
@@ -151,7 +171,71 @@ ProjectDoc readDoc(const json& j) {
     doc.metronomeLevel = get<double>(s, "metronomeLevel");
     doc.countIn = get<int>(s, "countIn");
     for (const auto& t : j.at("tracks")) doc.tracks.push_back(readTrack(t));
+    doc.sendPlan = readSendPlan(j.at("sendPlan"));
     return doc;
+}
+
+namespace {
+
+ChangeKind kindOf(const std::string& name) {
+    static const std::map<std::string, ChangeKind> kinds{
+        {"TempoChanged", ChangeKind::TempoChanged},
+        {"TimeSignatureChanged", ChangeKind::TimeSignatureChanged},
+        {"MasterVolumeChanged", ChangeKind::MasterVolumeChanged},
+        {"MasterChainChanged", ChangeKind::MasterChainChanged},
+        {"SampleRateChanged", ChangeKind::SampleRateChanged},
+        {"TrackAdded", ChangeKind::TrackAdded},
+        {"TrackRemoved", ChangeKind::TrackRemoved},
+        {"TracksReordered", ChangeKind::TracksReordered},
+        {"TrackRenamed", ChangeKind::TrackRenamed},
+        {"TrackParamsChanged", ChangeKind::TrackParamsChanged},
+        {"TrackInputChanged", ChangeKind::TrackInputChanged},
+        {"TrackOutputChanged", ChangeKind::TrackOutputChanged},
+        {"ClipAdded", ChangeKind::ClipAdded},
+        {"ClipRemoved", ChangeKind::ClipRemoved},
+        {"ClipMoved", ChangeKind::ClipMoved},
+        {"PluginAdded", ChangeKind::PluginAdded},
+        {"PluginRemoved", ChangeKind::PluginRemoved},
+        {"PluginParamChanged", ChangeKind::PluginParamChanged},
+        {"PluginEnabledChanged", ChangeKind::PluginEnabledChanged},
+        {"PatternChanged", ChangeKind::PatternChanged},
+        {"PluginReloaded", ChangeKind::PluginReloaded},
+        {"AutomationChanged", ChangeKind::AutomationChanged},
+        {"SendsRewired", ChangeKind::SendsRewired},
+        {"SendLevelChanged", ChangeKind::SendLevelChanged},
+    };
+    const auto it = kinds.find(name);
+    if (it == kinds.end()) throw std::runtime_error("a change of a kind this engine does not know: " + name);
+    return it->second;
+}
+
+Change readChange(const json& j) {
+    Change c;
+    c.kind = kindOf(get<std::string>(j, "kind"));
+    c.trackId = get<std::string>(j, "trackId");
+    c.text = get<std::string>(j, "text");
+    if (j.contains("track")) c.track = readTrack(j.at("track"));
+    if (j.contains("clip")) c.clip = readClip(j.at("clip"));
+    if (j.contains("plugin")) c.plugin = readPlugin(j.at("plugin"));
+    if (j.contains("automation")) c.automation = readAutomation(j.at("automation"));
+    c.paramName = get<std::string>(j, "paramName");
+    c.paramValue = get<double>(j, "paramValue");
+    c.enabled = get<bool>(j, "enabled");
+    c.doubleValue = get<double>(j, "doubleValue");
+    c.intA = get<int>(j, "intA");
+    c.intB = get<int>(j, "intB");
+    c.pluginId = get<std::string>(j, "pluginId");
+    return c;
+}
+
+}  // namespace
+
+ChangeList readChanges(const json& j) {
+    ChangeList out;
+    out.fullRebuild = get<bool>(j, "fullRebuild");
+    out.warnings = get<std::vector<std::string>>(j, "warnings");
+    for (const auto& c : j.at("changes")) out.changes.push_back(readChange(c));
+    return out;
 }
 
 SlotFootswitch readFootswitch(const json& doc) {
@@ -162,5 +246,8 @@ SlotFootswitch readFootswitch(const json& doc) {
     fs.plugins = get<std::vector<std::string>>(f, "plugins");
     return fs;
 }
+
+// Compiled HERE, so a stale object answers with the layout it was built against — AGENTS.md.
+std::size_t modelLayoutInReader() { return modelLayoutHere(); }
 
 }  // namespace studio

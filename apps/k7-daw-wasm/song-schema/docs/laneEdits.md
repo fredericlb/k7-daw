@@ -100,7 +100,7 @@ lane's file, and changes nothing.
 
 It is `@` and the start IN BEATS. Start rather than an index into `events:`, because the list's order
 is not meaningful: a split appends its tail, so an index would renumber the neighbours of every cut.
-Moving a clip does change the id, and that costs nothing — `clipMoved` re-inserts on a changed
+Moving a clip does change the id, and that costs nothing — `clip_moved` re-inserts on a changed
 `start`, so the engine rebuilds it either way. It is readable on purpose: it is
 what the engine logs and what a `/waveform` request carries.
 

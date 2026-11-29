@@ -204,8 +204,8 @@ the master". Routing the output is the right one: the track is not muted, it sim
 the device — its signal leaves by the bus and only by the bus.
 
 The plan — which destination is a routing, which bus each send lands on, and which sender wires
-the return — is `SendPlan.h`, shared with the diff: a change to anything it decides except a level
-is a rebuild, and a level alone is set in place (`docs/projectDiff.md`).
+the return — is the server's `sendPlan`, carried in the document and shared with its diff: a change to anything it decides except a level
+is a rebuild, and a level alone is set in place (`apps/k7-daw-backend/packages/k7-runtime-server/docs/diff.md`).
 
 #### …and the SECOND destination is an ordinary send
 
@@ -264,5 +264,5 @@ An audio clip's `fadeIn`/`fadeOut` (beats) are applied at insert, as time measur
 (`applyClipFades`). A fade the brain marks as half of a CROSSFADE (`crossfadeIn`/`crossfadeOut`)
 takes Tracktion's `convex` curve — a sine, so the two halves sum to constant power across the
 overlap; a plain fade stays linear. Both are applied at insert and nowhere else, so the diff
-compares them (`clipMoved`): a fade that is not compared is one you edit and do not hear.
+compares them (`clip_moved`): a fade that is not compared is one you edit and do not hear.
 

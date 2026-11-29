@@ -46,9 +46,9 @@ copies live.
 | the baseline is adopted only when `apply` returns 1, and `reset` and `release_slot` clear it on both sides | two copies of the baseline that disagree make every later diff wrong, silently |
 | `needsFullRebuild` and `describe` move with the diff; the engine reads the verdict from the list | the rule that a change cannot be applied in place belongs with the change |
 | the send plan is computed by the server and sent inside the document; the builder wires it and a level change finds its aux send by it | the builder, the diff and a level change must agree on one plan, and it is made once |
-| the Rust diff runs as a shadow first: both diffs computed, the C++ one applied, a disagreement failing the tests; the C++ diff is deleted in the same branch once the corpus agrees | `tests/ProjectDiff_test.cpp`'s cases are the specification, and a shadow shows a difference before it reaches a song |
+| the Rust diff runs as a shadow first: both diffs computed, the C++ one applied, a disagreement failing the tests; the C++ diff is deleted in the same branch once the corpus agrees | `ProjectDiff_test.cpp`'s cases were the specification, now `tests/all/diff_cases.rs` in the server, and a shadow shows a difference before it reaches a song |
 | the change list is a Rust struct with its JSON shape, read on the C++ side like the document | one source for the shape, as `DocReader` already does for the document |
 
-The cases the diff must keep are in `apps/k7-daw-engine/k7-runtime/docs/projectDiff.md`: identity by
+The cases the diff must keep are in `apps/k7-daw-backend/packages/k7-runtime-server/docs/diff.md`: identity by
 constructor, reload in place, a duplicate key warned about, the master chain compared whole, sends planned
 for the whole song, change order.

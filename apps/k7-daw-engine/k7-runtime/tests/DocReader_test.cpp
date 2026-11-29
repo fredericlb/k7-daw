@@ -5,6 +5,7 @@
 #include "DocReader.h"
 #include "test_harness.h"
 
+#include <algorithm>
 #include <fstream>
 #include <stdexcept>
 #include <string>
@@ -13,6 +14,12 @@ using namespace studio;
 using json = nlohmann::json;
 
 namespace {
+
+json corpus() {
+    std::ifstream in(K7_DIFF_CORPUS);
+    if (!in) throw std::runtime_error(std::string("no corpus at ") + K7_DIFF_CORPUS);
+    return json::parse(in);
+}
 
 json golden() {
     std::ifstream in(K7_GOLDEN_DOC);
@@ -90,6 +97,80 @@ void the_footswitch_rides_the_document_and_is_unbound_without_one() {
 }
 
 // A field the writer forgot is a throw, not a default that plays silently.
+void the_send_plan_is_read_with_the_document() {
+    const auto doc = readDoc(golden());
+    CHECK(doc.sendPlan.size() == 1);
+    const auto& p = doc.sendPlan.at(0);
+    CHECK(p.source == 0 && p.to == "r" && !p.found && !p.routing && p.bus == 0 && !p.firstOnBus && p.level == 0.5);
+}
+
+// The server's change lists, from the corpus its diff test writes: each case read whole, its snapshots where its kind needs one.
+void every_change_list_of_the_corpus_is_read() {
+    const auto cases = corpus();
+    CHECK(cases.size() > 50);
+    for (const auto& c : cases) {
+        readDoc(c.at("from"));
+        readDoc(c.at("to"));
+        const auto list = readChanges(c.at("changes"));
+        CHECK(list.changes.size() == c.at("changes").at("changes").size());
+        for (const auto& ch : list.changes) {
+            CHECK(!ch.text.empty());
+            if (list.fullRebuild) continue;
+            switch (ch.kind) {
+                case ChangeKind::TrackAdded: case ChangeKind::TrackRemoved: case ChangeKind::TrackRenamed:
+                case ChangeKind::TrackParamsChanged: case ChangeKind::TrackInputChanged:
+                case ChangeKind::TrackOutputChanged: case ChangeKind::SendLevelChanged:
+                    CHECK(ch.track.has_value() && ch.track->id == ch.trackId);
+                    break;
+                case ChangeKind::ClipAdded: case ChangeKind::ClipRemoved: case ChangeKind::ClipMoved: CHECK(ch.clip.has_value()); break;
+                case ChangeKind::PluginAdded: case ChangeKind::PluginRemoved: case ChangeKind::PluginReloaded:
+                case ChangeKind::PluginEnabledChanged: case ChangeKind::PatternChanged: CHECK(ch.plugin.has_value()); break;
+                case ChangeKind::AutomationChanged: CHECK(ch.automation.has_value()); break;
+                default: break;
+            }
+        }
+    }
+}
+
+const json& caseNamed(const json& cases, const std::string& name) {
+    return *std::find_if(cases.begin(), cases.end(), [&](const json& c) { return c.at("name") == name; });
+}
+
+void a_change_carries_its_scalars_and_its_words() {
+    const auto cases = corpus();
+    const auto drift = readChanges(caseNamed(cases, "param_drift").at("changes"));
+    CHECK(!drift.fullRebuild && drift.changes.size() == 1);
+    CHECK(drift.changes.at(0).kind == ChangeKind::PluginParamChanged);
+    CHECK(drift.changes.at(0).paramName == "cutoff" && drift.changes.at(0).paramValue == 0.8 && drift.changes.at(0).pluginId == "t1:b1");
+    CHECK(drift.changes.at(0).text == "~ t1: cutoff = 0.8");
+    const auto tempo = readChanges(caseNamed(cases, "tempo").at("changes"));
+    CHECK(tempo.changes.at(0).doubleValue == 140.0);
+    const auto bypass = readChanges(caseNamed(cases, "master_bypass").at("changes"));
+    CHECK(bypass.changes.at(0).kind == ChangeKind::PluginEnabledChanged && !bypass.changes.at(0).enabled);
+    CHECK(bypass.changes.at(0).trackId.empty() && bypass.changes.at(0).plugin->id == "m1");
+}
+
+// A list that forces a rebuild is told without snapshots: the verdict is read, the words stay.
+void a_rebuild_list_has_the_verdict_and_no_snapshots() {
+    const auto removed = readChanges(caseNamed(corpus(), "track_removed").at("changes"));
+    CHECK(removed.fullRebuild);
+    CHECK(removed.changes.size() == 1 && removed.changes.at(0).kind == ChangeKind::TrackRemoved);
+    CHECK(!removed.changes.at(0).track.has_value());
+    CHECK(removed.changes.at(0).text == "- track t1 (full rebuild)");
+}
+
+void a_change_of_an_unknown_kind_is_refused() {
+    auto list = caseNamed(corpus(), "tempo").at("changes");
+    list["changes"][0]["kind"] = "Teleported";
+    bool refused = false;
+    try {
+        readChanges(list);
+    } catch (const std::exception&) {
+        refused = true;
+    }
+    CHECK(refused);
+}
+
 void a_missing_field_is_refused() {
     auto bad = golden();
     bad["tracks"][0].erase("clips");
@@ -110,6 +191,11 @@ int main() {
     RUN(a_plugin_with_every_field_is_read);
     RUN(sends_input_from_and_automation_are_read);
     RUN(the_footswitch_rides_the_document_and_is_unbound_without_one);
+    RUN(the_send_plan_is_read_with_the_document);
+    RUN(every_change_list_of_the_corpus_is_read);
+    RUN(a_change_carries_its_scalars_and_its_words);
+    RUN(a_rebuild_list_has_the_verdict_and_no_snapshots);
+    RUN(a_change_of_an_unknown_kind_is_refused);
     RUN(a_missing_field_is_refused);
     TEST_MAIN_END();
 }

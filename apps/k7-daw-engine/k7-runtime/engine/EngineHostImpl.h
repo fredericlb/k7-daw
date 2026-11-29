@@ -76,7 +76,7 @@ inline std::uint64_t nextProjectEpoch() {
 
 // Everything belonging to ONE project, so it can exist N times where Impl holds what the MACHINE has one of; the ring is declared FIRST to die LAST, after the audio-thread plugin writing into it (docs/multiEdit.md).
 struct Session {
-    // Which life of this session's project it is: new for every session and every reset, so a baseline kept outside is told stale (docs/projectDiff.md).
+    // Which life of this session's project it is: new for every session and every reset, so a baseline kept outside is told stale (apps/k7-daw-backend/packages/k7-runtime-server/docs/diff.md).
     std::uint64_t epoch = nextProjectEpoch();
     BroadcastTap broadcastRing;
     // …and one ring per RECORDER node, by plugin id, for the same reason and one more: a rebuild

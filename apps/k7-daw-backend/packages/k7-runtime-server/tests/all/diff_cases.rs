@@ -3,6 +3,7 @@
 //! What a reader gets wrong: a case is a pair read through the parse, so every field is present as the engine
 //! would see it; a mutation edits the validated document, whose keys all exist.
 
+use k7_runtime_server::diff::plan_json;
 use k7_runtime_server::doc::{Checks, parse_project};
 use serde_json::{Value, json};
 
@@ -242,6 +243,12 @@ pub fn corpus() -> Vec<(&'static str, Value, Value)> {
     track_cases(&mut add);
     send_cases(&mut add);
     master_cases(&mut add);
+    // A case edits its documents after the parse, so the plan each carries is made again from what it holds.
+    for (_, a, z) in &mut out {
+        for doc in [a, z] {
+            doc["sendPlan"] = plan_json(doc);
+        }
+    }
     out
 }
 

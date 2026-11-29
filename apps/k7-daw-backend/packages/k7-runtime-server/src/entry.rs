@@ -109,7 +109,7 @@ fn layout_consistent(api: Api) -> bool {
         return true;
     }
     say!(
-        "[fatal] this engine is HALF REBUILT: ProjectDoc has a different layout in different objects.\n        It would crash on the first project, in keyOf, naming nothing.\n        Delete the objects for engine/*.cpp and rebuild — apps/k7-daw-engine/k7-runtime/AGENTS.md."
+        "[fatal] this engine is HALF REBUILT: ProjectDoc has a different layout in different objects.\n        It would crash on the first project, in the builder, naming nothing.\n        Delete the objects for engine/*.cpp and rebuild — apps/k7-daw-engine/k7-runtime/AGENTS.md."
     );
     false
 }
