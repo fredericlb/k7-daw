@@ -52,6 +52,11 @@ build_front() { (cd apps/k7-daw-backend && cargo build --locked --release -p k7-
 step build-front build_front
 lap "front build"
 
+# The conformance suite's stand-in engine runs the supervisor's tunnel agent, found under the same target folder (e2e/src/standInEngine.ts).
+build_harness() { (cd apps/k7-daw-backend && cargo build --locked --release -p k7-supervisor --bin tunnel_harness --target-dir "$K7_FRONT_TARGET_DIR"); }
+step build-harness build_harness
+lap "tunnel agent build"
+
 echo "=== Playwright's Chromium and the render page ==="
 step chromium npm run e2e:install --workspace @studio/e2e
 step picture-page node apps/k7-daw-backend/packages/k7-picture/page.mjs
