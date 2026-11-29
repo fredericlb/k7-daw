@@ -77,6 +77,11 @@ const ProjectDoc& EngineHost::current(const std::string& session) const {
     return s ? s->current : kEmpty;
 }
 
+std::uint64_t EngineHost::projectEpoch(const std::string& session) const {
+    auto* s = impl_->find(session);
+    return s ? s->epoch : 0;
+}
+
 namespace {
 
 // How often the MIDI devices are looked at for one plugged or unplugged: Tracktion's own default interval.
@@ -190,6 +195,7 @@ void EngineHost::reset(const std::string& session) {
     teardownProjectState(session);
     impl_->session(session).edit.reset();       // destroys the playback context and every plugin in it
     impl_->session(session).current = ProjectDoc{};   // empty baseline → the next apply() is a full build
+    impl_->session(session).epoch = nextProjectEpoch();   // …and a baseline kept by the server is told it is stale
     impl_->session(session).liveMix.clear();   // the clicks were about the song that went
     impl_->session(session).baseDir.clear();
     clearStandingWarnings(session);   // the plugins they were about went with the edit

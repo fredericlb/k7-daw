@@ -16,7 +16,7 @@ extern "C" {
 #endif
 
 /* The table's version: raised when a function changes its signature or meaning, never for one appended. */
-#define K7_ENGINE_ABI 1
+#define K7_ENGINE_ABI 2
 
 /* UTF-8 bytes, not NUL-terminated, borrowed for the call. */
 typedef struct K7Str {

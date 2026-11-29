@@ -77,6 +77,9 @@ public:
     // The document realised in the engine (the next diff's source); the empty doc for a session nobody has sent one to — asking never creates it.
     const ProjectDoc& current(const std::string& session) const;
 
+    // Which life of the session's project this is: 0 for a session nobody has made, new at every reset. A baseline held elsewhere is trusted within one only.
+    std::uint64_t projectEpoch(const std::string& session) const;
+
     // Transport controls (message-thread only).
     void play(const std::string& session);
     void stop(const std::string& session);

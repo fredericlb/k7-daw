@@ -37,6 +37,19 @@ pub struct ProjectFake {
     pub apply_error: Option<String>,
     /// Whether the slot's chain is loaded: what `release_slot` drops.
     pub slot_loaded: bool,
+    /// The change list the server sent with each apply, `(session, json)`, oldest first.
+    pub change_lists: Vec<(String, String)>,
+    /// Each session's life, as the engine's epoch tells it; a reset moves it to a number never used before.
+    pub epochs: HashMap<String, u64>,
+    next_epoch: u64,
+}
+
+impl ProjectFake {
+    /// A new life for `session`: what the engine does when it forgets a project, or makes a session.
+    pub fn renew(&mut self, session: &str) {
+        self.next_epoch += 1;
+        self.epochs.insert(session.to_owned(), self.next_epoch);
+    }
 }
 
 fn with<R>(host: *const K7Host, f: impl FnOnce(&mut super::FakeState) -> R) -> Option<R> {
@@ -88,7 +101,11 @@ unsafe extern "C" fn standing_warnings(session: K7Str, ctx: *mut c_void, each: K
 unsafe extern "C" fn release_slot(host: *mut K7Host) -> i32 {
     with(host, |s| {
         s.calls.push("release_slot".into());
-        i32::from(std::mem::take(&mut s.project.slot_loaded))
+        let loaded = std::mem::take(&mut s.project.slot_loaded);
+        if loaded {
+            s.project.renew("slot");
+        }
+        i32::from(loaded)
     })
     .unwrap_or(0)
 }
@@ -97,14 +114,17 @@ unsafe extern "C" fn apply(
     host: *mut K7Host,
     session: K7Str,
     doc_json: K7Str,
+    changes_json: K7Str,
     ctx: *mut c_void,
     change: K7StrEach,
     error: K7StrEach,
 ) -> i32 {
     let session = unsafe { session.to_string_lossy() };
     let doc: Result<Value, _> = serde_json::from_str(&unsafe { doc_json.to_string_lossy() });
+    let changes_json = unsafe { changes_json.to_string_lossy() };
     let (failure, changes) = with(host, |s| {
         s.calls.push(format!("apply {session}"));
+        s.project.change_lists.push((session.clone(), changes_json));
         let failure = match (&doc, &s.project.apply_error) {
             (Err(e), _) => Some(e.to_string()),
             (_, Some(e)) => Some(e.clone()),
@@ -115,6 +135,9 @@ unsafe extern "C" fn apply(
         {
             if session == "slot" {
                 s.project.slot_loaded = true;
+            }
+            if !s.project.epochs.contains_key(&session) {
+                s.project.renew(&session);
             }
             s.project.docs.insert(session.clone(), doc);
         }
@@ -160,14 +183,17 @@ unsafe extern "C" fn apply_tracks(
     host: *mut K7Host,
     session: K7Str,
     plan_json: K7Str,
+    changes_json: K7Str,
     ctx: *mut c_void,
     error: K7StrEach,
 ) -> i32 {
     let session = unsafe { session.to_string_lossy() };
     let plan: Value =
         serde_json::from_str(&unsafe { plan_json.to_string_lossy() }).unwrap_or_default();
+    let changes_json = unsafe { changes_json.to_string_lossy() };
     let failure = with(host, |s| {
         s.calls.push(format!("apply_tracks {session}"));
+        s.project.change_lists.push((session.clone(), changes_json));
         if let Some(e) = &s.project.apply_error {
             return Some(e.clone());
         }
@@ -204,8 +230,17 @@ unsafe extern "C" fn reset(host: *mut K7Host, session: K7Str) {
     let session = unsafe { session.to_string_lossy() };
     with(host, |s| {
         s.project.docs.remove(&session);
+        s.project.renew(&session);
     });
     log(host, &format!("reset {session}"));
+}
+
+unsafe extern "C" fn baseline_epoch(host: *mut K7Host, session: K7Str) -> u64 {
+    let session = unsafe { session.to_string_lossy() };
+    with(host, |s| {
+        s.project.epochs.get(&session).copied().unwrap_or(0)
+    })
+    .unwrap_or(0)
 }
 
 pub static TABLE: K7ProjectApi = K7ProjectApi {
@@ -217,4 +252,5 @@ pub static TABLE: K7ProjectApi = K7ProjectApi {
     track_ids,
     apply_tracks,
     reset,
+    baseline_epoch,
 };

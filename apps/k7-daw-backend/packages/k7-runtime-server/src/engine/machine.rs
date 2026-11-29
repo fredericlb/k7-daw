@@ -352,6 +352,7 @@ impl Mt<'_> {
     }
 
     pub fn drop_session(&self, session: &str) {
+        self.baselines.clear(session);
         if let Some(m) = self.machine() {
             unsafe { (m.drop_session)(self.host(), K7Str::of(session)) }
         }

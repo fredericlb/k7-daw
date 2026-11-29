@@ -10,7 +10,7 @@ use std::ffi::{c_char, c_void};
 use std::marker::{PhantomData, PhantomPinned};
 
 /// The version of the table this side was written against (`K7_ENGINE_ABI`).
-pub const K7_ENGINE_ABI: u32 = 1;
+pub const K7_ENGINE_ABI: u32 = 2;
 
 /// UTF-8 bytes, not NUL-terminated, borrowed for the call.
 #[repr(C)]

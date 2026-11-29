@@ -11,6 +11,7 @@ use crate::doc::{Checks, Parsed, parse_project, parse_tracks};
 use crate::log::say;
 use crate::wire::json;
 use serde_json::{Value, json};
+use std::sync::Arc;
 use std::time::Instant;
 
 /// The one-line summaries of a long changeset are capped so one apply cannot bury the log.
@@ -40,13 +41,14 @@ fn project(r: &Request) -> Result<(), Malformed> {
     let doc = json::dump(&parsed.doc);
     let (ctx, session) = (r.ctx.clone(), r.session.clone());
     let Parsed {
+        doc: value,
         name,
         tempo,
         tracks,
         clips,
         plugins,
-        ..
     } = parsed;
+    let value = Arc::new(value);
     r.ctx.supersede.post_project(&r.session, |ticket| {
         r.ctx.engine.post(move |mt| {
             if superseded(&ticket) {
@@ -62,7 +64,7 @@ fn project(r: &Request) -> Result<(), Malformed> {
             }
             ctx.broadcast_to(&session, json!({"type": "busy", "busy": true}));
             let started = Instant::now();
-            let changes = match mt.apply_project(&session, &doc) {
+            let changes = match mt.apply_project(&session, &value, &doc) {
                 Ok(changes) => changes,
                 Err(why) => {
                     say!("[project] apply failed: {why}");
@@ -142,7 +144,7 @@ fn tracks(r: &Request) -> Result<(), Malformed> {
                 );
             }
             // No `busy` and no `applied`: this path is incremental, and six announcements a second would drown the changeset.
-            if let Err(why) = mt.apply_tracks(&session, &json::dump(&plan)) {
+            if let Err(why) = mt.apply_tracks(&session, &plan) {
                 say!("[tracks] apply failed: {why}");
             }
         });

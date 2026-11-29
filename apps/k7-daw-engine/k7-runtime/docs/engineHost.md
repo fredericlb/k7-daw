@@ -20,7 +20,7 @@ language: all JUCE threading stays behind that API. Almost everything else here 
   already absolute). A build that throws or gets no Edit leaves the session `halfBuilt`, and
   the next `apply` rebuilds rather than diff against a baseline the Edit does not match.
 - `apply(target)` moves the engine to `target` by the smallest set of changes: it diffs
-  internally, applies incrementally — falling back to a full rebuild when a change requires
+  internally (and checks its list against the server's, which `diff.md` in the Rust server describes), applies incrementally — falling back to a full rebuild when a change requires
   it, such as a sample-rate change — updates the baseline, and returns the changeset for
   logging. Because `ProjectDoc` carries stable ids, the diff can say "track 'drums' gain
   changed" instead of tearing the graph down.

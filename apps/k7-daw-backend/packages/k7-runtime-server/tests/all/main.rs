@@ -2,6 +2,8 @@
 
 mod catalogue;
 mod cli;
+mod diff;
+mod diff_cases;
 mod doc_bounds;
 mod engine_abi;
 mod engine_abi_layout;
@@ -12,6 +14,7 @@ mod pairing_gate;
 mod pairing_loopback;
 mod pairing_store;
 mod plugin_units;
+mod project_baseline;
 mod project_socket;
 mod render_socket;
 mod server_hardening;

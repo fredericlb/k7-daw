@@ -33,7 +33,7 @@ fn header_fields(header: &str, name: &str) -> Vec<String> {
 fn the_top_table_is_k7_engine_h() {
     let header = crate::repo_file(&format!("{CAPI}/k7_engine.h"));
     assert_eq!(header_fields(&header, "K7EngineApi"), K7EngineApi::FIELDS);
-    assert!(header.contains("#define K7_ENGINE_ABI 1"));
+    assert!(header.contains("#define K7_ENGINE_ABI 2"));
     let areas = K7EngineApi::FIELDS.len() - 2;
     assert_eq!(
         std::mem::size_of::<K7EngineApi>(),

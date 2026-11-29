@@ -5,6 +5,7 @@
 //! format included, since every client and the conformance suite read it (`docs/abi.md`).
 
 pub mod cli;
+pub mod diff;
 pub mod doc;
 pub mod engine;
 pub mod entry;

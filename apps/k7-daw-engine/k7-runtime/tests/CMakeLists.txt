@@ -277,7 +277,8 @@ target_compile_definitions(studio_capi_tests PRIVATE
     JUCE_WEB_BROWSER=0
     DONT_SET_USING_JUCE_NAMESPACE=1)
 add_test(NAME studio_capi_tests COMMAND studio_capi_tests)
-set_tests_properties(studio_capi_tests PROPERTIES LABELS slow)
+# A difference between the two diffs fails the apply here (engine/capi/ProjectApi.cpp), where a release build only warns.
+set_tests_properties(studio_capi_tests PROPERTIES LABELS slow ENVIRONMENT K7_DIFF_SHADOW_FAIL=1)
 
 # --- DocReader tests ----------------------------------------------------------
 # The plain reader of the document the Rust server validated, held to the golden file its test writes: nlohmann only, fast.
@@ -290,6 +291,21 @@ target_link_libraries(studio_docreader_tests PRIVATE nlohmann_json::nlohmann_jso
 target_compile_definitions(studio_docreader_tests PRIVATE
     K7_GOLDEN_DOC="${CMAKE_CURRENT_SOURCE_DIR}/../../../k7-daw-backend/packages/k7-runtime-server/fixtures/project.validated.json")
 add_test(NAME studio_docreader_tests COMMAND studio_docreader_tests)
+
+# --- Diff shadow tests --------------------------------------------------------
+# The C++ diff held to the Rust one over the corpus the server's diff test writes: nlohmann only, fast.
+add_executable(studio_diffshadow_tests
+    DiffShadow_test.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../engine/DiffShadow.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../engine/DocReader.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../engine/ProjectDiff.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../engine/ProjectDoc.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../engine/Warnings.cpp)
+target_include_directories(studio_diffshadow_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../engine)
+target_link_libraries(studio_diffshadow_tests PRIVATE nlohmann_json::nlohmann_json)
+target_compile_definitions(studio_diffshadow_tests PRIVATE
+    K7_DIFF_CORPUS="${CMAKE_CURRENT_SOURCE_DIR}/../../../k7-daw-backend/packages/k7-runtime-server/fixtures/diff_corpus.json")
+add_test(NAME studio_diffshadow_tests COMMAND studio_diffshadow_tests)
 
 # --- State area tests ---------------------------------------------------------
 # The state area of the C ABI on a whole EngineHost (a real timer's frame), slow like the C ABI's own suite.

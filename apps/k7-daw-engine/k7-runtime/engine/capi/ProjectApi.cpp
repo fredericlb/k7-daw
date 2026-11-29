@@ -6,6 +6,7 @@
 
 #include "CApi.h"
 
+#include "../DiffShadow.h"
 #include "../DocReader.h"
 #include "../EngineHost.h"
 #include "../PathRoots.h"
@@ -14,6 +15,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include <cstdlib>
 #include <exception>
 #include <string>
 #include <utility>
@@ -56,11 +58,23 @@ int32_t failed(const char* what, void* ctx, K7StrEach error, const std::exceptio
     return 0;
 }
 
-int32_t apply(K7Host* h, K7Str session, K7Str docJson, void* ctx, K7StrEach change, K7StrEach error) {
+// The two diffs, held to each other: a failure where a build says so (tests, debug), a warning elsewhere.
+void checkShadow(const ProjectDiff& mine, K7Str rustJson) {
+    if (rustJson.len == 0) return;
+    const auto why = diffShadowMismatch(mine, nlohmann::json::parse(str(rustJson)));
+    if (why.empty()) return;
+#ifdef NDEBUG
+    if (std::getenv("K7_DIFF_SHADOW_FAIL") == nullptr) return warn("the C++ and the Rust diff disagree: " + why);
+#endif
+    throw std::runtime_error("the C++ and the Rust diff disagree: " + why);
+}
+
+int32_t apply(K7Host* h, K7Str session, K7Str docJson, K7Str changesJson, void* ctx, K7StrEach change, K7StrEach error) {
     try {
         const auto j = nlohmann::json::parse(str(docJson));
         const std::string id = str(session);
         const ProjectDiff changes = host(h)->apply(id, readDoc(j), "");
+        checkShadow(changes, changesJson);
         // The footswitch rides the slot's chain just applied, so it is bound only after a successful apply.
         if (id == EngineHost::kSlotSession) host(h)->setSlotFootswitch(readFootswitch(j));
         for (const auto& c : changes) give(change, ctx, describe(c));
@@ -76,7 +90,7 @@ void trackIds(K7Host* h, K7Str session, void* ctx, K7StrEach each) {
     });
 }
 
-int32_t applyTracks(K7Host* h, K7Str session, K7Str planJson, void* ctx, K7StrEach error) {
+int32_t applyTracks(K7Host* h, K7Str session, K7Str planJson, K7Str changesJson, void* ctx, K7StrEach error) {
     try {
         const auto plan = nlohmann::json::parse(str(planJson));
         const std::string id = str(session);
@@ -86,7 +100,7 @@ int32_t applyTracks(K7Host* h, K7Str session, K7Str planJson, void* ctx, K7StrEa
             if (index >= doc.tracks.size()) throw std::out_of_range("track index past the document");
             doc.tracks[index] = readTrack(step.at("track"));
         }
-        host(h)->apply(id, std::move(doc), "");
+        checkShadow(host(h)->apply(id, std::move(doc), ""), changesJson);
         return 1;
     } catch (const std::exception& e) {
         return failed("apply_tracks", ctx, error, e);
@@ -95,8 +109,12 @@ int32_t applyTracks(K7Host* h, K7Str session, K7Str planJson, void* ctx, K7StrEa
 
 void reset(K7Host* h, K7Str session) { guardVoid("reset", [&] { host(h)->reset(str(session)); }); }
 
+uint64_t baselineEpoch(K7Host* h, K7Str session) {
+    return guard<uint64_t>("baseline_epoch", 0, [&] { return host(h)->projectEpoch(str(session)); });
+}
+
 const K7ProjectApi kProject{
-    pathAllowed, warnUnder, standing, releaseSlot, apply, trackIds, applyTracks, reset,
+    pathAllowed, warnUnder, standing, releaseSlot, apply, trackIds, applyTracks, reset, baselineEpoch,
 };
 
 }  // namespace

@@ -4,6 +4,7 @@
 //! What a reader gets wrong: an `Engine` may outlive its host; once the host is destroyed a post is dropped and
 //! an answer is `None`, never a call into freed memory (`docs/abi.md` beside this crate).
 
+use crate::diff::Baselines;
 use crate::log::say;
 pub mod cli;
 pub mod fake;
@@ -146,6 +147,7 @@ impl Api {
         let inner = Inner {
             api: *self,
             host: RwLock::new(Some(HostPtr(ptr))),
+            baselines: Arc::new(Baselines::default()),
         };
         Some(Host {
             engine: Engine {
@@ -179,6 +181,8 @@ unsafe impl Sync for HostPtr {}
 struct Inner {
     api: Api,
     host: RwLock<Option<HostPtr>>,
+    /// Each session's last applied document, which the next diff starts from (`diff/baseline.rs`).
+    baselines: Arc<Baselines>,
 }
 
 /// The host's owner, on its message thread: it runs the loop, and destroying it ends every `Engine`'s reach.
@@ -225,15 +229,22 @@ pub struct Engine {
 struct Job {
     host: *mut K7Host,
     api: Api,
+    baselines: Arc<Baselines>,
     run: Box<dyn FnOnce(Mt<'_>) + Send>,
 }
 
 unsafe extern "C" fn run_job(ctx: *mut c_void) {
     let job = unsafe { Box::from_raw(ctx.cast::<Job>()) };
-    let Job { host, api, run } = *job;
+    let Job {
+        host,
+        api,
+        baselines,
+        run,
+    } = *job;
     let mt = Mt {
         host,
         api,
+        baselines,
         _on_thread: PhantomData,
     };
     if catch_unwind(AssertUnwindSafe(|| run(mt))).is_err() {
@@ -271,6 +282,7 @@ impl Engine {
         let ctx = Box::into_raw(Box::new(Job {
             host,
             api: self.inner.api,
+            baselines: self.inner.baselines.clone(),
             run: Box::new(job),
         }));
         unsafe { (self.inner.api.core().post)(host, Some(run_job), Some(drop_job), ctx.cast()) };
@@ -339,6 +351,7 @@ impl Engine {
 pub struct Mt<'a> {
     host: *mut K7Host,
     api: Api,
+    baselines: Arc<Baselines>,
     _on_thread: PhantomData<&'a ()>,
 }
 

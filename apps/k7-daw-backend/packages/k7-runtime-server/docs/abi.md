@@ -12,7 +12,7 @@ everything else on the server side is Rust.
 - **The C++ targets link the Rust server as a static library** (`link.md`); `k7-runtime`, Android's
   `libk7runtime.so` and iOS's `k7runtime.framework` keep their names and entry points, which call
   Rust's `serve`.
-- **Rust parses the `ProjectDoc`; the diff and the apply stay C++** (`project.md`).
+- **Rust parses the `ProjectDoc` and diffs it against the session's baseline; the apply stays C++** (`project.md`, `diff.md`).
 - **On a phone the server lives inside the engine library**, not in `k7-embed`: the engine is one
   library with one door.
 - **The wire is held byte for byte** for every installed client: the JSON as nlohmann prints it,

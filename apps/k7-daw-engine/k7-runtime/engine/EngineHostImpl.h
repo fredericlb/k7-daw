@@ -21,6 +21,7 @@
 #include "WaveformTap.h"
 
 #include <atomic>
+#include <cstdint>
 #include <cstdlib>
 #include <functional>
 #include <iostream>
@@ -67,8 +68,16 @@ struct ServerBehaviour : te::EngineBehaviour {
     const RenderPool pool;
 };
 
+// A number no session has had: the epochs are drawn from one counter, so a dropped session's is never reused.
+inline std::uint64_t nextProjectEpoch() {
+    static std::atomic<std::uint64_t> counter{0};
+    return ++counter;
+}
+
 // Everything belonging to ONE project, so it can exist N times where Impl holds what the MACHINE has one of; the ring is declared FIRST to die LAST, after the audio-thread plugin writing into it (docs/multiEdit.md).
 struct Session {
+    // Which life of this session's project it is: new for every session and every reset, so a baseline kept outside is told stale (docs/projectDiff.md).
+    std::uint64_t epoch = nextProjectEpoch();
     BroadcastTap broadcastRing;
     // …and one ring per RECORDER node, by plugin id, for the same reason and one more: a rebuild
     // of the chain around a node must not end the take it is writing (docs/recorder.md).

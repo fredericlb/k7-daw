@@ -5,7 +5,11 @@
 
 use super::ffi::{K7Host, K7Str, K7StrEach, K7Warning, K7WarningSink, collect, table};
 use super::{Api, Engine, Mt};
+use crate::diff::diff;
+use crate::wire::json;
+use serde_json::Value;
 use std::ffi::c_void;
+use std::sync::Arc;
 
 table! {
     /// `k7_engine_project.h`.
@@ -14,10 +18,11 @@ table! {
         warn: unsafe extern "C" fn(session: K7Str, subject: K7Str, message: K7Str),
         standing_warnings: unsafe extern "C" fn(session: K7Str, ctx: *mut c_void, each: K7WarningSink),
         release_slot: unsafe extern "C" fn(host: *mut K7Host) -> i32,
-        apply: unsafe extern "C" fn(host: *mut K7Host, session: K7Str, doc_json: K7Str, ctx: *mut c_void, change: K7StrEach, error: K7StrEach) -> i32,
+        apply: unsafe extern "C" fn(host: *mut K7Host, session: K7Str, doc_json: K7Str, changes_json: K7Str, ctx: *mut c_void, change: K7StrEach, error: K7StrEach) -> i32,
         track_ids: unsafe extern "C" fn(host: *mut K7Host, session: K7Str, ctx: *mut c_void, each: K7StrEach),
-        apply_tracks: unsafe extern "C" fn(host: *mut K7Host, session: K7Str, plan_json: K7Str, ctx: *mut c_void, error: K7StrEach) -> i32,
+        apply_tracks: unsafe extern "C" fn(host: *mut K7Host, session: K7Str, plan_json: K7Str, changes_json: K7Str, ctx: *mut c_void, error: K7StrEach) -> i32,
         reset: unsafe extern "C" fn(host: *mut K7Host, session: K7Str),
+        baseline_epoch: unsafe extern "C" fn(host: *mut K7Host, session: K7Str) -> u64,
     }
 }
 
@@ -69,29 +74,55 @@ impl Mt<'_> {
         self.api().project()
     }
 
-    /// Drops the slot's chain when it is loaded.
-    pub fn release_slot(&self) -> bool {
-        self.project()
-            .is_some_and(|p| unsafe { (p.release_slot)(self.host()) != 0 })
+    /// Which life of the session's project the engine is in; the baseline is trusted only within one.
+    fn epoch(&self, session: &str) -> u64 {
+        self.project().map_or(0, |p| unsafe {
+            (p.baseline_epoch)(self.host(), K7Str::of(session))
+        })
     }
 
-    /// Applies a validated document: each change described, or the reason it failed.
-    pub fn apply_project(&self, session: &str, doc_json: &str) -> Result<Vec<String>, String> {
+    /// Drops the slot's chain when it is loaded.
+    pub fn release_slot(&self) -> bool {
+        let released = self
+            .project()
+            .is_some_and(|p| unsafe { (p.release_slot)(self.host()) != 0 });
+        if released {
+            self.baselines.clear(crate::doc::SLOT_SESSION);
+        }
+        released
+    }
+
+    /// Applies a validated document (`value`, written as `text`) with the changes since the session's baseline:
+    /// each change described, or the reason it failed. The baseline is the document only when the engine took it.
+    pub fn apply_project(
+        &self,
+        session: &str,
+        value: &Arc<Value>,
+        text: &str,
+    ) -> Result<Vec<String>, String> {
         let Some(p) = self.project() else {
             return Err("the engine has no project area".into());
         };
+        let base = self.baselines.get(session, self.epoch(session));
+        let changes = diff(&base, value).to_json();
         let mut out = Applied::default();
         let ok = unsafe {
             (p.apply)(
                 self.host(),
                 K7Str::of(session),
-                K7Str::of(doc_json),
+                K7Str::of(text),
+                K7Str::of(&changes),
                 (&mut out as *mut Applied).cast(),
                 Some(push_change),
                 Some(set_error),
             )
         } != 0;
-        if ok { Ok(out.changes) } else { Err(out.error) }
+        if !ok {
+            return Err(out.error);
+        }
+        self.baselines
+            .adopt(session, value.clone(), self.epoch(session));
+        Ok(out.changes)
     }
 
     /// The ids of the tracks the session holds, in document order; empty when it holds no project.
@@ -103,29 +134,53 @@ impl Mt<'_> {
     }
 
     /// Replaces tracks by position (`[{"index":n,"track":{..}}]`, validated) and applies.
-    pub fn apply_tracks(&self, session: &str, plan_json: &str) -> Result<(), String> {
+    pub fn apply_tracks(&self, session: &str, plan: &Value) -> Result<(), String> {
         let Some(p) = self.project() else {
             return Err("the engine has no project area".into());
         };
+        let base = self.baselines.get(session, self.epoch(session));
+        let merged = Arc::new(merge_tracks(&base, plan)?);
+        let (plan_json, changes) = (json::dump(plan), diff(&base, &merged).to_json());
         let mut error = String::new();
         let ok = unsafe {
             (p.apply_tracks)(
                 self.host(),
                 K7Str::of(session),
-                K7Str::of(plan_json),
+                K7Str::of(&plan_json),
+                K7Str::of(&changes),
                 (&mut error as *mut String).cast(),
                 Some(set_reason),
             )
         } != 0;
-        if ok { Ok(()) } else { Err(error) }
+        if !ok {
+            return Err(error);
+        }
+        self.baselines.adopt(session, merged, self.epoch(session));
+        Ok(())
     }
 
     /// Forgets the project: plugins, edit and diff baseline.
     pub fn reset_project(&self, session: &str) {
+        self.baselines.clear(session);
         if let Some(p) = self.project() {
             unsafe { (p.reset)(self.host(), K7Str::of(session)) }
         }
     }
+}
+
+/// The baseline with each plan track put at its index: what the engine's own merge makes of `current`.
+fn merge_tracks(base: &Value, plan: &Value) -> Result<Value, String> {
+    let mut doc = base.clone();
+    let tracks = doc["tracks"]
+        .as_array_mut()
+        .ok_or("track index past the document")?;
+    for step in plan.as_array().into_iter().flatten() {
+        let slot = step["index"]
+            .as_u64()
+            .and_then(|i| tracks.get_mut(i as usize));
+        *slot.ok_or("track index past the document")? = step["track"].clone();
+    }
+    Ok(doc)
 }
 
 /// What `apply` hands back through its one context: the changes, or the reason.

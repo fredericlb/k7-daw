@@ -107,6 +107,10 @@ void askAreas(void* ctx) {
     project.track_ids(a->host, of(session), &ids, collect);
     CHECK(ids.empty());
     CHECK(project.release_slot(a->host) == 0);
+    // A session nobody made has no life yet, and forgetting it makes none: the server's baseline stays empty.
+    CHECK(project.baseline_epoch(a->host, of(session)) == 0);
+    project.reset(a->host, of(session));
+    CHECK(project.baseline_epoch(a->host, of(session)) == 0);
     CHECK(transport.is_playing(a->host, of(session)) == 0);
     int32_t armed = -1;
     std::string reason;

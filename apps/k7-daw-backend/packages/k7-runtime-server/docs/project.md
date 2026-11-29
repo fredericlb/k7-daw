@@ -6,7 +6,8 @@ engine's side is the `project` and `transport` areas of the ABI (`abi.md`).
 ## Rust validates, C++ reads
 
 The document is parsed, bounded, deduplicated and path-checked on the socket's task, then handed to the engine as
-JSON that `engine/DocReader.cpp` reads with no check of its own. The diff and the apply stay C++.
+JSON that `engine/DocReader.cpp` reads with no check of its own, with the list of changes since the session's
+baseline (`diff.md`). The apply stays C++.
 
 - **The wire is a trust boundary.** The engine binds every interface under the supervisor, so a number Tracktion
   divides by or loops over is bounded where it arrives, and nowhere after. A reader that also checked would be a
