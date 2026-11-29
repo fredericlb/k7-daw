@@ -10,10 +10,7 @@ import type {
   EnterAction,
   FormArg,
   Indices,
-  MenuChoiceAnswer,
   Offered,
-  PrefsAnswer,
-  PrefsView,
   Scores,
   Step,
   StepCommand,
@@ -34,13 +31,9 @@ export type {
   EnterAction,
   FormArg,
   Offered,
-  PrefsView,
   Step,
   StepCommand,
 };
-
-/** The page's per-command overrides, keyed by the canonical line (apps/k7-daw-frontend/src/commandPrefs docs). */
-export type Prefs = Record<string, object>;
 
 // ---- fuzzy and the rankings ------------------------------------------------
 
@@ -241,111 +234,6 @@ export function stepSentence(
         : value;
   return `${step.sentence} · ${subject}`;
 }
-
-// ---- what a person made of the catalogue -----------------------------------
-
-type Like = { canonical: string; readable?: string };
-
-const likes = (commands: readonly Like[]): Like[] =>
-  commands.map((c) => ({
-    canonical: c.canonical,
-    ...(c.readable !== undefined ? { readable: c.readable } : {}),
-  }));
-
-/** Each command's group, plural flag and label, and every entity present: one call for the whole settings page. */
-export const prefsView = (
-  commands: readonly Like[],
-  prefs: Prefs,
-  locale: string,
-): PrefsView =>
-  call<PrefsView>({
-    op: "ui.prefs_view",
-    args: { commands: likes(commands), prefs, locale },
-  });
-
-/** The catalogue as this person arranged it: placed commands first by `order`, the rest in catalogue order. */
-export function orderCommands<T extends Like>(
-  commands: readonly T[],
-  prefs: Prefs,
-): T[] {
-  return call<Indices>({
-    op: "ui.order_commands",
-    args: { commands: likes(commands), prefs },
-  }).indices.map((i) => commands[i] as T);
-}
-
-/** Move `canonical` one place up or down: it renumbers the whole list. */
-export const moveCommand = <P extends Prefs>(
-  commands: readonly Like[],
-  prefs: P,
-  canonical: string,
-  by: -1 | 1,
-): P =>
-  call<PrefsAnswer>({
-    op: "ui.move_command",
-    args: { commands: likes(commands), prefs, canonical, by },
-  }).prefs as P;
-
-/** Set fields of one command's entry; an undefined or empty one is taken back, and an entry left empty is dropped. */
-export const setCommandPref = <P extends Prefs>(
-  prefs: P,
-  canonical: string,
-  patch: object,
-): P =>
-  call<PrefsAnswer>({
-    op: "ui.set_command_pref",
-    args: {
-      prefs,
-      canonical,
-      patch: Object.fromEntries(
-        Object.entries(patch).map(([k, v]) => [k, v === undefined ? null : v]),
-      ),
-    },
-  }).prefs as P;
-
-/** Say where a right-click may offer a command, in the spelling that says the least. */
-export const setMenuEntities = <P extends Prefs>(
-  prefs: P,
-  canonical: string,
-  catalogue: readonly string[] | undefined,
-  next: readonly string[],
-  all: readonly string[],
-): P =>
-  call<PrefsAnswer>({
-    op: "ui.set_menu_entities",
-    args: {
-      prefs,
-      canonical,
-      ...(catalogue ? { catalogue: [...catalogue] } : {}),
-      next: [...next],
-      all: [...all],
-    },
-  }).prefs as P;
-
-/** Name a command in one language, leaving the others. */
-export const setCommandLabel = <P extends Prefs>(
-  prefs: P,
-  canonical: string,
-  locale: string,
-  text: string,
-): P =>
-  call<PrefsAnswer>({
-    op: "ui.set_command_label",
-    args: { prefs, canonical, locale, text },
-  }).prefs as P;
-
-/** Which entities a command is offered on as things stand; null meaning "wherever it fits". */
-export const menuChoice = <E extends string = string>(
-  pref: object | undefined,
-  catalogue: readonly E[] | undefined,
-): E[] | null =>
-  call<MenuChoiceAnswer>({
-    op: "ui.menu_choice",
-    args: {
-      ...(pref ? { pref } : {}),
-      ...(catalogue ? { catalogue: [...catalogue] } : {}),
-    },
-  }).entities as E[] | null;
 
 /** The verbs catalogue as the palette lists it: every command with each argument class, provider and clue. */
 export const verbCatalogue = (): unknown[] =>

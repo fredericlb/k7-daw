@@ -102,7 +102,7 @@ These follow from the configuration and the checks above.
 | Convention | Enforced by |
 |---|---|
 | Formatting: 2 spaces, 80 columns, double quotes, LF line endings | Biome, `.gitattributes` |
-| Icons come from `@studio/ui/icons`, never `lucide-react` directly. A component that resolves an icon by name at runtime uses `@studio/ui/icons/all`, which is loaded as its own chunk (see `apps/k7-daw-frontend/src/lucideIcons.ts`). | Biome `noRestrictedImports` |
+| Icons come from `@studio/ui/icons`, never `lucide-react` directly. A component that resolves an icon by name at runtime uses `@studio/ui/icons/all`, which is loaded as its own chunk (see `apps/k7-daw-frontend/packages/ui/docs/icons.md`). | Biome `noRestrictedImports` |
 | File header of at most 10 lines: what the file does, and what a reader would get wrong | `lint:comments` |
 | One-line comments in the body; longer rationale goes to a documentation page | `lint:comments` |
 | Comments and documentation in English | `lint:comments` |

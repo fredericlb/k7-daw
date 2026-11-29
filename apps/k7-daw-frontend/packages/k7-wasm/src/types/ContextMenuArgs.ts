@@ -5,6 +5,5 @@ import type { MenuCtx } from "./MenuCtx";
 export type ContextMenuArgs = {
   ctx: MenuCtx;
   commands: Array<CommandInfo>;
-  prefs: Record<string, unknown>;
   locale: string;
 };

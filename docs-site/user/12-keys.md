@@ -1,6 +1,6 @@
 # Keyboard shortcuts
 
-Every shortcut in k7 **runs a command**, the same line you could type in the command bar. A key and its command can therefore never disagree, and you can rebind the simple ones (see [Settings](./16-settings.md)). The tooltips of buttons show the key currently bound to them.
+Every shortcut in k7 **runs a command**, the same line you could type in the command bar. A key and its command can therefore never disagree. The tooltips of buttons show the key currently bound to them.
 
 Moving a caret or growing a selection is not a command: those keys belong to the view that has the caret, and are listed at the end of this page.
 
@@ -8,7 +8,7 @@ Moving a caret or growing a selection is not a command: those keys belong to the
 
 - While you type in a text field (the command bar, a rename box, the editor), every key goes to the field.
 - While a button, link or dropdown has the focus, only the transport keys and `Esc` reach k7; `Enter` stays the button's.
-- The Commands settings page and the module builder take the keyboard for themselves while they are open.
+- The module builder takes the keyboard for itself while it is open.
 - `Ctrl` is `⌘` on a Mac for the chords below. Other chords (`Ctrl+1`, `Alt+…`) are left to the browser.
 
 ## Opening the command bar
@@ -113,7 +113,3 @@ When two views could take the same letter, the one in front wins: the piano roll
 | Command bar | see [The command bar](./11-command-bar.md) | |
 | Help page | `Esc` | Back to the editor |
 | Settings panel | `Esc` | Close |
-
-## Changing a key
-
-In the Commands settings page (`ui settings commands`) you can give any command a key, take its default key away, or move a key to another command. Only plain one-key shortcuts can be changed this way; the keys that depend on where the caret is (`m`, `s`, `r`, `e`, `Esc`, the tool and mode letters…) stay as listed above. A key you give to a command is taken from the command that had it. Your keys are saved with your account and work in every browser you use, including a second device driving a surface.

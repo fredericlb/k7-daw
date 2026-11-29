@@ -25,9 +25,9 @@ The front's address is the desktop app's or phone's loopback port, or `K7_FRONT_
 
 One small JSON file per user, named by a slug and a hash of the session's user, written beside then renamed so a crash never leaves a file that reads as empty. The folder is `STUDIO_PREFS_DIR` or `~/.studio/prefs/k7`. `GET` and `PUT /api/preferences` serve it; a PUT replaces the document wholesale (so a field can be cleared).
 
-The **schema in `apps/k7-daw-backend/packages/k7-front/src/prefs_schema.rs` is the gate**, not a description: it declares `engineId` and `commands` (and two legacy fields kept so a stored document still passes).
+The **schema in `apps/k7-daw-backend/packages/k7-front/src/prefs_schema.rs` is the gate**, not a description: it declares `engineId`, `playbackTarget` and `favorites`. A `commands` key in a stored document is accepted on a save and dropped (`RETIRED`), so an old document never fails.
 
-A field the browser sends and the schema does not declare is refused with a 400 naming it, rather than silently stripped. Widening `K7Prefs` in `apps/k7-daw-frontend/src/api.ts` is therefore only half of adding a preference; the other half is this schema. `engineId` is an id and never an address, since an engine's address changes between networks.
+A field the browser sends and the schema does not declare is refused with a 400 naming it, rather than silently stripped. Adding a preference is therefore this schema first, then the page. `engineId` is an id and never an address, since an engine's address changes between networks.
 
 These are the **account's** preferences. The machine's own (vim mode, the audio device, channel labels) are the file service's `/preferences`, on the engine's machine.
 

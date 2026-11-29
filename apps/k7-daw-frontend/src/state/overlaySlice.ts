@@ -1,5 +1,5 @@
 // overlaySlice.ts — what is open OVER the panes: the right-click menu, the pickers, the tap-chain
-// and curve popins, the commands page, the assembly builder, the undo confirm. Opened from many
+// and curve popins, the assembly builder, the undo confirm. Opened from many
 // places (commands, cards, the graph's gestures) and drawn in one (shell/ShellOverlays.tsx).
 
 import type { MenuItem } from "../contextMenu";
@@ -64,9 +64,6 @@ export interface OverlaySlice {
   setCurveEdit: Setter<CurveEdit | null>;
   assetPicker: AssetPickerState | null;
   setAssetPicker: Setter<AssetPickerState | null>;
-  /** The command catalogue, the one settings screen still drawn as a full PAGE. */
-  commandsPage: boolean;
-  setCommandsPage: Setter<boolean>;
   /** The assembly TEMPLATE open in its builder. */
   assemblyBuilder: { file: string; folder: string } | null;
   setAssemblyBuilder: Setter<{ file: string; folder: string } | null>;
@@ -107,8 +104,6 @@ export function overlaySlice(set: SliceSet<OverlaySlice>): OverlaySlice {
     setCurveEdit: setterOf(set, "curveEdit"),
     assetPicker: null,
     setAssetPicker: setterOf(set, "assetPicker"),
-    commandsPage: false,
-    setCommandsPage: setterOf(set, "commandsPage"),
     assemblyBuilder: null,
     setAssemblyBuilder: setterOf(set, "assemblyBuilder"),
     assemblyUnlocked: false,

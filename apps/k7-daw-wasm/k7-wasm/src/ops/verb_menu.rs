@@ -4,7 +4,6 @@
 use crate::error::WasmError;
 use crate::ops::write;
 use serde::{Deserialize, Serialize};
-use serde_json::{Map, Value};
 use verbs::palette::CommandInfo;
 use verbs::ui::home::{self, HomeContext, HomeRow, Parsed, Resolved, WorkspaceRef};
 use verbs::ui::menu::{self, Item, MenuCtx, MenuTarget, NodeMenuTarget, TabGroup, TabRow, Text};
@@ -15,8 +14,6 @@ use verbs::ui::palette::{self, ArgSource, LocalCommand, PaletteRow, ShellLists};
 pub struct ContextMenuArgs {
     pub ctx: MenuCtx,
     pub commands: Vec<CommandInfo>,
-    #[cfg_attr(feature = "ts", ts(type = "Record<string, unknown>"))]
-    pub prefs: Map<String, Value>,
     pub locale: String,
 }
 
@@ -175,7 +172,7 @@ pub enum MenuRequest {
 pub fn dispatch(request: MenuRequest, out: &mut Vec<u8>) -> Result<(), WasmError> {
     match request {
         MenuRequest::ContextMenu(a) => {
-            let items: Vec<Item> = menu::context_menu(&a.ctx, &a.commands, &a.prefs, &a.locale);
+            let items: Vec<Item> = menu::context_menu(&a.ctx, &a.commands, &a.locale);
             write(out, &items)
         }
         MenuRequest::WithAmbient(a) => write(out, &menu::with_ambient(a.ctx)),

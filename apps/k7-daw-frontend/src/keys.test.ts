@@ -6,14 +6,11 @@ import { describe, expect, it } from "vitest";
 import {
   blurOnClick,
   type ConditionCtx,
-  commandKeyMap,
-  effectiveKeys,
-  KEY_NONE,
   KEYS,
-  keyForCommand,
   keyToken,
   resolveBinding,
   resolveToken,
+  SIMPLE_KEYS,
   shortcutsByCommand,
 } from "./keys";
 import type { Pane } from "./routes";
@@ -119,13 +116,13 @@ describe("the clipboard keys", () => {
   it("Backspace deletes, on a clip grid and on the timeline in front, and nowhere else", () => {
     const ev = (init: Partial<KeyboardEvent>) => init as KeyboardEvent;
     expect(keyToken(ev({ key: "Backspace" }))).toBe("backspace");
-    expect(
-      resolveToken("backspace", { clip_grid: "1" }, effectiveKeys({})),
-    ).toBe("selection delete");
-    expect(
-      resolveToken("backspace", { timeline_active: "1" }, effectiveKeys({})),
-    ).toBe("selection delete");
-    expect(resolveToken("backspace", {}, effectiveKeys({}))).toBeFalsy();
+    expect(resolveToken("backspace", { clip_grid: "1" })).toBe(
+      "selection delete",
+    );
+    expect(resolveToken("backspace", { timeline_active: "1" })).toBe(
+      "selection delete",
+    );
+    expect(resolveToken("backspace", {})).toBeFalsy();
     expect(shortcutsByCommand()["selection delete"]).toBe("Backspace");
   });
 });
@@ -138,22 +135,15 @@ describe("the page walk", () => {
     expect(keyToken(ev({ key: "Tab" }))).toBeNull();
     expect(keyToken(ev({ key: "Tab", shiftKey: true }))).toBeNull();
     expect(KEYS.tab).toBeUndefined();
-    expect(effectiveKeys({}).tab).toBeUndefined();
+    expect(SIMPLE_KEYS.tab).toBeUndefined();
   });
 
   it("F6 walks forward and Shift+F6 back", () => {
     expect(keyToken(ev({ key: "F6" }))).toBe("f6");
     expect(keyToken(ev({ key: "F6", shiftKey: true }))).toBe("shift+f6");
-    const eff = effectiveKeys({});
-    expect(resolveToken("f6", {}, eff)).toBe("ui focus next");
-    expect(resolveToken("shift+f6", {}, eff)).toBe("ui focus prev");
+    expect(resolveToken("f6", {})).toBe("ui focus next");
+    expect(resolveToken("shift+f6", {})).toBe("ui focus prev");
     expect(shortcutsByCommand()["ui focus next"]).toBe("F6");
-  });
-
-  it("ignores a stored Tab assignment rather than leaving the command keyless", () => {
-    const eff = effectiveKeys({ "ui focus next": { key: "tab" } });
-    expect(eff.tab).toBeUndefined();
-    expect(resolveToken("f6", {}, eff)).toBe("ui focus next");
   });
 
   it("steps round the ring both ways, and onto it from the editor", () => {
@@ -166,70 +156,27 @@ describe("the page walk", () => {
   });
 });
 
-// The person's own keymap: assignments move a shortcut rather than doubling it, steals are total, and the conditional bindings stay the app's.
-describe("effectiveKeys / resolveToken", () => {
-  it("an assignment moves the command — the new token runs it, the default goes dead", () => {
-    const eff = effectiveKeys({ "transport toggle": { key: "p" } });
-    expect(resolveToken("p", {}, eff)).toBe("transport toggle");
-    expect(resolveToken("space", {}, eff)).toBeNull();
-  });
-
-  it("an assignment steals a taken token — the loser has no key at all afterwards", () => {
-    const prefs = { "ui help": { key: "v" } }; // v is `ui select`'s by default
-    const eff = effectiveKeys(prefs);
-    expect(resolveToken("v", {}, eff)).toBe("ui help");
-    expect(keyForCommand("ui select", prefs)).toBeUndefined();
-  });
-
-  it("KEY_NONE takes a default away without giving another", () => {
-    const eff = effectiveKeys({ "transport rewind": { key: KEY_NONE } });
-    expect(resolveToken("enter", {}, eff)).toBeNull();
+describe("resolveToken", () => {
+  it("the simple map answers first", () => {
+    expect(resolveToken("space", {})).toBe("transport toggle");
   });
 
   it("the conditional bindings stay the app's — the esc ladder resolves as ever", () => {
-    const eff = effectiveKeys({ "transport toggle": { key: "p" } });
-    expect(resolveToken("esc", {}, eff)).toBe("ui close");
-  });
-
-  it("keyForCommand reads the person's key first, and the default without prefs", () => {
-    expect(
-      keyForCommand("transport toggle", { "transport toggle": { key: "p" } }),
-    ).toBe("p");
-    expect(keyForCommand("transport toggle")).toBe("space");
-  });
-
-  it("commandKeyMap answers every plain command as a per-command scan of the table would", () => {
-    const prefs = { "ui help": { key: "v" } };
-    const map = commandKeyMap(prefs);
-    for (const [, b] of Object.entries(KEYS))
-      if (typeof b === "string")
-        expect(map.get(b)).toBe(keyForCommandByScan(b, prefs));
+    expect(resolveToken("esc", {})).toBe("ui close");
   });
 });
 
-/** The scan `commandKeyMap` replaced, kept here as its oracle. */
-function keyForCommandByScan(
-  command: string,
-  prefs: Parameters<typeof effectiveKeys>[0],
-): string | undefined {
-  const eff = effectiveKeys(prefs);
-  return Object.keys(eff).find((k) => eff[k] === command);
-}
-
 /** The tools: three keys and one rung of the ladder, all conditional on the timeline OWNING the keys. */
 describe("the timeline's tools", () => {
-  const eff = effectiveKeys({});
-
   it("picks a tool up only while the timeline is active", () => {
     const on = { timeline_active: "1" };
-    expect(resolveToken("b", on, eff)).toBe("ui tool cut");
-    expect(resolveToken("d", on, eff)).toBe("ui tool erase");
-    expect(resolveToken("a", on, eff)).toBe("ui tool pointer");
+    expect(resolveToken("b", on)).toBe("ui tool cut");
+    expect(resolveToken("d", on)).toBe("ui tool erase");
+    expect(resolveToken("a", on)).toBe("ui tool pointer");
   });
 
   it("goes quiet elsewhere, rather than changing a surface you are not looking at", () => {
-    for (const t of ["a", "b", "d"])
-      expect(resolveToken(t, {}, eff)).toBeNull();
+    for (const t of ["a", "b", "d"]) expect(resolveToken(t, {})).toBeNull();
   });
 
   it("puts the tool down on Escape, under the two overlays and OVER the fullscreen rung", () => {
@@ -254,27 +201,24 @@ describe("the timeline's tools", () => {
 
 /** The waveform: three views that are also three gestures, so one verb sets both (waveMode.ts). */
 describe("the waveform's views", () => {
-  const eff = effectiveKeys({});
   const open = { wave_open: "1" };
 
   it("reaches all three only while an audio clip is open", () => {
-    expect(resolveToken("o", open, eff)).toBe("ui wave onsets");
-    expect(resolveToken("w", open, eff)).toBe("ui wave warp");
-    expect(resolveToken("a", open, eff)).toBe("ui wave standard");
+    expect(resolveToken("o", open)).toBe("ui wave onsets");
+    expect(resolveToken("w", open)).toBe("ui wave warp");
+    expect(resolveToken("a", open)).toBe("ui wave standard");
   });
 
   it("goes quiet with no waveform on screen", () => {
-    for (const t of ["o", "w"]) expect(resolveToken(t, {}, eff)).toBeNull();
+    for (const t of ["o", "w"]) expect(resolveToken(t, {})).toBeNull();
   });
 
   /** `a` is shared: the clip pane in front wins, which is the rule its other verbs already follow. */
   it("gives `a` to the waveform over the timeline's arrow", () => {
-    expect(resolveToken("a", { ...open, timeline_active: "1" }, eff)).toBe(
+    expect(resolveToken("a", { ...open, timeline_active: "1" })).toBe(
       "ui wave standard",
     );
-    expect(resolveToken("a", { timeline_active: "1" }, eff)).toBe(
-      "ui tool pointer",
-    );
+    expect(resolveToken("a", { timeline_active: "1" })).toBe("ui tool pointer");
   });
 
   it("backs out to standard on Escape, above the timeline's tool rung", () => {
@@ -290,28 +234,25 @@ describe("the waveform's views", () => {
 
 /** The piano roll: three modes, and the two letters it SHARES with the surfaces behind it. */
 describe("the piano roll's modes", () => {
-  const eff = effectiveKeys({});
   const open = { roll_open: "1" };
 
   it("reaches all three only while a roll is open", () => {
-    expect(resolveToken("a", open, eff)).toBe("ui roll select");
-    expect(resolveToken("n", open, eff)).toBe("ui roll create");
-    expect(resolveToken("d", open, eff)).toBe("ui roll remove");
+    expect(resolveToken("a", open)).toBe("ui roll select");
+    expect(resolveToken("n", open)).toBe("ui roll create");
+    expect(resolveToken("d", open)).toBe("ui roll remove");
   });
 
   it("goes quiet with no roll on screen", () => {
-    expect(resolveToken("n", {}, eff)).toBeNull();
+    expect(resolveToken("n", {})).toBeNull();
   });
 
   /** `a` is the neutral one on all three surfaces and `d` takes something away on two — the pane in FRONT wins. */
   it("takes `a` and `d` from the timeline, and `a` from the waveform", () => {
     const all = { ...open, wave_open: "1", timeline_active: "1" };
-    expect(resolveToken("a", all, eff)).toBe("ui roll select");
-    expect(resolveToken("d", all, eff)).toBe("ui roll remove");
+    expect(resolveToken("a", all)).toBe("ui roll select");
+    expect(resolveToken("d", all)).toBe("ui roll remove");
     // …and hands them back when no roll is drawn.
-    expect(resolveToken("d", { timeline_active: "1" }, eff)).toBe(
-      "ui tool erase",
-    );
+    expect(resolveToken("d", { timeline_active: "1" })).toBe("ui tool erase");
   });
 
   it("backs out to select on Escape, above every other mode rung", () => {

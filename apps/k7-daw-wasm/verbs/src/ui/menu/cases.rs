@@ -3,7 +3,6 @@
 
 use super::{Entry, Item, MenuCtx, Text, build, quote_arg};
 use crate::palette::CommandInfo;
-use crate::ui::prefs::Prefs;
 use song_edit::chain_item_edit::timeline_lane_of;
 
 /// One argument the clicked thing can answer, in the order the command asks: the precise provider, or the scalar's class.
@@ -71,7 +70,7 @@ fn num(n: f64) -> String {
     if n == 0.0 { "0".to_owned() } else { format!("{n}") }
 }
 
-pub(super) fn menu(ctx: &MenuCtx, commands: &[CommandInfo], prefs: &Prefs, locale: &str) -> Vec<Item> {
+pub(super) fn menu(ctx: &MenuCtx, commands: &[CommandInfo], locale: &str) -> Vec<Item> {
     let from = |slots: &[Slot]| from_catalogue(commands, slots);
     let also: &[&str] = match ctx {
         MenuCtx::Module { rack: Some(true), .. } => &["rack"],
@@ -79,8 +78,8 @@ pub(super) fn menu(ctx: &MenuCtx, commands: &[CommandInfo], prefs: &Prefs, local
         MenuCtx::CurvePoint { module: Some(_), .. } => &["param"],
         _ => &[],
     };
-    // Bound once, so no case can forget the prefs or the head, which would ignore what someone turned off.
-    let offer = |entries: Vec<Entry>| build(commands, entries, prefs, ctx.clicked_head(), locale, ctx.entity(), also);
+    // Bound once, so no case can forget the head or the placement filter.
+    let offer = |entries: Vec<Entry>| build(commands, entries, ctx.clicked_head(), locale, ctx.entity(), also);
     let ui_file = |arg: &str, help: &str| Entry::new("ui file").arg(arg).help(msg(help));
     match ctx {
         MenuCtx::Tap { id, symbol } => {

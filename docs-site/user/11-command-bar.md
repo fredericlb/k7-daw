@@ -72,10 +72,6 @@ Commands that only change what you see (pages, panels, tools, zoom, language…)
 
 The full list of commands is in the [Command reference](./13-command-reference-song.md) and its [second part](./14-command-reference-graph.md).
 
-## Your own names, icons, keys and order
-
-The **Commands** settings page lets you rename any command, give it an icon, give it a key, choose which right-click menus offer it and reorder how menus list them. See [Settings](./16-settings.md).
-
 ## On the home page
 
 The home page (the list of workspaces and projects) has its own small command bar with the commands that make sense there: `project new`, `project copy`, `project rename`, `project delete init` then `project delete confirm`, and `system workspace new`. They are described in the Getting started section.

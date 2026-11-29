@@ -57,35 +57,8 @@ fn strings(v: &Value) -> Result<Value, String> {
     }
 }
 
-fn command(v: &Value) -> Result<Value, String> {
-    let Value::Object(o) = v else {
-        return Err(expected("object", v));
-    };
-    let mut out = Map::new();
-    let mut issues = Vec::new();
-    field(o, "label", &mut out, &mut issues, |l| match l {
-        Value::String(_) => Ok(l.clone()),
-        Value::Object(m) if m.values().all(Value::is_string) => Ok(l.clone()),
-        _ => Err("Invalid input".into()),
-    });
-    field(o, "icon", &mut out, &mut issues, string);
-    field(o, "order", &mut out, &mut issues, |n| {
-        n.is_number()
-            .then(|| n.clone())
-            .ok_or_else(|| expected("number", n))
-    });
-    field(o, "key", &mut out, &mut issues, string);
-    field(o, "menu", &mut out, &mut issues, |m| match m {
-        Value::Bool(_) => Ok(m.clone()),
-        Value::Array(items) if items.iter().all(Value::is_string) => Ok(m.clone()),
-        _ => Err("Invalid input".into()),
-    });
-    if issues.is_empty() {
-        Ok(Value::Object(out))
-    } else {
-        Err(issues.join("; "))
-    }
-}
+/// Keys a stored document may still carry: a save accepts and drops them, so an old document never fails to save.
+pub const RETIRED: [&str; 1] = ["commands"];
 
 /// The document zod would keep, or its issues joined with "; ", as the route words a 400.
 pub fn parse(sent: &Value) -> Result<Map<String, Value>, String> {
@@ -95,16 +68,6 @@ pub fn parse(sent: &Value) -> Result<Map<String, Value>, String> {
     let mut out = Map::new();
     let mut issues = Vec::new();
     field(o, "engineId", &mut out, &mut issues, string);
-    field(o, "commands", &mut out, &mut issues, |c| {
-        let Value::Object(m) = c else {
-            return Err(expected("record", c));
-        };
-        let mut kept = Map::new();
-        for (k, v) in m {
-            kept.insert(k.clone(), command(v)?);
-        }
-        Ok(Value::Object(kept))
-    });
     field(o, "playbackTarget", &mut out, &mut issues, string);
     field(o, "favorites", &mut out, &mut issues, strings);
     if issues.is_empty() {
@@ -138,12 +101,21 @@ mod tests {
 
     #[test]
     fn keeps_the_schema_order_and_strips_nested_strangers() {
-        let sent = json!({ "favorites": ["a"], "commands": { "x": { "menu": false, "icon": "i", "extra": 1 } }, "engineId": "e" });
+        let sent = json!({ "favorites": ["a"], "playbackTarget": "p", "engineId": "e" });
         let kept = parse(&sent).unwrap();
         assert_eq!(
             Value::Object(kept).to_string(),
-            r#"{"engineId":"e","commands":{"x":{"icon":"i","menu":false}},"favorites":["a"]}"#
+            r#"{"engineId":"e","playbackTarget":"p","favorites":["a"]}"#
         );
+    }
+
+    #[test]
+    fn a_retired_key_of_an_old_document_is_dropped_whatever_it_holds() {
+        let kept =
+            parse(&json!({ "engineId": "e", "commands": { "x": { "menu": false, "order": 2 } } }))
+                .unwrap();
+        assert_eq!(Value::Object(kept).to_string(), r#"{"engineId":"e"}"#);
+        assert!(parse(&json!({ "commands": 5 })).unwrap().is_empty());
     }
 
     #[test]

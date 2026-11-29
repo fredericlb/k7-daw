@@ -49,18 +49,6 @@ export const PANEL_COMMANDS: LocalCommand[] = [
     en: "Open the project's settings — its mix console",
     fr: "Ouvrir les réglages du projet — sa console de mix",
   }),
-  {
-    // A full PAGE, a catalogue not being orderable in a 24rem column — see components/SettingsPanel.tsx.
-    name: "ui settings commands",
-    readable: {
-      en: "Rename, reorder and rebind the commands",
-      fr: "Renommer, réordonner et relier les commandes",
-    },
-    run: (ctx) => {
-      ctx.setCommandsPage(true);
-      return true;
-    },
-  },
   // The workspace's set lists — what they open belongs to the WORKSPACE (docs/playlists.md).
   toggle("playlists", {
     en: "Open or close this workspace's playlists",

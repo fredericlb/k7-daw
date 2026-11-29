@@ -5,7 +5,6 @@ k7 has three places for settings, depending on what they belong to:
 | Where | Opens with | Holds |
 |---|---|---|
 | **Settings panel** in the editor | the cog at the right of the footer, or `ui settings` | Editor, I/O, project and account |
-| **Commands page** | the ⌘ button at the top of the settings panel, or `ui settings commands` | Your names, icons, keys and menus for commands |
 | **Settings page** on the home page | `/settings`, from the user menu | What a browser may change on this device: language, separation chains, AI key, identity, paired devices |
 | **Engine page** on the home page | `/settings/engine`, from the user menu | The engine of this device: on the desktop app, this computer's engine; in the phone app, the phone's |
 
@@ -13,7 +12,6 @@ Where each setting is **kept** matters:
 
 | Setting | Kept |
 |---|---|
-| Command names, icons, keys, menus and order | On this device: the same in every browser open on it |
 | Interface language | In this browser only |
 | Vim mode | On the machine that holds your files |
 | AI key and model | On this device; the key is never shown again |
@@ -43,19 +41,6 @@ The device's identity, and:
 - **Engine** (`ui engine`) — the engine's settings page,
 - **Quit workspace** (`ui workspace quit`),
 - **Language** — English or Français.
-
-## The Commands page
-
-`ui settings commands` opens a full page listing every command, filterable by the thing it acts on (track, event, node…) and by text. For each command you can:
-
-- **Rename it**, separately in each language. Your name replaces the sentence the command bar lists and the label of right-click menus.
-- **Give it an icon**, shown in menus.
-- **Bind a key**: click the key field, then press a key. `Esc` cancels, `Backspace` removes the key (including a default one), `Shift` combines with the key, and `Ctrl`, `⌘` and `Alt` chords stay the browser's. A key given to a command is taken from the command that had it.
-- **Choose the right-click menus** that offer it (tracks, events, nodes, the ruler…), or none.
-- **Move it up or down** to set the order menus list commands in.
-- **Give it back to the app**: drop your changes for that command.
-
-The page edits a draft: **Save** writes it to your account; leaving with unsaved changes asks first. Only plain one-key shortcuts can be rebound; the context-dependent keys listed in [Keyboard shortcuts](./12-keys.md) stay as they are.
 
 ## The home page's Settings page
 

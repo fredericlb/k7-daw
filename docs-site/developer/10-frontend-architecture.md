@@ -32,7 +32,6 @@ The project is the router's **basename** (`projectBasename`), so the router can 
 | Palette catalogue, local commands | `src/palette.ts`, `src/localCommands.ts`, `src/argOptions.ts`, `src/fuzzy.ts`, `src/recentCommands.ts` |
 | Command bar form | `src/commandFill.ts`, `src/components/CommandBar.tsx`, `src/components/CommandParams.tsx` |
 | Right-click menu | `src/contextMenu.ts`, `src/menuTabs.ts`, `src/menuConfirm.ts`, `src/components/ContextMenu.tsx` |
-| Per-person command layer | `src/commandPrefs.ts`, `src/components/CommandsSettings.tsx` |
 | Overlays and Escape | `src/popins.ts` |
 | Reload scoping | `src/reloadScope.ts` |
 | Optimistic edits | `src/pendingEdits.ts` |

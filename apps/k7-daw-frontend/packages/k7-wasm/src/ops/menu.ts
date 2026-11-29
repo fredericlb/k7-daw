@@ -27,9 +27,8 @@ const ask = <R>(op: Op, args?: object): R => call<R>({ op, args });
 export const contextMenuItems = (
   ctx: MenuCtx,
   commands: ReadonlyArray<CommandInfo>,
-  prefs: Record<string, unknown>,
   locale: string,
-): Item[] => ask("menu.context_menu", { ctx, commands, prefs, locale });
+): Item[] => ask("menu.context_menu", { ctx, commands, locale });
 
 /** A module the engine provides has no file anywhere: its context says `ambient`. */
 export const withAmbient = (ctx: MenuCtx): MenuCtx =>

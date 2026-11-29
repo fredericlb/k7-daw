@@ -5,18 +5,11 @@ import type { EmptyBar } from "./EmptyBar";
 import type { EnterArgs } from "./EnterArgs";
 import type { FormArgs } from "./FormArgs";
 import type { FuzzyArgs } from "./FuzzyArgs";
-import type { InMenuArgs } from "./InMenuArgs";
 import type { LineValuesArgs } from "./LineValuesArgs";
-import type { MenuChoiceArgs } from "./MenuChoiceArgs";
-import type { MoveArgs } from "./MoveArgs";
 import type { NextArgs } from "./NextArgs";
 import type { OfferArgs } from "./OfferArgs";
-import type { PrefsArgs } from "./PrefsArgs";
 import type { RankCommands } from "./RankCommands";
 import type { RankOptions } from "./RankOptions";
-import type { SetLabelArgs } from "./SetLabelArgs";
-import type { SetMenuArgs } from "./SetMenuArgs";
-import type { SetPrefArgs } from "./SetPrefArgs";
 import type { StepArgs } from "./StepArgs";
 import type { WantsKindArgs } from "./WantsKindArgs";
 
@@ -39,12 +32,4 @@ export type UiRequest =
   | { op: "ui.caret_answers"; args: CaretArgs }
   | { op: "ui.wants_kind"; args: WantsKindArgs }
   | { op: "ui.enter_action"; args: EnterArgs }
-  | { op: "ui.step_sentence"; args: StepArgs }
-  | { op: "ui.prefs_view"; args: PrefsArgs }
-  | { op: "ui.order_commands"; args: PrefsArgs }
-  | { op: "ui.move_command"; args: MoveArgs }
-  | { op: "ui.set_command_pref"; args: SetPrefArgs }
-  | { op: "ui.set_menu_entities"; args: SetMenuArgs }
-  | { op: "ui.set_command_label"; args: SetLabelArgs }
-  | { op: "ui.menu_choice"; args: MenuChoiceArgs }
-  | { op: "ui.in_menu"; args: InMenuArgs };
+  | { op: "ui.step_sentence"; args: StepArgs };

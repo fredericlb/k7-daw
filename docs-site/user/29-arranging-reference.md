@@ -1,8 +1,7 @@
 # Keys and commands for arranging
 
 A quick reference for everything on pages 20 to 28. Every key runs a command you can also type in
-the command bar; the keys that depend on what the caret is on say so. You can rebind the simple keys
-in **Settings → Commands**.
+the command bar; the keys that depend on what the caret is on say so.
 
 ## Keys on the timeline
 

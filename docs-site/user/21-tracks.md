@@ -126,8 +126,6 @@ includes:
 | arm | `transport arm <track>` | |
 | ui file | | Opens the lane's own file. |
 
-You can hide entries you never use, or rename them, in **Settings → Commands**.
-
 ## Lanes you cannot edit
 
 - A **generated** lane (filled live by an algorithmic pattern) is hatched. It holds no events of its

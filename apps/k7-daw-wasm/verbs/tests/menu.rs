@@ -4,7 +4,6 @@
 use serde_json::{Value, json};
 use verbs::palette::CommandInfo;
 use verbs::ui::menu::{Item, MenuCtx, context_menu};
-use verbs::ui::prefs::Prefs;
 
 fn arg(name: &str, kind: &str, provider: Option<&str>) -> Value {
     let mut a = json!({ "name": name, "kind": kind, "hint": "" });
@@ -169,14 +168,13 @@ fn catalogue() -> Vec<CommandInfo> {
     serde_json::from_value(Value::Array(list)).unwrap()
 }
 
-fn open(ctx: Value, commands: &[CommandInfo], prefs: Value, locale: &str) -> Vec<Item> {
+fn open(ctx: Value, commands: &[CommandInfo], locale: &str) -> Vec<Item> {
     let ctx: MenuCtx = serde_json::from_value(ctx).unwrap();
-    let prefs: Prefs = prefs.as_object().cloned().unwrap_or_default();
-    context_menu(&ctx, commands, &prefs, locale)
+    context_menu(&ctx, commands, locale)
 }
 
 fn menu(ctx: Value) -> Vec<Item> {
-    open(ctx, &catalogue(), json!({}), "en")
+    open(ctx, &catalogue(), "en")
 }
 
 fn lines(items: &[Item]) -> Vec<&str> {
@@ -229,7 +227,7 @@ fn a_track_offers_every_command_it_can_answer_with_the_trailing_space_where_a_va
     // The `(e.g. ...)` tail is dropped: the pre-written line already answers it.
     assert_eq!(says(&m, "gain"), Some("set a track's gain in dB on its mixer strip"));
     assert_eq!(says(&m, "pan"), Some("Pan a track"));
-    let fr = open(json!({ "kind": "track", "id": "gtr" }), &catalogue(), json!({}), "fr");
+    let fr = open(json!({ "kind": "track", "id": "gtr" }), &catalogue(), "fr");
     assert_eq!(says(&fr, "pan"), Some("Panoramiquer une piste"));
     assert_eq!(labels(&fr), labels(&m));
     assert_eq!(m[2].sentence.as_deref(), Some("Pan a track"));
@@ -443,12 +441,7 @@ fn a_picture_lane_offers_a_song_lane_its_own_rows_and_a_timelines_lane_the_share
           "args": [arg("lane", "file", Some("pictureLanes"))] },
     ]);
     let commands: Vec<CommandInfo> = serde_json::from_value(list).unwrap();
-    let song = open(
-        json!({ "kind": "picture-lane", "lane": "cam" }),
-        &commands,
-        json!({}),
-        "en",
-    );
+    let song = open(json!({ "kind": "picture-lane", "lane": "cam" }), &commands, "en");
     assert_eq!(
         lines(&song),
         [
@@ -469,12 +462,7 @@ fn a_picture_lane_offers_a_song_lane_its_own_rows_and_a_timelines_lane_the_share
         song.iter().find(|i| i.verb == "picture lane delete").unwrap().confirm,
         Some(true)
     );
-    let tl = open(
-        json!({ "kind": "picture-lane", "lane": "verse>cam" }),
-        &commands,
-        json!({}),
-        "en",
-    );
+    let tl = open(json!({ "kind": "picture-lane", "lane": "verse>cam" }), &commands, "en");
     assert_eq!(
         lines(&tl),
         [
@@ -508,7 +496,7 @@ fn a_rack_node_is_offered_the_racks_verbs_and_another_node_is_not() {
     let rack_verb = json!([{ "command": "node tap add", "help": "add a sound", "menu": ["rack"],
         "args": [arg("node", "module", Some("nodes")), arg("sound", "text", None)] }]);
     let commands: Vec<CommandInfo> = serde_json::from_value(rack_verb).unwrap();
-    let on = |ctx: Value| open(ctx, &commands, json!({}), "en");
+    let on = |ctx: Value| open(ctx, &commands, "en");
     assert!(
         on(json!({ "kind": "module", "id": "kit", "rack": true }))
             .iter()
@@ -522,43 +510,16 @@ fn a_rack_node_is_offered_the_racks_verbs_and_another_node_is_not() {
 }
 
 #[test]
-fn the_catalogues_menu_list_narrows_and_a_persons_list_overrules_it() {
+fn the_catalogues_menu_list_narrows_where_a_command_is_offered() {
     let list = json!([{ "command": "event remove", "help": "x", "menu": ["event"],
         "args": [arg("track", "track", Some("tracks")), arg("timecode", "timecode", None)] }]);
     let commands: Vec<CommandInfo> = serde_json::from_value(list).unwrap();
-    let on = |ctx: Value, prefs: Value| open(ctx, &commands, prefs, "en");
+    let on = |ctx: Value| open(ctx, &commands, "en");
     let track = json!({ "kind": "track", "id": "gtr" });
     let clip = json!({ "kind": "clip", "id": "riff", "track": "gtr", "tc": "2:1:1" });
     // Kept off the lane that carries the event, left where the click is one.
-    assert!(!on(track.clone(), json!({})).iter().any(|i| i.verb == "event remove"));
-    assert!(on(clip.clone(), json!({})).iter().any(|i| i.verb == "event remove"));
-    // A person's own list replaces it, and the plain off switch still wins.
-    assert!(
-        on(track.clone(), json!({ "event remove": { "menu": ["track"] } }))
-            .iter()
-            .any(|i| i.verb == "event remove")
-    );
-    assert!(
-        !on(clip, json!({ "event remove": { "menu": false } }))
-            .iter()
-            .any(|i| i.verb == "event remove")
-    );
-}
-
-#[test]
-fn what_a_person_turned_off_goes_and_an_absent_entry_or_a_true_stays() {
-    let off = |prefs: Value| menu_with(prefs);
-    fn menu_with(prefs: Value) -> Vec<String> {
-        open(json!({ "kind": "track", "id": "gtr" }), &catalogue(), prefs, "en")
-            .into_iter()
-            .map(|i| i.verb)
-            .collect()
-    }
-    assert!(!off(json!({ "track mute": { "menu": false } })).contains(&"track mute".to_owned()));
-    // The hand-written entries obey too.
-    assert!(!off(json!({ "ui file": { "menu": false } })).contains(&"ui file".to_owned()));
-    assert!(off(json!({})).contains(&"track mute".to_owned()));
-    assert!(off(json!({ "track mute": { "menu": true } })).contains(&"track mute".to_owned()));
+    assert!(!on(track).iter().any(|i| i.verb == "event remove"));
+    assert!(on(clip).iter().any(|i| i.verb == "event remove"));
 }
 
 #[test]
@@ -568,7 +529,7 @@ fn two_rows_that_would_read_alike_keep_every_head() {
         { "command": "mute", "help": "b", "args": [arg("track", "track", Some("tracks"))] },
     ]);
     let commands: Vec<CommandInfo> = serde_json::from_value(list).unwrap();
-    let m = open(json!({ "kind": "track", "id": "gtr" }), &commands, json!({}), "en");
+    let m = open(json!({ "kind": "track", "id": "gtr" }), &commands, "en");
     assert_eq!(labels(&m), ["track mute", "mute", "ui file"]);
 }
 
@@ -579,7 +540,7 @@ fn a_row_asks_first_only_when_the_catalogue_says_so() {
         { "command": "track mute", "help": "y", "args": [arg("track", "track", Some("tracks"))] },
     ]);
     let commands: Vec<CommandInfo> = serde_json::from_value(list).unwrap();
-    let m = open(json!({ "kind": "track", "id": "gtr" }), &commands, json!({}), "en");
+    let m = open(json!({ "kind": "track", "id": "gtr" }), &commands, "en");
     assert_eq!(m[0].confirm, Some(true));
     assert_eq!(m[1].confirm, None);
 }
@@ -604,7 +565,7 @@ fn an_automation_lane_offers_to_remove_its_automation_when_it_names_its_module()
     let list = json!([{ "command": "node automate", "help": "bind a curve", "menu": ["param"],
         "args": [arg("node", "module", Some("nodes")), arg("param", "text", None), arg("curve", "text", None)] }]);
     let commands: Vec<CommandInfo> = serde_json::from_value(list).unwrap();
-    let on = |ctx: Value| open(ctx, &commands, json!({}), "en");
+    let on = |ctx: Value| open(ctx, &commands, "en");
     let with = on(json!({"kind": "curve-point", "curve": "sweep", "param": "Mix", "tc": "1.1.1", "module": "chorus"}));
     assert!(lines(&with).contains(&"node automate chorus Mix none"));
     let without = on(json!({"kind": "curve-point", "curve": "sweep", "param": "Mix", "tc": "1.1.1"}));

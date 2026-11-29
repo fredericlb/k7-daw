@@ -90,7 +90,9 @@ pub async fn put(State(state): State<Arc<AppState>>, req: Request) -> Response {
         .as_object()
         .map(|o| {
             o.keys()
-                .filter(|k| !kept.contains_key(*k))
+                .filter(|k| {
+                    !kept.contains_key(*k) && !crate::prefs_schema::RETIRED.contains(&k.as_str())
+                })
                 .map(String::as_str)
                 .collect()
         })

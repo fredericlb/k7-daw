@@ -68,7 +68,7 @@ things a pane says at the rate of input are kept out of its state, or bail when 
   is re-sent as a fresh object on every caret move, the second polled every 350 ms. The prewarm's
   loop also stops when the shell unmounts, rather than setting state on a dead hook.
 
-The tooltips' shortcuts read one inverted map per change of the person's keys (`commandKeyMap`),
+The tooltips' shortcuts read one inverted map of the key table (`shortcutsByCommand`),
 and the minimap is memoised, since none of the shell's other reasons to render moves its props.
 
 ## A camera take is never thrown away

@@ -11,7 +11,6 @@ import { SURFACE_TYPES } from "@studio/k7-wasm/consts";
 import type { ProjectSurface } from "@studio/k7-wasm/types";
 import type { WebVideoProject } from "@studio/web-protocol";
 import type { ReactNode } from "react";
-import type { CommandPrefs } from "./commandPrefs";
 import type { TimelineHandle } from "./components/TimelineTab";
 import type { SurfaceCommands } from "./hooks/useSurfaceCommands";
 import type { ConditionCtx } from "./keys";
@@ -36,7 +35,6 @@ export interface DeviceSurfaceCtx {
   watchPluginParams: (id: string, on: boolean) => void;
   videoDoc: WebVideoProject | null;
   videoError: string | null;
-  prefs: CommandPrefs;
   catalogue: CommandInfo[];
   prewrite: (command: string) => void;
   onConditions: React.Dispatch<React.SetStateAction<ConditionCtx>>;

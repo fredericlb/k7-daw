@@ -20,7 +20,6 @@ import {
 import type { MaybeClipboard } from "@studio/k7-wasm/clipboard";
 import { resolveEditorFile } from "@studio/k7-wasm/paths";
 import type { ReferenceTrack } from "@studio/k7-wasm/types";
-import { orderCommands, prefsView } from "@studio/k7-wasm/ui";
 import { projectsUrl } from "@studio/project-shell/launch";
 import { onToast, showToast } from "@studio/project-shell/toast";
 import { type HistoryDeps, runRedo, runUndo } from "@studio/project-shell/undo";
@@ -79,7 +78,6 @@ import { useTimelineDrop } from "./hooks/useTimelineDrop";
 import { useTrackControls } from "./hooks/useTrackControls";
 import { useVideoRecording } from "./hooks/useVideoRecording";
 import { useLocale } from "./i18n";
-import { effectiveKeys } from "./keys";
 import { refreshLcdSounds, shellSounds, touchesSounds } from "./lcdSounds";
 import { noteSpans } from "./noteSpans";
 import { buildPaletteCommands, commandNameOf, makeListArg } from "./palette";
@@ -226,11 +224,9 @@ export default function App({
     setMenu,
     setTapChain,
     setCurveEdit,
-    setCommandsPage,
     setAssemblyBuilder,
     setUndoConfirm,
   } = shell.getState();
-  const commandsPage = useStore(shell, (s) => s.commandsPage);
   const undoConfirm = useStore(shell, (s) => s.undoConfirm);
   // The view toggles a command flips; App draws the right column and the rack builder from them (state/toggleSlice.ts).
   const {
@@ -605,10 +601,8 @@ export default function App({
   );
   // Live plugin params go to an EXTERNAL store: at ~20 Hz a top-level setState would re-render the app each frame.
   const pluginParamsStore = useRef(new PluginParamsStore()).current;
-  // The command catalogue and this person's layer over it, both asked again until they answer (hooks/useCommandCatalogue.ts).
-  const { backendCmds, commandPrefs, saveCommandPrefs } = useCommandCatalogue();
-  // The keymap as this person has it, computed once per prefs change — the key listener reads it on every press.
-  const effKeys = useMemo(() => effectiveKeys(commandPrefs), [commandPrefs]);
+  // The command catalogue, asked again until it answers (hooks/useCommandCatalogue.ts).
+  const { backendCmds } = useCommandCatalogue();
   const lastActive = useRef<string | null>(null);
   const pendingPrewrite = useRef<string | null>(null);
 
@@ -1121,7 +1115,6 @@ export default function App({
     toggleRight,
     setRightPanel,
     setSettingsTab,
-    setCommandsPage,
     toggleMixer,
     toggleStack,
     toggleDocs,
@@ -1333,7 +1326,6 @@ export default function App({
     backendCmds,
     caret,
     cmdRef,
-    commandPrefs,
     docRef,
     engineRef,
     locale,
@@ -1446,19 +1438,17 @@ export default function App({
       setPaletteOpen(true);
     }
   }, [paletteOpenRef]);
-  useSummonKey(summonBar, !commandsPage && !builder);
+  useSummonKey(summonBar, !builder);
 
   /** Global keys — every binding names a command and runs through runCommand (hooks/useCommandKeys.ts); the two screens that switch it off own the surface outright. */
   useCommandKeys({
-    enabled: !commandsPage && !builder,
-    effKeys,
+    enabled: !builder,
     conditions,
     runCommand,
     onDoubleShift: summonBar,
   });
 
   useUndoKeys({
-    commandsPage,
     editorRef,
     historyDeps,
     undoConfirm,
@@ -1506,16 +1496,7 @@ export default function App({
     () => buildPaletteCommands(backendCmds, locale),
     [backendCmds, locale],
   );
-  /** The catalogue AS THIS PERSON ARRANGED IT — renamed and reordered once, over the palette's built list (commandPrefs.ts). */
-  const allCommands = useMemo(() => {
-    const ordered = orderCommands(paletteCommands, commandPrefs);
-    const { rows } = prefsView(ordered, commandPrefs, locale);
-    return ordered.map((c, i) => ({
-      ...c,
-      readable: rows[i]?.label ?? c.readable,
-    }));
-  }, [paletteCommands, commandPrefs, locale]);
-  paletteRef.current = allCommands;
+  paletteRef.current = paletteCommands;
   // Five getters, not one: the shell's own commands ask for vocabularies only the shell holds — files, paths, surfaces, languages, timelines.
   const listArg = useMemo(
     () =>
@@ -2093,7 +2074,6 @@ export default function App({
 
             {/* Every popin, dialog and menu over the shell (shell/ShellOverlays.tsx). */}
             <ShellOverlays
-              commandPrefs={commandPrefs}
               pickMenuItem={pickMenuItem}
               setMenuHint={setMenuHint}
               presetPicker={presetPicker}
@@ -2103,8 +2083,6 @@ export default function App({
               projectDoc={projectDoc}
               engineSync={engineSync}
               imp={imp}
-              allCommands={allCommands}
-              saveCommandPrefs={saveCommandPrefs}
               vimMode={vimMode}
               paneError={paneError}
               engineRef={engineRef}

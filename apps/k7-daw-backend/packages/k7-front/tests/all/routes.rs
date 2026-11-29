@@ -104,7 +104,7 @@ async fn preferences_round_trip_into_the_backends_file() {
         empty.starts_with("HTTP/1.1 200") && empty.ends_with("{}"),
         "{empty}"
     );
-    let body = r#"{"favorites":["x"],"engineId":"e","commands":{"k":{"order":2.0,"junk":1}}}"#;
+    let body = r#"{"favorites":["x"],"engineId":"e","playbackTarget":"p","commands":{"k":{"order":2.0,"junk":1}}}"#;
     let put = send(
         f.addr,
         request("PUT", "/api/preferences", &[c.clone(), json.clone()], body),
@@ -114,7 +114,7 @@ async fn preferences_round_trip_into_the_backends_file() {
     let file = std::fs::read_to_string(f.prefs.join("dev-user-2aed2fcc28e7.json")).unwrap();
     assert_eq!(
         file,
-        "{\n  \"engineId\": \"e\",\n  \"commands\": {\n    \"k\": {\n      \"order\": 2\n    }\n  },\n  \"favorites\": [\n    \"x\"\n  ]\n}\n"
+        "{\n  \"engineId\": \"e\",\n  \"playbackTarget\": \"p\",\n  \"favorites\": [\n    \"x\"\n  ]\n}\n"
     );
     let refused = send(
         f.addr,

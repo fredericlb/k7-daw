@@ -90,9 +90,8 @@ this level would redraw the whole surface every frame.
 in owns its keys, a focused button gives back Space and Escape), same ⌃C exception on a text
 selection, same **double-Shift**. One keyboard cannot become two.
 
-The keymap is the person's: `effectiveKeys(commandPrefs)`, with the preferences read from
-`engines.prefs()` as in the shell. A remapped play key has to work on the tablet too, or the two
-screens are two instruments.
+The keymap is the app's own (`SIMPLE_KEYS` and the conditional bindings in `keys.ts`), so the two
+screens are one instrument.
 
 Double-Shift opens the **command line** at the foot — what the gesture means here, as it focuses the
 anchored bar or opens the palette in the shell. The host supplies the gesture, the listener only

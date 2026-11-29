@@ -4,21 +4,23 @@
 // double-Shift. See ../keys.ts and ../../docs/external.md.
 
 import { useEffect, useRef } from "react";
-import { type ConditionCtx, keyToken, resolveToken } from "../keys";
+import {
+  type ConditionCtx,
+  keyToken,
+  resolveToken,
+  SIMPLE_KEYS,
+} from "../keys";
 import { DOUBLE_SHIFT_MS } from "../shellMeta";
 import { isTyping } from "./useWindowKey";
 
 export function useCommandKeys({
   enabled = true,
-  effKeys,
   conditions,
   runCommand,
   onDoubleShift,
 }: {
   /** False while something OWNS the surface — a docked PANEL is deliberately not one of those, since it leaves the panes on screen. */
   enabled?: boolean;
-  /** The person's keymap — the app's simple bindings with their `key:` prefs applied. */
-  effKeys: Record<string, string>;
   /** What the caret is over, for the conditional bindings. */
   conditions: ConditionCtx;
   runCommand: (line: string) => void | Promise<void>;
@@ -37,7 +39,7 @@ export function useCommandKeys({
       const t = keyToken(e);
       const walk =
         (t === "f6" || t === "shift+f6") &&
-        !!effKeys[t]?.startsWith("ui focus ");
+        !!SIMPLE_KEYS[t]?.startsWith("ui focus ");
       // Two reasons to stand aside: TYPING owns every key, where a focused CONTROL keeps them all but Space and Escape (docs/shell.md).
       if (isTyping(e) && !walk) return;
       const control =
@@ -46,12 +48,12 @@ export function useCommandKeys({
           el.tagName === "A" ||
           el.tagName === "SELECT");
       if (control && !walk) {
-        // What comes back from a focused control is the TRANSPORT's keys, wherever they have been put, plus Escape; Enter stays the control's.
+        // What comes back from a focused control is the TRANSPORT's keys, plus Escape; Enter stays the control's.
         const passes =
           t === "esc" ||
           (t !== null &&
             t !== "enter" &&
-            !!effKeys[t]?.startsWith("transport "));
+            !!SIMPLE_KEYS[t]?.startsWith("transport "));
         if (!passes) return;
       }
       // The command entry: two lone Shift presses within DOUBLE_SHIFT_MS, `e.repeat` filtering a held one; what it OPENS is the host's.
@@ -79,13 +81,12 @@ export function useCommandKeys({
         const sel = window.getSelection();
         if (sel && !sel.isCollapsed && sel.toString().trim()) return;
       }
-      // Through the person's own keymap: their assignments first, the app's conditional bindings as the fallback (keys.ts's resolveToken).
-      const command = resolveToken(token, conditions, effKeys);
+      const command = resolveToken(token, conditions);
       if (!command) return;
       e.preventDefault();
       void runCommand(command);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [enabled, conditions, effKeys, runCommand, onDoubleShift]);
+  }, [enabled, conditions, runCommand, onDoubleShift]);
 }

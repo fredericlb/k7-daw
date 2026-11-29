@@ -85,7 +85,6 @@ export function SettingsPanel({
           <EditorSettingsPage
             vimMode={vimMode}
             onToggleVim={() => void onRun("ui vim")}
-            onOpenCommands={() => void onRun("ui settings commands")}
           />
         )}
         {tab === "io" && <IoPanel engine={engine} />}

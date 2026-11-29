@@ -209,14 +209,10 @@ interpolate conditions into command names (`f` → `{focus_pane}`).
   why a save can come back saying it landed somewhere else — an `@engine` ref materialising into
   its first folder, the one case that still redirects.
 
-  **The builder is one of the two screens here with a Save button**, and the exception is
+  **The builder is the one screen here with a Save button**, and the exception is
   deliberate: a module is four files describing one thing, and they are only coherent together.
   Ctrl+S and `:w` mean that button, and they save all four files, not the pane you are looking at. `useAutosave`'s `manual`
   mode is what turns the timer off while keeping its validation and its held-back buffers.
-
-  The other is the **Commands settings page**, and for a different reason: what it edits is one
-  account-wide document held at the root of the app, so a write-through was a round trip *and* a
-  re-render of the whole shell per keystroke (`docs/shell.md`).
 
   The file tree has a **second tab, Libraries**, listing every level a module can live at —
   `@workspace`, each of the origin's libraries (`@k7-core`, `@drums`…), `@engine` — nearest first,

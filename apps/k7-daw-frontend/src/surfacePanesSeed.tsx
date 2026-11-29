@@ -18,7 +18,6 @@ const timelineDevice = (ctx: DeviceSurfaceCtx) => (
     commands={ctx.commands}
     setStatus={ctx.setStatus}
     videoDoc={ctx.videoDoc}
-    prefs={ctx.prefs}
     catalogue={ctx.catalogue}
     prewrite={ctx.prewrite}
     onConditions={ctx.onConditions}

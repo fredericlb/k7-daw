@@ -4,11 +4,9 @@
 use crate::error::WasmError;
 use crate::ops::write;
 use serde::{Deserialize, Serialize};
-use serde_json::{Map, Value};
 use std::collections::HashMap;
 use verbs::ui::fill::{self, CaretAim, EnterAction, FormArg, Offered};
 use verbs::ui::fuzzy;
-use verbs::ui::prefs::{self, Like, PrefsView};
 use verbs::ui::rank::{self, ArgOption, Completion, EmptyBar, EmptyRow, RankCommands, RankOptions};
 use verbs::ui::step::{self, Step, StepCommand};
 
@@ -110,104 +108,6 @@ pub struct StepArgs {
     pub locale: String,
 }
 
-/// A catalogue of commands with the person's arrangement of it.
-#[derive(Clone, Debug, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
-pub struct PrefsArgs {
-    pub commands: Vec<Like>,
-    #[cfg_attr(feature = "ts", ts(type = "Record<string, unknown>"))]
-    pub prefs: Map<String, Value>,
-    #[serde(default)]
-    #[cfg_attr(feature = "ts", ts(optional))]
-    pub locale: Option<String>,
-}
-
-#[derive(Clone, Debug, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
-pub struct MoveArgs {
-    pub commands: Vec<Like>,
-    #[cfg_attr(feature = "ts", ts(type = "Record<string, unknown>"))]
-    pub prefs: Map<String, Value>,
-    pub canonical: String,
-    #[cfg_attr(feature = "ts", ts(type = "number"))]
-    pub by: i64,
-}
-
-#[derive(Clone, Debug, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
-#[serde(rename_all = "camelCase")]
-pub struct SetPrefArgs {
-    #[cfg_attr(feature = "ts", ts(type = "Record<string, unknown>"))]
-    pub prefs: Map<String, Value>,
-    pub canonical: String,
-    /// A field set to null is taken back, as an undefined was.
-    #[cfg_attr(feature = "ts", ts(type = "Record<string, unknown>"))]
-    pub patch: Map<String, Value>,
-}
-
-#[derive(Clone, Debug, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
-pub struct SetMenuArgs {
-    #[cfg_attr(feature = "ts", ts(type = "Record<string, unknown>"))]
-    pub prefs: Map<String, Value>,
-    pub canonical: String,
-    #[serde(default)]
-    #[cfg_attr(feature = "ts", ts(optional))]
-    pub catalogue: Option<Vec<String>>,
-    pub next: Vec<String>,
-    pub all: Vec<String>,
-}
-
-#[derive(Clone, Debug, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
-pub struct SetLabelArgs {
-    #[cfg_attr(feature = "ts", ts(type = "Record<string, unknown>"))]
-    pub prefs: Map<String, Value>,
-    pub canonical: String,
-    pub locale: String,
-    pub text: String,
-}
-
-#[derive(Clone, Debug, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
-pub struct MenuChoiceArgs {
-    #[serde(default)]
-    #[cfg_attr(feature = "ts", ts(type = "Record<string, unknown>", optional))]
-    pub pref: Option<Map<String, Value>>,
-    #[serde(default)]
-    #[cfg_attr(feature = "ts", ts(optional))]
-    pub catalogue: Option<Vec<String>>,
-}
-
-#[derive(Clone, Debug, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
-pub struct InMenuArgs {
-    pub canonical: String,
-    #[cfg_attr(feature = "ts", ts(type = "Record<string, unknown>"))]
-    pub prefs: Map<String, Value>,
-    #[serde(default)]
-    #[cfg_attr(feature = "ts", ts(optional))]
-    pub entity: Option<String>,
-    #[serde(default)]
-    #[cfg_attr(feature = "ts", ts(optional))]
-    pub catalogue: Option<Vec<String>>,
-}
-
-/// What a menu choice says: the entities, or none meaning "wherever it fits".
-#[derive(Clone, Debug, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
-pub struct MenuChoiceAnswer {
-    pub entities: Option<Vec<String>>,
-}
-
-/// The prefs after a change.
-#[derive(Clone, Debug, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
-pub struct PrefsAnswer {
-    #[cfg_attr(feature = "ts", ts(type = "Record<string, unknown>"))]
-    pub prefs: Map<String, Value>,
-}
-
 /// The `ui.*` requests.
 #[derive(Clone, Debug, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
@@ -245,22 +145,6 @@ pub enum UiRequest {
     EnterAction(EnterArgs),
     #[serde(rename = "ui.step_sentence")]
     StepSentence(StepArgs),
-    #[serde(rename = "ui.prefs_view")]
-    PrefsView(PrefsArgs),
-    #[serde(rename = "ui.order_commands")]
-    OrderCommands(PrefsArgs),
-    #[serde(rename = "ui.move_command")]
-    MoveCommand(MoveArgs),
-    #[serde(rename = "ui.set_command_pref")]
-    SetCommandPref(SetPrefArgs),
-    #[serde(rename = "ui.set_menu_entities")]
-    SetMenuEntities(SetMenuArgs),
-    #[serde(rename = "ui.set_command_label")]
-    SetCommandLabel(SetLabelArgs),
-    #[serde(rename = "ui.menu_choice")]
-    MenuChoice(MenuChoiceArgs),
-    #[serde(rename = "ui.in_menu")]
-    InMenu(InMenuArgs),
 }
 
 pub fn dispatch(request: UiRequest, out: &mut Vec<u8>) -> Result<(), WasmError> {
@@ -311,49 +195,5 @@ pub fn dispatch(request: UiRequest, out: &mut Vec<u8>) -> Result<(), WasmError> 
             let s: Step = step::step_sentence(&a.label, &a.commands, &a.locale);
             write(out, &s)
         }
-        UiRequest::PrefsView(a) => {
-            let v: PrefsView = prefs::view(&a.commands, &a.prefs, a.locale.as_deref().unwrap_or("en"));
-            write(out, &v)
-        }
-        UiRequest::OrderCommands(a) => write(
-            out,
-            &Indices {
-                indices: prefs::order_commands(&a.commands, &a.prefs),
-            },
-        ),
-        UiRequest::MoveCommand(a) => write(
-            out,
-            &PrefsAnswer {
-                prefs: prefs::move_command(&a.commands, &a.prefs, &a.canonical, a.by),
-            },
-        ),
-        UiRequest::SetCommandPref(a) => write(
-            out,
-            &PrefsAnswer {
-                prefs: prefs::set_command_pref(&a.prefs, &a.canonical, &a.patch),
-            },
-        ),
-        UiRequest::SetMenuEntities(a) => write(
-            out,
-            &PrefsAnswer {
-                prefs: prefs::set_menu_entities(&a.prefs, &a.canonical, a.catalogue.as_deref(), &a.next, &a.all),
-            },
-        ),
-        UiRequest::SetCommandLabel(a) => write(
-            out,
-            &PrefsAnswer {
-                prefs: prefs::set_command_label(&a.prefs, &a.canonical, &a.locale, &a.text),
-            },
-        ),
-        UiRequest::InMenu(a) => write(
-            out,
-            &prefs::in_menu(&a.canonical, &a.prefs, a.entity.as_deref(), a.catalogue.as_deref()),
-        ),
-        UiRequest::MenuChoice(a) => write(
-            out,
-            &MenuChoiceAnswer {
-                entities: prefs::menu_choice(a.pref.as_ref(), a.catalogue.as_deref()),
-            },
-        ),
     }
 }

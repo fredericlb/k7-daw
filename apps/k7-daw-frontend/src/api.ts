@@ -7,7 +7,6 @@
 // configureFileApi once an engine is chosen and the workspace is resolved (see ProjectGate).
 
 import { engineAccess } from "@studio/engine-browser/access";
-import type { EnginePrefs } from "@studio/engine-browser/registry";
 import type { ParamMeta } from "@studio/engine-protocol";
 import { DSP_FILE, JSDSP_FILE } from "@studio/engine-protocol/build";
 // The reader `@studio/engine-browser` wants: it owns the routes, this app owns the errors.
@@ -24,7 +23,6 @@ import { MAX_UPLOAD_BYTES, type ModelDownloadJob } from "@studio/web-protocol";
 import type { PlaylistInfo } from "@studio/web-protocol/playlists";
 import type { ProjectResource } from "@studio/web-protocol/resources";
 import { serviceUrl } from "@studio/web-protocol/services";
-import type { CommandPrefs } from "./commandPrefs";
 import type {
   PreviewReq,
   PublicEngine,
@@ -42,12 +40,8 @@ const ORIGIN = serviceUrl(globalThis.location?.origin ?? "", "k7");
 
 // The registry's five routes are `engines` below — pl8's — and auth is three bare fetches, so there is no `get`/`send` helper here.
 
-/** k7's own preference document — the remembered engine plus the command prefs; widening it is HALF of adding a field, the backend's zod schema deciding the rest. */
-export interface K7Prefs extends EnginePrefs {
-  commands?: CommandPrefs;
-}
 /** The registry, the probe and the relay, and the preferences with the remembered engine among them: one origin. */
-export const engines = engineAccess<PublicEngine, K7Prefs>(ORIGIN, json, {
+export const engines = engineAccess<PublicEngine>(ORIGIN, json, {
   // A workspace the server hosts is opened there, whichever engine plays it — apps/k7-daw-backend/docs/files/hub.md.
   hostedFiles: true,
 });

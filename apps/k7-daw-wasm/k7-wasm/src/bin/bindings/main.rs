@@ -293,21 +293,17 @@ fn export_buffer(dir: &Path) -> Result<(), Box<dyn std::error::Error>> {
 /// The `ui.*` requests and answers, and the verbs types their answers carry.
 #[cfg(feature = "verbs")]
 fn export_ui(dir: &Path) -> Result<(), Box<dyn std::error::Error>> {
-    use k7_wasm::ops::verb_ui::{Indices, MenuChoiceAnswer, PrefsAnswer, Scores, UiRequest};
+    use k7_wasm::ops::verb_ui::{Indices, Scores, UiRequest};
     use verbs::ui::fill::{EnterAction, Offered};
-    use verbs::ui::prefs::PrefsView;
     use verbs::ui::rank::{ArgOption, EmptyRow};
     use verbs::ui::step::Step;
     UiRequest::export_all_to(dir)?;
     Scores::export_all_to(dir)?;
     Indices::export_all_to(dir)?;
-    MenuChoiceAnswer::export_all_to(dir)?;
-    PrefsAnswer::export_all_to(dir)?;
     Offered::export_all_to(dir)?;
     EnterAction::export_all_to(dir)?;
     ArgOption::export_all_to(dir)?;
     EmptyRow::export_all_to(dir)?;
-    PrefsView::export_all_to(dir)?;
     Step::export_all_to(dir)?;
     export_edit(dir)?;
     export_menu(dir)

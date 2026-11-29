@@ -827,7 +827,7 @@ listened to on the whole window). A tap is every finger down and up again within
 more than 12 px, and the second tap comes within 400 ms of the first with the same count. That keeps a
 pinch, a two-finger scroll and a slow press out of it: each moves or lasts, and losing an edit to a
 zoom would be worse than having no gesture. It goes straight to the journal, as Ctrl+Z off the text
-pane does, and waits while the commands page or the undo confirmation is open, as the keys do.
+pane does, and waits while the undo confirmation is open, as the keys do.
 
 ### Headphones, said when a live input becomes audible
 
@@ -1369,144 +1369,20 @@ That holds only while every prop keeps its identity, so:
 `window.__k7PaneRenders` then holds, per pane, the commits and their render time. A memoised pane
 that skipped its render still reports a commit, at a fraction of a millisecond: read the time.
 
-## The catalogue is the app's; the ARRANGEMENT is the person's
+## The catalogue is the app's, and so is its arrangement
 
-`ui settings commands` opens a page where a command can be renamed, given an icon, told which right-clicks
-may offer it, and pulled up or down the order menus list them in. What the commands ARE stays the app's — this is a layer over the catalogue,
-kept in `commandPrefs.ts` and applied by `orderCommands` / `labelOf`.
+A command has one name (the catalogue's `readable` sentence in the language being read), no icon, one
+place in the menus and lists (catalogue order, and `menu:` for the right-click), and one key (the table
+in `keys.ts`). Nothing about a command is per-person: the same defaults are what every account sees, so
+a default that is wrong is fixed in the catalogue or the key table, once, for everyone.
 
-- **Keyed by the canonical LINE** (`event trim`, `ui help`), not by the sid. The sid is the more stable id
-  but only the backend's commands have one — the shell's own `ui …` lines do not — and a page that could
-  arrange half the catalogue would order a menu it does not draw.
-- **The entity a command acts on is the first word of its line**, which is what the filter offers — so a
-  command added to the app is filterable the day it exists. A PLURAL head folds into its singular
-  (`entityGroup`): `events move` lists among the `event` ones, marked with a layers glyph, because acting
-  on several at once is the same subject taken several at a time and a group holding one command hides it
-  from the only filter anyone would look under. Derived from the catalogue, not tabulated: a plural whose
-  singular nobody wrote keeps its own group rather than inventing a subject out of a suffix.
-- **A partial order.** Commands someone has placed come first, by their number; everything else follows in
-  catalogue order. A total order would mean every command added later arriving at a position a saved list
-  had already decided — and this is what lets you pull three commands to the top without numbering the
-  other two hundred.
-- **Applied once, over the palette's built list.** The palette is the one surface that lists every command,
-  so ordering anywhere else would leave the page describing an order nothing obeyed. The label replaces
-  the sentence the palette MATCHES on, deliberately: someone who renamed a command should find it by the
-  name they gave it.
-
-It lives in the ACCOUNT's preferences, not the rig's — what you call a command follows you to another
-browser, where which audio interface to open belongs to the machine. `K7Prefs` widens `EnginePrefs`,
-which is the extension point that type documents, and `patchPrefs` merges, so writing this cannot wipe the
-engine id beside it.
-
-**And the backend's zod schema is what actually decides**, because a field it does not name costs this
-feature its persistence. A zod object strips what it does not declare, so a layer
-`backend/src/server.ts`'s `prefsSchema` says nothing about is accepted, answered `{ok:true}` and dropped:
-renaming works, saving says it worked, a reload shows the catalogue's own names again, and the disk holds
-`{"engineId": "…"}` alone. Widening `K7Prefs` is half of adding a preference. The router refuses a write
-it would have to shorten (`droppedKeys`, `apps/k7-daw-backend/packages/k7-front/src/routes/prefs.rs`), so an omission is a 400
-naming the field rather than a feature that quietly does not last the session.
-
-| choice | why |
-|---|---|
-| no write until the stored document has been read, and a failed read is asked again with a growing pause (`src/commandPrefsSync.ts`) | a Save over an unread document replaces the person's commands with the defaults; `patchPrefs` lets a read failure through for the same reason |
-| a write that fails keeps the change in the page and says so, with Retry | the person decides whether it is worth another try; silence would lose it at the next reload |
-
-### A name is a SENTENCE, so there is one field per language
-
-The row carries one text field per locale the app is built with — `en` and `fr` today, read off
-Paraglide's `locales`, so a third language grows a third field the day it is added rather than the day
-somebody remembers this screen. One field would mean one string for every language: renaming a command
-while reading French would rename what English shows too, with nothing on screen saying so. The split
-follows the line the catalogue already draws — `CommandInfo.readable` is `{en, fr}` while the command's
-NAME stays the CLI's in every language, because a name is an identifier and a sentence is an explanation.
-
-- **Each placeholder is the catalogue's own sentence IN THAT language**, which is why `PaletteCommand`
-  carries `readableBy` — the whole table — beside the `readable` that `buildPaletteCommands` resolved. A
-  placeholder has to be what that field would leave standing, or an empty field reads as "nameless"
-  instead of "unchanged".
-- **No borrowing between languages.** A command named only in French shows the catalogue's English
-  sentence in English. Falling back to the other language would put French words in an English menu,
-  which is the thing this split exists to stop.
-- **`labelIn` answers as AUTHORED, and the trim lives at the two places a name is drawn** (`labelOf`, the
-  context menu's row). Trimming in the reader breaks the space bar: the field is a controlled input, so a
-  trailing space vanishes as it is typed and a name of more than one word cannot be entered at all.
-
-### …and this page has a Save button, which nothing else in the shell does
-
-The app's rule is autosave, and this page is the second exception after the module builder. The reason is
-not taste: **without a button it is unusable to type in**. Three costs, all paid per character — a `PATCH`
-of the whole preferences document; a `setState` at the ROOT of the app, since `commandPrefs` lives in
-`App` where the menus, the key listener and the palette all read it, so the whole shell re-renders behind
-the overlay; and `keyForCommand(canonical, prefs)` once per ROW, each call building the whole effective
-map.
-
-So the page holds a **draft** and writes once, on the button: the second cost goes because the draft
-lives in the leaf, the third because the effective map is built once per edit and inverted into
-`canonical → label`. The rows are `memo`ised on top of that, which works only because `setCommandPref`
-copies the document shallowly — every untouched entry keeps its identity, so one row comes back and not
-two hundred.
-
-Two things follow from the button: **a shortcut assigned here does not run until it is saved** — the app
-reads the SAVED document, the header says `non enregistré` while the two differ, and `annuler` throws the
-draft away — and **leaving asks**, since `← retour` confirms while the draft is dirty. That is the only
-thing autosave never had to answer for.
-
-### Shortcuts are the fourth field of that layer
-
-Each row carries a key cell: click it, press a key, and the pref stores the raw `keyToken` (`"g"`,
-`"shift+space"`) under `key:`. Escape renounces the capture, Backspace removes the shortcut (stored as
-`KEY_NONE` when the command has a default — deleting the pref would resurrect it), and choosing the default
-again drops the field.
-
-The rules live in `effectiveKeys` (keys.ts), pure and tested: an assignment MOVES a shortcut rather than
-doubling it, a taken token is stolen outright and visibly, and the CONDITIONAL bindings — the esc ladder,
-`f`'s interpolation, `m`'s three meanings — are not remappable, being rules rather than shortcuts;
-`resolveToken` falls through to them only for tokens the effective map does not name. App's listener, the
-help legend (`shortcutsByCommand`) and the pane buttons' tooltips all read the same map, so a moved key is
-advertised wherever keys are shown. The focused-control rule follows the COMMANDS rather than the tokens:
-what comes back from a focused button is whatever runs a `transport …` command, wherever the person has
-put it.
-
-### …and the fifth is WHERE the right-click offers it
-
-A multi-select per row (`components/CommandMenuPicker.tsx`), listing the entities of `MENU_ENTITIES`: a
-track, an event, a bloc, a réglage, a repère… Several at once, because one verb genuinely belongs on two
-menus — `node param` is offered on a block and on the knob itself.
-
-It is **a layer over a catalogue that already has an answer**: `commands.yaml`'s own `menu:` says where a
-command belongs, and a command that says nothing is offered wherever its arguments fit
-([contextMenu.md](contextMenu.md)). So the cell shows the catalogue's list until somebody picks another,
-and `setMenuEntities` writes the shortest spelling that means the pick — nothing at all when it matches
-the catalogue, so a catalogue corrected tomorrow still moves the commands nobody arranged by hand.
-
-It replaced a checkbox, which could only take a command off every menu at once. That was the whole
-vocabulary available before commands said where they belonged, and it is still the `false` this field
-writes when nothing is ticked.
-
-### Context menus draw those icons
-
-`MenuItem` carries a `verb` — the command WITHOUT the entity and untranslated (`node bypass`, not `bypasser
-gtr`) — which is exactly what the prefs are keyed by. Kept as a field rather than re-derived from
-`command`, so a menu never has to un-localize a line to find out which command it is; and two entries for
-one verb on two different tracks are one command wearing one icon. `contextMenu.ts` stays a pure function
-of the catalogue and the thing clicked: the person's layer is applied by the RENDERER, because an
-arrangement is a matter of who is looking and not of what an entry means. The icon gutter is held whether
-or not there is an icon — a half-decorated menu with a ragged left edge reads as a rendering fault.
-
-The icons are **lucide**, already this app's icon set. What this page adds is resolving one BY NAME, which
-cannot be tree-shaken: everywhere else imports the icons it draws, while "whatever the person chose" is not
-known at build time. `lucideIcons.ts` loads the set with `import("@studio/ui/icons/all")` and caches it.
-A menu opened before that lands draws its labels and no icons — the honest degradation, since the label is
-what an entry MEANS. A menu none of whose rows carries a picked icon does not ask for the set at all: the
-first right-click of someone who never chose one costs nothing.
-
-**The set is reached through its own module, and that is what makes the split real.** `icons/all` is lucide's
-per-icon index, a module the static imports never touch, so the bundle puts all ~1850 components in a chunk
-of their own, loaded the first time a name has to be resolved, while the static `@studio/ui/icons`
-imports tree-shake down to the icons the code draws. The service worker leaves that chunk out of its
-precache (`RARELY_USED`, `vite.config.ts`). Read through the `@studio/ui/icons` namespace
-instead, the same lookup kept every icon in the first screen's chunk — about 190 KB gzipped to draw thirty.
-Measured on a build: the icon chunk is ~150 KB gzipped, and the home page carries none of it.
+- **The key map is `SIMPLE_KEYS`**, the string bindings of `KEYS`; `resolveToken` reads it first and falls
+  through to the conditional bindings (the esc ladder, `f`'s interpolation, `m`'s three meanings). The
+  global listener, the help legend (`shortcutsByCommand`) and the right-click menu's shortcut column all
+  read the same table, so a key is advertised only where it binds.
+- **The preferences document does not hold commands.** A document an account stored with a `commands`
+  field still loads and saves: the backend accepts that key and drops it (`RETIRED`,
+  `apps/k7-daw-backend/packages/k7-front/src/prefs_schema.rs`), so no write is refused for it.
 
 ## The entry is split by ADDRESS, and the home page is what that is for
 
@@ -1672,7 +1548,6 @@ Keeping it costs one habit — **the button runs the command, it does not call t
 | the header's Playlists button | `ui playlists` — toggles its panel | `App` |
 | the header's Export button | `ui share` — toggles its panel | `App` |
 | the settings panel's tabs | `ui settings editor\|io\|account` | `App` |
-| the settings panel's *Commandes* | `ui settings commands` — the one that is still a page | `App` |
 | the account tab's rows | `ui engine`, `ui workspace quit`, `ui language` | `App` |
 | the share panel's rows | `project export` | the verbs crate (`apps/k7-daw-wasm/verbs`) and `hooks/useShare.ts` |
 | `ui external <surface>` | the palette's way to a surface's address | `App` |

@@ -1,5 +1,5 @@
 // useShellMenus.ts — the command bar written into from elsewhere, the right-click and node menus, and a
-// journal step's sentence. The menu reads the catalogue, prefs and language through refs, so
+// journal step's sentence. The menu reads the catalogue and language through refs, so
 // opening it never re-binds a pane's context-menu handler.
 
 import type { EngineClient } from "@studio/engine-browser";
@@ -14,7 +14,6 @@ import {
   useRef,
 } from "react";
 import { shownNamers } from "../clipNameWords";
-import type { CommandPrefs } from "../commandPrefs";
 import type { CommandBarHandle } from "../components/CommandBar";
 import {
   contextMenu,
@@ -46,7 +45,6 @@ interface UseShellMenusDeps {
     selection: { tracks: string; from: string; to: string } | null;
   } | null;
   cmdRef: RefObject<CommandBarHandle | null>;
-  commandPrefs: CommandPrefs;
   docRef: RefObject<WebProject | null>;
   engineRef: RefObject<EngineClient | undefined>;
   locale: "en" | "fr";
@@ -81,7 +79,6 @@ export function useShellMenus(d: UseShellMenusDeps) {
     backendCmds,
     caret,
     cmdRef,
-    commandPrefs,
     docRef,
     engineRef,
     locale,
@@ -134,10 +131,7 @@ export function useShellMenus(d: UseShellMenusDeps) {
   // The catalogue in a ref: the menu reads it at open time, and a dependency would rebuild every pane's onContextMenu.
   const cmdCatalogue = useRef<CommandInfo[]>([]);
   cmdCatalogue.current = backendCmds;
-  // …and the prefs beside it: the handler below has empty deps, so reading the state directly would pin the first render's.
-  const cmdPrefs = useRef<CommandPrefs>({});
-  cmdPrefs.current = commandPrefs;
-  // …and the language, for the third time: the entries' descriptions are resolved when the menu opens.
+  // …and the language, beside it: the entries' descriptions are resolved when the menu opens.
   const cmdLocale = useRef(locale);
   cmdLocale.current = locale;
   const caretTcRef = useLatest(caret?.tc ?? null);
@@ -146,7 +140,6 @@ export function useShellMenus(d: UseShellMenusDeps) {
       const items = contextMenu(
         withAmbient(ctx),
         cmdCatalogue.current,
-        cmdPrefs.current,
         cmdLocale.current,
       );
       const names = shownNamers(docRef.current?.tracks ?? []);

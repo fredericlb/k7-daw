@@ -10,11 +10,8 @@ import {
   PointMenuSeparator,
 } from "@studio/ui/point-menu";
 import { useEffect, useMemo, useState } from "react";
-import { type CommandPrefs, labelIn } from "../commandPrefs";
 import type { MenuItem } from "../contextMenu";
-import { useLocale } from "../i18n";
 import { shortcutsByCommand } from "../keys";
-import { useIcons } from "../lucideIcons";
 import { dangerLast, menuTabs, moveFocus } from "../menuTabs";
 import type { MenuTarget } from "../menuTitle";
 import { m } from "../paraglide/messages.js";
@@ -22,7 +19,6 @@ import { ContextMenuHeader } from "./ContextMenuHeader";
 
 export function ContextMenu({
   items,
-  prefs,
   target,
   x,
   y,
@@ -31,8 +27,6 @@ export function ContextMenu({
   onClose,
 }: {
   items: MenuItem[];
-  /** This person's layer over the catalogue, applied HERE rather than in `contextMenu.ts`, which stays a pure function. */
-  prefs: CommandPrefs;
   /** What the menu is on, for its title row; absent, the row holds only the touch close button. */
   target?: MenuTarget | null;
   x: number; // viewport coords of the click
@@ -43,12 +37,8 @@ export function ContextMenu({
   onHint?: (description: string) => void;
   onClose: () => void;
 }) {
-  // Fetched only when some row carries a person's icon; null until it lands, so the first menu draws labels alone.
-  const icons = useIcons(items.some((it) => !!prefs[it.verb]?.icon));
-  // A person's name for a command is per LANGUAGE, so picking one takes a locale — read here, exactly as `useIcons` is.
-  const { locale } = useLocale();
-  // The key each command answers to, read off the person's own table so a row never advertises a key nothing binds.
-  const keys = useMemo(() => shortcutsByCommand(prefs), [prefs]);
+  // The key each command answers to, read off the key table so a row never advertises a key nothing binds.
+  const keys = useMemo(() => shortcutsByCommand(), []);
   // The rows by tab, and the tab on show: the first, which is the thing you clicked, on every new menu.
   const tabs = useMemo(() => menuTabs(items), [items]);
   const [tab, setTab] = useState(0);
@@ -75,17 +65,12 @@ export function ContextMenu({
   if (!items.length) return null;
 
   const row = (it: MenuItem, destructive: boolean) => {
-    const pref = prefs[it.verb];
-    const Icon = pref?.icon ? icons?.[pref.icon] : undefined;
-    // The person's name in THIS language, else the catalogue's sentence, else the entry's name (docs/contextMenu.md).
-    const text = labelIn(pref?.label, locale).trim() || it.sentence || it.label;
+    // The catalogue's sentence, else the entry's name (docs/contextMenu.md).
+    const text = it.sentence || it.label;
     return (
       <PointMenuItem
         key={it.command}
         danger={destructive}
-        icon={Icon}
-        // The icon gutter is held whether or not this row has one, so the texts line up.
-        gutter
         shortcut={keys[it.verb]}
         title={
           it.complete

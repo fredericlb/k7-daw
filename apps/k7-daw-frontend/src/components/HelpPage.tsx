@@ -7,7 +7,6 @@ import { Button } from "@studio/ui/button";
 import { ArrowLeft } from "@studio/ui/icons";
 import { Fragment, useEffect, useState } from "react";
 import { api } from "../api";
-import type { CommandPrefs } from "../commandPrefs";
 import { DOC_PARTS } from "../docs/pages";
 import { useWindowKey } from "../hooks/useWindowKey";
 import { shortcutsByCommand } from "../keys";
@@ -142,16 +141,9 @@ function Section({
   );
 }
 
-export function HelpPage({
-  onBack,
-  prefs,
-}: {
-  onBack: () => void;
-  /** The person's command prefs — their own keys must be what the legend advertises. */
-  prefs?: CommandPrefs;
-}) {
+export function HelpPage({ onBack }: { onBack: () => void }) {
   const [commands, setCommands] = useState<CommandInfo[]>([]);
-  const shortcuts = shortcutsByCommand(prefs);
+  const shortcuts = shortcutsByCommand();
 
   // Fetched on open, and the one section that CAN'T be markdown: it is generated from commands.yaml. Best-effort.
   useEffect(() => {

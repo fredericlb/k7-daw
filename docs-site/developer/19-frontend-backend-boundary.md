@@ -38,7 +38,7 @@ All in the route table `apps/k7-daw-backend/packages/k7-front/src/routes/files/s
 
 | Kept by | Holds | Why there |
 |---|---|---|
-| k7 backend `/api/preferences` (per account) | the remembered engine id, command prefs (names, icons, keys, menus, order), playback target | follows the person to every browser |
+| k7 backend `/api/preferences` (per account) | the remembered engine id, playback target, favorites | follows the person to every browser |
 | k7 backend `/api/ai/settings` (per account) | Claude key and model | the key must be write-only from the browser |
 | file service `/preferences` (per machine) | vim mode, audio device, channel labels | belongs to the rig, not the person |
 | browser `localStorage` | interface language, recent commands, viewport window placement, profiling switch | per-browser conveniences |

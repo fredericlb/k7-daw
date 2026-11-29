@@ -6,7 +6,6 @@ import {
   fuzzyScores,
   rankCommands,
   rankOptions,
-  setCommandPref,
   stepSentence,
   verbCatalogue,
 } from "./ui.ts";
@@ -55,13 +54,6 @@ describe("what crosses the ABI", () => {
       true,
       false,
     ]);
-  });
-
-  it("sends an undefined field as a taken-back one", () => {
-    const prefs = { a: { icon: "Scissors", order: 0 } };
-    expect(setCommandPref(prefs, "a", { icon: undefined })).toEqual({
-      a: { order: 0 },
-    });
   });
 
   it("reads a step as its sentence then its subject, named by the page", () => {

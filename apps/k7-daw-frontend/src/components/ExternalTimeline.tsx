@@ -21,7 +21,6 @@ import {
   useRef,
   useState,
 } from "react";
-import type { CommandPrefs } from "../commandPrefs";
 import {
   contextMenu,
   type MenuCtx,
@@ -70,7 +69,6 @@ export function ExternalTimeline({
   commands,
   setStatus,
   videoDoc,
-  prefs,
   catalogue,
   prewrite,
   onConditions,
@@ -87,8 +85,7 @@ export function ExternalTimeline({
   setStatus: (s: string) => void;
   /** The song's picture, fetched ONCE by the host — the frame composites it and this draws its lanes. */
   videoDoc: WebVideoProject | null;
-  /** This person's layer over the catalogue, and the catalogue — both the host's, the keymap belonging to the whole screen. */
-  prefs: CommandPrefs;
+  /** The catalogue, the host's: the keymap belongs to the whole screen. */
   catalogue: CommandInfo[];
   /** Put a half-written line in the host's command line. See its own note there. */
   prewrite: (command: string) => void;
@@ -155,12 +152,10 @@ export function ExternalTimeline({
 
   // ── the menus ──────────────────────────────────────────────────────────────────
 
-  // The catalogue, this person's layer and the language, read at OPEN time through a ref — a handler depending on them would be rebuilt as each landed.
+  // The catalogue and the language, read at OPEN time through a ref — a handler depending on them would be rebuilt as each landed.
   const { locale } = useLocale();
   const cmdCatalogue = useRef<CommandInfo[]>([]);
   cmdCatalogue.current = catalogue;
-  const cmdPrefs = useRef<CommandPrefs>({});
-  cmdPrefs.current = prefs;
   const cmdLocale = useRef(locale);
   cmdLocale.current = locale;
   const [menu, setMenu] = useState<{
@@ -174,7 +169,6 @@ export function ExternalTimeline({
     const items = contextMenu(
       withAmbient(ctx),
       cmdCatalogue.current,
-      cmdPrefs.current,
       cmdLocale.current,
     );
     if (items.length) setMenu({ items, target: menuTarget(ctx), x, y });
@@ -291,7 +285,6 @@ export function ExternalTimeline({
         <ContextMenu
           items={menu.items}
           target={menu.target}
-          prefs={prefs}
           x={menu.x}
           y={menu.y}
           onPick={pickMenuItem}

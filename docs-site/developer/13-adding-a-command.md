@@ -1,6 +1,6 @@
 # Adding a command
 
-A new action should be a command, so that it exists at once in the command bar, the help page, the right-click menus, the Commands settings page (where a person can give it a key), and on a second device. Buttons then dispatch the line rather than calling a function of their own.
+A new action should be a command, so that it exists at once in the command bar, the help page, the right-click menus, and on a second device. Buttons then dispatch the line rather than calling a function of their own.
 
 First decide **where it runs**:
 
@@ -29,7 +29,7 @@ First decide **where it runs**:
        ]
    ```
 
-   Pick the first word for the entity the command acts on: the settings page groups by it, and the right-click menu matches on the **leading arguments** (here a `tracks` value, so it appears on a track's menu). Use `menu:` only to narrow that. Add `confirm: true` if the menu should ask first. Give every free-text argument a `hint`.
+   Pick the first word for the entity the command acts on: the right-click menu matches on the **leading arguments** (here a `tracks` value, so it appears on a track's menu). Use `menu:` only to narrow that. Add `confirm: true` if the menu should ask first. Give every free-text argument a `hint`.
 
 2. **Write the handler** in a family file under `apps/k7-daw-wasm/verbs/src/verbs/` and add its row to the SID table in
    `apps/k7-daw-wasm/verbs/src/verbs/mod.rs`, then write `commands.json` again with

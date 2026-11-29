@@ -40,15 +40,6 @@ context exactly when the node's step carries a rack that is not an SFZ kit's fix
 own chain verbs (`node tap chain remove`, `move`) say `menu: [tap]`: they need a tap and a position,
 which no node click answers.
 
-### And the person's own list
-
-`commandPrefs.ts` holds it: `menu` on a command's entry is `false` for nowhere, or the list of
-entities that person wants it on, replacing the catalogue's. The Commandes settings page draws it
-as a multi-select per row (`components/CommandMenuPicker.tsx`), which is also where a command the
-catalogue narrowed is put back somewhere else. The document says the least it can — nothing at all
-when the pick matches the catalogue, `true` for the whole vocabulary, `false` for none — so a
-catalogue that changes tomorrow still moves the commands nobody has arranged by hand.
-
 ## Run it, or ask for the rest
 
 `MenuItem.complete` says whether the click already filled every argument, and the host acts on
@@ -141,12 +132,11 @@ muted, because it is the word to type next time, and the menu teaching it is the
 being a command. The name is the shortened one, because `node bypass` written where you have just
 right-clicked a node says nothing you did not know.
 
-The order of preference for the row's text: the person's own name for the command
-(`commandPrefs.ts`), then the sentence, then the name. A row named by hand (below) or carrying its
+The order of preference for the row's text: the sentence, then the name. A row named by hand (below) or carrying its
 own help keeps its name: those exist precisely because the catalogue's sentence would read the same
 twice, or say the opposite of what the row does. When the text IS the name, no hint is drawn.
 
-The key bound to the command, from the person's own table (`shortcutsByCommand` in `keys.ts`), sits
+The key bound to the command, from the key table (`shortcutsByCommand` in `keys.ts`), sits
 at the right edge, so the menu also teaches the faster way. A key acts on the selection rather than
 on what was clicked, which is the same thing in nearly every case and is still the key worth
 learning.

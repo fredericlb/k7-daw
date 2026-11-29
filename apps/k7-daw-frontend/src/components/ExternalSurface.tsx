@@ -25,7 +25,6 @@ import { ChevronLeft, House, Unplug } from "@studio/ui/icons";
 import { Spinner } from "@studio/ui/spinner";
 import type { WebVideoProject } from "@studio/web-protocol";
 import { useCallback, useMemo, useRef, useState } from "react";
-import type { CommandPrefs } from "../commandPrefs";
 import type { TimelineHandle } from "../components/TimelineTab";
 import { useCommandCatalogue } from "../hooks/useCommandCatalogue";
 import { useCommandKeys } from "../hooks/useCommandKeys";
@@ -43,7 +42,7 @@ import { useSurfaces } from "../hooks/useSurfaces";
 import { useTurntableDeck } from "../hooks/useTurntableDeck";
 import { useVideoDoc } from "../hooks/useVideoDoc";
 import { parts } from "../i18nParts";
-import { type ConditionCtx, effectiveKeys } from "../keys";
+import type { ConditionCtx } from "../keys";
 import { BARE_TRANSPORT, isUiLine } from "../localCommands";
 import { m } from "../paraglide/messages.js";
 import { DEVICE_SCOPE } from "../queries/client";
@@ -206,9 +205,8 @@ function Surface({
   /** Running a command, and the reload key every surface here reads — held at THIS level, a second copy being two ages of one project. */
   const commands = useSurfaceCommands(setStatus, runLocal);
 
-  // The command catalogue and this person's layer over it: a remapped play key has to keep working on the tablet.
-  const { backendCmds, commandPrefs } = useCommandCatalogue();
-  const effKeys = useMemo(() => effectiveKeys(commandPrefs), [commandPrefs]);
+  // The command catalogue, for the surface's right-click menus.
+  const { backendCmds } = useCommandCatalogue();
 
   /** The line a menu entry PRE-WRITES: ONE footer input, there being no command bar here and no dropping the entries that owe an argument. */
   const [line, setLine] = useState("");
@@ -221,7 +219,6 @@ function Surface({
 
   // The same listener the shell runs, on the same keymap — hooks/useCommandKeys.ts.
   useCommandKeys({
-    effKeys,
     conditions,
     runCommand: commands.runCommand,
     onDoubleShift: focusLine,
@@ -324,7 +321,6 @@ function Surface({
             watchPluginParams={watchPluginParams}
             videoDoc={videoDoc}
             videoError={videoError}
-            prefs={commandPrefs}
             catalogue={backendCmds}
             prewrite={prewrite}
             onConditions={setConditions}
@@ -382,7 +378,6 @@ function Drawn({
   watchPluginParams,
   videoDoc,
   videoError,
-  prefs,
   catalogue,
   prewrite,
   onConditions,
@@ -402,7 +397,6 @@ function Drawn({
   watchPluginParams: (id: string, on: boolean) => void;
   videoDoc: WebVideoProject | null;
   videoError: string | null;
-  prefs: CommandPrefs;
   catalogue: CommandInfo[];
   prewrite: (command: string) => void;
   onConditions: React.Dispatch<React.SetStateAction<ConditionCtx>>;
@@ -432,7 +426,6 @@ function Drawn({
     watchPluginParams,
     videoDoc,
     videoError,
-    prefs,
     catalogue,
     prewrite,
     onConditions,

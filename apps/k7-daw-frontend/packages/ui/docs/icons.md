@@ -46,7 +46,7 @@ an SVG component cannot go.
 
 ## An icon chosen by NAME: `@studio/ui/icons/all`
 
-An icon a person picks — a menu entry's, a command's — is not known when the code is written, so it
+An icon whose name arrives at run time is not known when the code is written, so it
 cannot be imported by name. Reading the whole `@studio/ui/icons` namespace to look one up keeps
 every icon in whichever chunk holds the static imports, which is the first screen's: about 190 KB
 gzipped to draw a few dozen.

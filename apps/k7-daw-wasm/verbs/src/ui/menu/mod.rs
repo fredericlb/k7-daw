@@ -13,7 +13,6 @@ pub use tabs::{TabGroup, TabRow, danger_split, is_destructive, menu_tab, menu_ta
 pub use title::{MenuTarget, NameSpec, menu_target};
 
 use crate::palette::CommandInfo;
-use crate::ui::prefs::{Prefs, in_menu};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
@@ -179,11 +178,19 @@ fn short_name(name: &str, head: &str) -> String {
     }
 }
 
+/// May a right-click on `entity` offer a command the catalogue places on `placed`? None placed means wherever it fits.
+fn in_menu(placed: Option<&[String]>, entity: Option<&str>) -> bool {
+    let Some(allowed) = placed else {
+        return true;
+    };
+    // No entity named: the question is whether any menu offers it.
+    entity.map_or(!allowed.is_empty(), |e| allowed.iter().any(|a| a == e))
+}
+
 /// The one place every entry passes through, so "not on the right-click" is applied once and cannot be forgotten by a new case.
 pub(crate) fn build(
     commands: &[CommandInfo],
     entries: Vec<Entry>,
-    prefs: &Prefs,
     head: &str,
     locale: &str,
     entity: Option<&str>,
@@ -196,7 +203,7 @@ pub(crate) fn build(
             let placed = find(&e.verb).and_then(|c| c.menu.as_deref());
             std::iter::once(entity)
                 .chain(also.iter().map(|a| Some(*a)))
-                .any(|en| in_menu(&e.verb, prefs, en, placed))
+                .any(|en| in_menu(placed, en))
         })
         .collect();
     let full: Vec<Text> = kept
@@ -260,8 +267,8 @@ pub(crate) fn build(
 
 /// The menu for a context; empty means "do not open a menu here".
 #[must_use]
-pub fn context_menu(ctx: &MenuCtx, commands: &[CommandInfo], prefs: &Prefs, locale: &str) -> Vec<Item> {
-    cases::menu(ctx, commands, prefs, locale)
+pub fn context_menu(ctx: &MenuCtx, commands: &[CommandInfo], locale: &str) -> Vec<Item> {
+    cases::menu(ctx, commands, locale)
 }
 
 /// A module the engine provides has no file anywhere, and the `@engine/` prefix is exactly what says so.

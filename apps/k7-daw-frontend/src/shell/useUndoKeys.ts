@@ -16,21 +16,20 @@ import type { OverlaySlice } from "../state/overlaySlice";
 const JOURNAL_ARM_MS = 3000;
 
 interface UseUndoKeysDeps {
-  commandsPage: boolean;
   editorRef: RefObject<EditorHandle | null>;
   historyDeps: HistoryDeps;
   undoConfirm: OverlaySlice["undoConfirm"];
 }
 
 export function useUndoKeys(d: UseUndoKeysDeps) {
-  const { commandsPage, editorRef, historyDeps, undoConfirm } = d;
+  const { editorRef, historyDeps, undoConfirm } = d;
   // When a Ctrl+Z last met the end of the text pane's history: the next one, soon after, goes to the journal.
   const journalArmedAt = useRef(0);
   // Ctrl+Z / Ctrl+Y — the project journal, captured so it runs before CodeMirror's keymap and spends the buffer's history first (project-shell/undo.ts).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       // The PAGE owns the surface; a docked panel does not, and Ctrl+Z belongs to the project underneath it either way.
-      if (commandsPage || undoConfirm) return;
+      if (undoConfirm) return;
       if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
       const key = e.key.toLowerCase();
       const h = editorRef.current;
@@ -74,7 +73,7 @@ export function useUndoKeys(d: UseUndoKeysDeps) {
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [commandsPage, historyDeps, undoConfirm]);
+  }, [historyDeps, undoConfirm]);
 
   // A process this page saw running says how it ended, once, as a toast: no list keeps ended work (docs/processes.md).
   useEffect(
@@ -103,7 +102,7 @@ export function useUndoKeys(d: UseUndoKeysDeps) {
   // Two fingers double-tapped: undo; three: redo — the touch shell's Ctrl+Z and Ctrl+Y, on the same journal (multiTap.ts).
   useEffect(() => {
     const g = new MultiTap((fingers) => {
-      if (commandsPage || undoConfirm) return;
+      if (undoConfirm) return;
       void (fingers === 3 ? runRedo(historyDeps) : runUndo(historyDeps));
     });
     const pts = (l: TouchList) =>
@@ -124,5 +123,5 @@ export function useUndoKeys(d: UseUndoKeysDeps) {
       window.removeEventListener("touchend", end, opts);
       window.removeEventListener("touchcancel", cancel, opts);
     };
-  }, [commandsPage, historyDeps, undoConfirm]);
+  }, [historyDeps, undoConfirm]);
 }

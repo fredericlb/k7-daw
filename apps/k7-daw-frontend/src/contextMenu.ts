@@ -2,7 +2,6 @@
 // A reader would get wrong where the rows come from: `@studio/k7-wasm/menu` derives them with message keys, and `words` gives them the app's language.
 
 import { contextMenuItems, type MenuCtx } from "@studio/k7-wasm/menu";
-import type { CommandPrefs } from "./commandPrefs";
 import type { ResourceDropEvent } from "./hooks/useTimelineDrop";
 import { words } from "./menuWords";
 import type { CommandInfo } from "./types";
@@ -23,7 +22,7 @@ export interface MenuItem {
   complete: boolean;
   /** Ask before running it: the catalogue's `confirm:`, for the few that destroy more than Ctrl+Z is trusted with. */
   confirm?: boolean;
-  /** The VERB this entry stands for, without the entity it was built for and untranslated: what `commandPrefs` is keyed by. */
+  /** The VERB this entry stands for, without the entity it was built for and untranslated: what the catalogue is keyed by. */
   verb: string;
   /** What the ROW reads: the catalogue's `readable` in the language being read, the label then shown beside it as the verb. */
   sentence?: string;
@@ -35,12 +34,10 @@ export interface MenuItem {
 export const contextMenu = (
   ctx: MenuCtx,
   commands: CommandInfo[],
-  /** The person's own arrangement: only `menu: false` is read here. Absent means nothing hidden. */
-  prefs: CommandPrefs = {},
   /** The language the sentences are read in. Names are the CLI's and never translated. */
   locale = "en",
 ): MenuItem[] =>
-  contextMenuItems(ctx, commands, prefs, locale).map((i) => ({
+  contextMenuItems(ctx, commands, locale).map((i) => ({
     label: words(i.label),
     description: words(i.description),
     command: i.command,

@@ -3,8 +3,6 @@
 // bar. Continuous interaction (caret movement, growing a selection) is deliberately NOT
 // here — it belongs to the view that owns it. That line is the rule this table keeps.
 
-import type { CommandPrefs } from "./commandPrefs";
-
 // A binding: a command string, a conditional, or alternatives tried in order.
 export type Binding = string | { if?: string; command: string } | Binding[];
 
@@ -187,54 +185,22 @@ export function resolveBinding(
   return binding.command ? interpolate(binding.command, cond) : null;
 }
 
-/** Stored in a CommandPref's `key` when the person took a default shortcut away without giving another. */
-export const KEY_NONE = "none";
+/** The SIMPLE one-key bindings: token to command. The CONDITIONAL ones stay in `KEYS`, resolved by `resolveBinding`. */
+export const SIMPLE_KEYS: Record<string, string> = Object.fromEntries(
+  Object.entries(KEYS).filter(
+    (e): e is [string, string] => typeof e[1] === "string",
+  ),
+);
 
-/** The SIMPLE one-key bindings, with the person's `key:` prefs applied — vacate all, then assign all; the CONDITIONAL ones stay the app's. */
-export function effectiveKeys(prefs: CommandPrefs): Record<string, string> {
-  const eff: Record<string, string> = {};
-  for (const [token, b] of Object.entries(KEYS))
-    if (typeof b === "string") eff[token] = b;
-  // A stored `tab` is no assignment: keyToken never yields it, so it would only take the command's real key away.
-  const own = (key?: string) => (key && key !== "tab" ? key : undefined);
-  for (const [canonical, p] of Object.entries(prefs))
-    if (own(p.key))
-      for (const t of Object.keys(eff)) if (eff[t] === canonical) delete eff[t];
-  for (const [canonical, p] of Object.entries(prefs)) {
-    const key = own(p.key);
-    if (key && key !== KEY_NONE) eff[key] = canonical;
-  }
-  return eff;
-}
-
-/** What a pressed token runs: the effective simple map first, falling through to KEYS only for a CONDITIONAL binding. */
-export function resolveToken(
-  token: string,
-  cond: ConditionCtx,
-  eff: Record<string, string>,
-): string | null {
-  const own = eff[token];
+/** What a pressed token runs: the simple map first, falling through to KEYS only for a CONDITIONAL binding. */
+export function resolveToken(token: string, cond: ConditionCtx): string | null {
+  const own = SIMPLE_KEYS[token];
   if (own !== undefined) return own;
   const b = KEYS[token];
   return b === undefined || typeof b === "string"
     ? null
     : resolveBinding(b, cond);
 }
-
-/** Every plain command's key, inverted once — the first token binding it wins, as a scan of the table would find. */
-export function commandKeyMap(prefs?: CommandPrefs): Map<string, string> {
-  const table: Record<string, Binding> = prefs ? effectiveKeys(prefs) : KEYS;
-  const out = new Map<string, string>();
-  for (const [token, b] of Object.entries(table))
-    if (typeof b === "string" && !out.has(b)) out.set(b, token);
-  return out;
-}
-
-/** The key bound to a plain command, for tooltips — read off the effective table, so a hint cannot advertise a key nothing binds. */
-export const keyForCommand = (
-  command: string,
-  prefs?: CommandPrefs,
-): string | undefined => commandKeyMap(prefs).get(command);
 
 /** A readable label for a key token — the raw tokens are terse ("esc", "Z", "?"). */
 export function keyLabel(token: string): string {
@@ -269,12 +235,10 @@ function baseCommands(binding: Binding | undefined): string[] {
   return baseCommands(binding.command);
 }
 
-/** Reverse of the keymap for the help view — derived from the effective table, so it can only ever show a key that actually binds. */
-export function shortcutsByCommand(
-  prefs: CommandPrefs = {},
-): Record<string, string> {
+/** Reverse of the keymap for the help view — derived from the table, so it can only ever show a key that actually binds. */
+export function shortcutsByCommand(): Record<string, string> {
   const out: Record<string, string> = {};
-  for (const [token, cmd] of Object.entries(effectiveKeys(prefs)))
+  for (const [token, cmd] of Object.entries(SIMPLE_KEYS))
     if (!(cmd in out)) out[cmd] = keyLabel(token);
   // The conditional bindings, by their base commands — the app's, exactly as resolveToken keeps them.
   for (const [token, binding] of Object.entries(KEYS)) {

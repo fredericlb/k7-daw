@@ -33,8 +33,6 @@ Hovering an entry shows what it does on the status line.
 
 A few entries delete more than one undo step can reliably bring back, such as deleting a track with its whole chain. Those ask for confirmation, showing the exact line they will run.
 
-You choose which menus offer which commands, how entries are named and in which order, on the Commands settings page (see [Settings](./16-settings.md)).
-
 ## The help page
 
 Press `?` (or type `ui help`) to open the help page, also reachable at the project's address followed by `/docs` (or `/help`). It is one long document with a table of contents, so `Ctrl+F` finds anything in it:

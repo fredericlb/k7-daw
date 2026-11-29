@@ -96,8 +96,8 @@ It guards `pending` and `saving` too, not just `held`. A reload 200 ms after a k
 exactly as lossy as one over an unparseable buffer, and the timer being about to fire is not the
 same as the write having landed.
 
-The two screens with a real Save button — the module builder and k7's commands settings — claim
-the same guard by hand, since their draft is React state rather than a held buffer.
+The module builder, the one screen with a real Save button, claims the same guard by hand, since
+its draft is React state rather than a held buffer.
 
 ## Two pairings that must never be confused
 

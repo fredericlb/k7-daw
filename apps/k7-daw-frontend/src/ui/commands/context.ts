@@ -97,7 +97,6 @@ export interface LocalCtx {
   toggleRight: (which: RightPanelId) => void;
   setRightPanel: Dispatch<SetStateAction<RightPanelId | null>>;
   setSettingsTab: (tab: SettingsTab) => void;
-  setCommandsPage: (on: boolean) => void;
   toggleMixer: () => void;
   toggleStack: () => void;
   toggleDocs: () => void;

@@ -22,9 +22,7 @@ import {
 } from "react";
 import { AskHostK7 } from "../AskHostK7";
 import { api, moduleStore } from "../api";
-import type { CommandPrefs } from "../commandPrefs";
 import { AssetPicker } from "../components/AssetPicker";
-import { CommandsSettings } from "../components/CommandsSettings";
 import { ContextMenu } from "../components/ContextMenu";
 import { CurveEditor } from "../components/CurveEditor";
 import { EngineMissingDialog } from "../components/EngineMissingDialog";
@@ -78,7 +76,6 @@ const TAP_CHAIN_INPUT = {
 type GraphActions = ReturnType<typeof useGraphActions>;
 
 export function ShellOverlays({
-  commandPrefs,
   pickMenuItem,
   setMenuHint,
   presetPicker,
@@ -88,15 +85,12 @@ export function ShellOverlays({
   projectDoc,
   engineSync,
   imp,
-  allCommands,
-  saveCommandPrefs,
   vimMode,
   paneError,
   engineRef,
   connected,
   gitTransport,
 }: {
-  commandPrefs: CommandPrefs;
   pickMenuItem: (item: MenuItem) => void;
   setMenuHint: ComponentProps<typeof ContextMenu>["onHint"];
   presetPicker: ReactNode;
@@ -110,8 +104,6 @@ export function ShellOverlays({
   projectDoc: WebProject | null;
   engineSync: EngineSyncState | null;
   imp: ReturnType<typeof useProjectImport>;
-  allCommands: ComponentProps<typeof CommandsSettings>["commands"];
-  saveCommandPrefs: (next: CommandPrefs) => void;
   vimMode: boolean;
   paneError: ComponentProps<typeof PaneBoundary>["onError"];
   engineRef: RefObject<EngineClient | undefined>;
@@ -126,7 +118,6 @@ export function ShellOverlays({
   const modulePicker = useShell((s) => s.modulePicker);
   const curveEdit = useShell((s) => s.curveEdit);
   const assetPicker = useShell((s) => s.assetPicker);
-  const commandsPage = useShell((s) => s.commandsPage);
   const assemblyBuilder = useShell((s) => s.assemblyBuilder);
   const assemblyUnlocked = useShell((s) => s.assemblyUnlocked);
   const undoConfirm = useShell((s) => s.undoConfirm);
@@ -140,7 +131,6 @@ export function ShellOverlays({
     setModulePicker,
     setCurveEdit,
     setAssetPicker,
-    setCommandsPage,
     setAssemblyBuilder,
     setAssemblyUnlocked,
     setUndoConfirm,
@@ -164,8 +154,6 @@ export function ShellOverlays({
           <ContextMenu
             items={menu.items}
             target={menu.target}
-            // The icons and names this person chose, from `ui settings commands`.
-            prefs={commandPrefs}
             x={menu.x}
             y={menu.y}
             onPick={pickMenuItem}
@@ -299,7 +287,7 @@ export function ShellOverlays({
           onClose={() => setShowHelp(false)}
         >
           <div className="fixed inset-0 z-50 bg-ground">
-            <HelpPage onBack={() => setShowHelp(false)} prefs={commandPrefs} />
+            <HelpPage onBack={() => setShowHelp(false)} />
           </div>
         </OverlayGuard>
       )}
@@ -336,25 +324,6 @@ export function ShellOverlays({
       <OverlayGuard {...guarded} name="git">
         <GitScreensHost transport={gitTransport} />
       </OverlayGuard>
-      {/* The command editor screen: the one full-screen slot, opened from Settings, Editor, Commands and shortcuts (docs/shell.md). */}
-      {commandsPage && (
-        <OverlayGuard
-          {...guarded}
-          name="commands page"
-          onClose={() => setCommandsPage(false)}
-        >
-          <div className="absolute inset-0 z-40 bg-ground">
-            <CommandsSettings
-              // The whole catalogue, both halves: a page that arranged only one would order a menu it does not draw.
-              commands={allCommands}
-              prefs={commandPrefs}
-              onSave={saveCommandPrefs}
-              onBack={() => setCommandsPage(false)}
-            />
-          </div>
-        </OverlayGuard>
-      )}
-
       {/* The shared module builder over the whole shell; it holds no engine link, so no factory banks and no live params (docs/moduleBuilder.md). */}
       {assemblyBuilder && (
         <OverlayGuard

@@ -50,7 +50,7 @@ pane that draws a handle decides from `frozen` whether to draw it, rather than A
 ## The overlay and toggle slices
 
 **What is opened from many places and drawn in one lives in the store.** The right-click menu,
-the module and asset pickers, the tap-chain and curve popins, the commands page, the assembly
+the module and asset pickers, the tap-chain and curve popins, the assembly
 builder and the undo confirm (`state/overlaySlice.ts`) are opened by commands, cards and graph
 gestures, and drawn by `shell/ShellOverlays.tsx`, which reads them directly. The view toggles a
 command flips and a pane reads — the right column, the help page, the graph's notes and stack
