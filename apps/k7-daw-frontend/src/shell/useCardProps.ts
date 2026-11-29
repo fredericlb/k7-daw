@@ -34,7 +34,12 @@ interface UseCardPropsDeps {
   ) => void;
   onProjectField: (field: string, value: string) => undefined;
   onShaderParam: (module: string, name: string, value: number) => void;
-  onTrackSet: (id: string, control: "pan" | "volume", value: number) => void;
+  onTrackSet: (
+    id: string,
+    control: "pan" | "volume",
+    value: number,
+    live?: boolean,
+  ) => void;
   openPresets: (
     node: string,
     x: number,

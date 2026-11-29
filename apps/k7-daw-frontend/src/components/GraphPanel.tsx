@@ -125,10 +125,12 @@ export function GraphPanel({
     trackId: string,
     control: "mute" | "solo" | "arm" | "highlight",
   ) => void;
+  /** `live`: a fader in hand, heard at once and written by the release's own call. */
   onTrackSet?: (
     trackId: string,
     control: "volume" | "pan",
     value: number,
+    live?: boolean,
   ) => void;
 }) {
   // What a hovered History row touched, lit here — read from the store so a hover re-renders no one else (historyMarks.ts).

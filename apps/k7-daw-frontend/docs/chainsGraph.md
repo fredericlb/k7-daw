@@ -112,8 +112,12 @@ click lands on disk and in the engine while the picture stays frozen. Bypass is 
 a bare `node bypass` toggle, so the button need not know the current state and two fast
 clicks cannot race the file.
 
-Live parameter sends are coalesced to one per frame, and only a plugin param feeds live — a
-track knob persists on release only.
+Live parameter sends are coalesced to one per frame. A plugin param feeds live, and so do a
+lane's volume and pan: they set the lane's mixer plugin (`DocTrack.mixerPlugin`, `<lane>:<module>`)
+while the knob is in hand, and the release writes them once. A write per step would queue a whole
+recompile each, and a fader dragged for a second would be heard seconds later. The Mixer's strips
+follow the same rule; its master strip, whose engine plugin the page does not name, shows the
+value in hand and writes it on release.
 
 ## Drawing
 

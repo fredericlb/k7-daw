@@ -162,8 +162,13 @@ export function usePointerGestures({
           }
           return next;
         });
-        // Coalesce to one live send per frame; only a plugin param feeds live (a track knob persists on release).
-        if (!d.sent && (d.tgt.kind === "plugin" || d.tgt.kind === "offline")) {
+        // Coalesce to one live send per frame: a plugin param, an offline module's, or a lane's fader and pan.
+        const live =
+          d.tgt.kind === "plugin" ||
+          d.tgt.kind === "offline" ||
+          (d.tgt.kind === "track" &&
+            (d.tgt.control === "volume" || d.tgt.control === "pan"));
+        if (!d.sent && live) {
           d.sent = true;
           requestAnimationFrame(() => {
             const cur = drag.current;

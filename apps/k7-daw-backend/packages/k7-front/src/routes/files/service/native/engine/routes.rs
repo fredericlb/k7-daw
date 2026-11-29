@@ -44,8 +44,10 @@ pub struct Engine {
     freezer: Mutex<Option<FreezerTask>>,
     /// The 2362 line's task, dropped with the engine.
     reporter: Mutex<Option<ReportTask>>,
-    log: k7_hub::Log,
+    pub(super) log: k7_hub::Log,
     files_root: String,
+    /// The starts queued and not yet begun, by project, each with the callers waiting on it (`starts.rs`).
+    pub(super) queued_starts: super::starts::Queued,
 }
 
 impl Engine {
@@ -126,6 +128,7 @@ impl Engine {
             reporter: Mutex::new(None),
             log: log.clone(),
             files_root,
+            queued_starts: Default::default(),
         })
     }
 

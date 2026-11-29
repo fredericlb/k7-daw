@@ -161,12 +161,21 @@ impl Session {
         let _deciding = self.deciding();
         let i = inner.clone();
         let (root, p) = (s.root.clone(), s.project.clone());
+        let began = Instant::now();
         let compiled = tokio::task::spawn_blocking(move || i.host.compile(&root, &p)).await;
+        let compile = began.elapsed();
         match compiled {
             Ok(Ok(doc)) => {
                 if held(&self.st).client_doc.is_none() {
                     self.send_doc(doc).await;
                 }
+                // The compile, then the copy check and the socket send: the legs a document costs before the engine.
+                inner.tells.say(&format!(
+                    "[push] {}: compile {} ms, send {} ms",
+                    basename(&s.project),
+                    compile.as_millis(),
+                    (began.elapsed() - compile).as_millis()
+                ));
             }
             Ok(Err(msg)) => self.compile_failed(&inner, &s.project, &msg),
             Err(_) => {

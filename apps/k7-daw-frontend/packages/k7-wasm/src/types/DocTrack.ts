@@ -11,4 +11,8 @@ export type DocTrack = {
   solo: boolean;
   highlight: boolean;
   mixer: string;
+  /**
+   * The engine's id of that strip's plugin, `<lane>:<module>`, which a fader sets live; empty with no strip.
+   */
+  mixerPlugin: string;
 };

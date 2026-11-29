@@ -152,9 +152,11 @@ pub async fn answer(c: &Call, ctx: &Ctx) -> Response {
     let before = token(ctx, project.clone()).await;
     for _ in 0..=MAX_CALLS {
         let image = Journals::global().image_bytes(&gate_root(ctx));
+        let asked = std::time::Instant::now();
         let Some(held) = ctx.gate.take(&ctx.account, put_weight(0, 0, image)).await else {
             return super::journal::busy();
         };
+        let gated = asked.elapsed();
         let (c2, ctx2, l2, p2, r2) = (
             c.clone(),
             ctx.clone(),
@@ -170,6 +172,16 @@ pub async fn answer(c: &Call, ctx: &Ctx) -> Response {
             )
             .await;
         drop(held);
+        // How long the account gate held the line back, and the run itself: the first two legs of a click's latency.
+        eprintln!(
+            "[verb] {}: gate {} ms, run {} ms",
+            line.split_whitespace()
+                .take(2)
+                .collect::<Vec<_>>()
+                .join(" "),
+            gated.as_millis(),
+            (asked.elapsed() - gated).as_millis()
+        );
         let done = match ran {
             Ok(Ok(d)) => d,
             Ok(Err(r)) => return *r,

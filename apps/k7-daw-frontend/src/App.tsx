@@ -922,6 +922,7 @@ export default function App({
       reloadWith,
       // A merge waiting for choices keeps mute and solo out of the document.
       local: locked,
+      setPluginParam,
     });
 
   const {

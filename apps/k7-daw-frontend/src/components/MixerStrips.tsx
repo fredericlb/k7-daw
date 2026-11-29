@@ -13,12 +13,17 @@ import { cn } from "@studio/ui/lib/utils";
 import { Slider } from "@studio/ui/slider";
 import { TrackToggle } from "@studio/ui/track-toggle";
 import type { TrackControlValues } from "@studio/ui-chains/graph";
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { m } from "../paraglide/messages.js";
 import type { WebProject } from "../types";
 
 type Toggle = (id: string, control: "mute" | "solo") => void;
-type Set = (id: string, control: "volume" | "pan", value: number) => void;
+type Set = (
+  id: string,
+  control: "volume" | "pan",
+  value: number,
+  live?: boolean,
+) => void;
 
 /** The top of a meter, a little above full scale like the fader's own range. */
 const METER_MAX_DB = 6;
@@ -66,10 +71,12 @@ function Fader({
   label,
   value,
   onValueChange,
+  onValueCommit,
 }: {
   label: string;
   value: number;
   onValueChange: (db: number) => void;
+  onValueCommit?: (db: number) => void;
 }) {
   return (
     <div className="flex w-full flex-col items-center gap-1">
@@ -81,6 +88,7 @@ function Fader({
         label={label}
         format={(v) => `${v.toFixed(1)} dB`}
         onValueChange={onValueChange}
+        onValueCommit={onValueCommit}
         className="w-full"
       />
       <span className="type-mono-value text-fg-2">{value.toFixed(1)} dB</span>
@@ -123,7 +131,9 @@ function Strip({
         max={1}
         step={0.02}
         format={panText}
-        onValueChange={(v) => onSet?.(id, "pan", v)}
+        // Heard while turned, written once on release: a write per step would queue a recompile each.
+        onValueChange={(v) => onSet?.(id, "pan", v, true)}
+        onValueCommit={(v) => onSet?.(id, "pan", v)}
       />
       <span
         className={cn(
@@ -141,7 +151,8 @@ function Strip({
       <Fader
         label={m["mixer.volume"]({ name })}
         value={values.volume}
-        onValueChange={(v) => onSet?.(id, "volume", v)}
+        onValueChange={(v) => onSet?.(id, "volume", v, true)}
+        onValueCommit={(v) => onSet?.(id, "volume", v)}
       />
       <div className="flex gap-1">
         <TrackToggle
@@ -180,6 +191,11 @@ function MasterStrip({
   peak.current = peakHold(peak.current, db, playing, was.current);
   was.current = playing;
   const shown = Math.round(db);
+  // The fader in hand shows its own value; only the release writes, as a write per step would queue a recompile each.
+  const [held, setHeld] = useState<number | null>(null);
+  // A fresh document is the trigger, not a value read here, as in MasterMeter.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `volume` is the trigger, not a read.
+  useEffect(() => setHeld(null), [volume]);
   return (
     <li
       aria-label={m["graph.master"]()}
@@ -216,8 +232,9 @@ function MasterStrip({
       </div>
       <Fader
         label={m["shell.masterVolume"]()}
-        value={volume}
-        onValueChange={(v) => onVolume?.(v)}
+        value={held ?? volume}
+        onValueChange={setHeld}
+        onValueCommit={(v) => onVolume?.(v)}
       />
       {mastering ? (
         <button

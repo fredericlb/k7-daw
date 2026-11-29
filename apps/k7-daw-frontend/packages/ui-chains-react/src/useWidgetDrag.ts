@@ -108,7 +108,7 @@ export function useWidgetDrag({
     }[];
   } | null>(null);
 
-  // One live value to the engine, or to the surface that realises an offline module — nothing else sends live.
+  // One live value to the engine, or to the surface that realises an offline module.
   // biome-ignore lint/correctness/useExhaustiveDependencies: the inputs are refs and setters DomChains hands in, stable for its lifetime.
   const sendLive = useCallback((t: WidgetTarget, value: number) => {
     if (t.kind === "plugin")
@@ -117,6 +117,12 @@ export function useWidgetDrag({
       cb.current.onShaderParam?.(t.module, t.name, value);
     else if (t.kind === "offline")
       cb.current.onModuleParam?.(t.module, t.name, value);
+    // A lane's fader or pan is its mixer's plugin, set live; the release commits it through onTrackSet.
+    else if (
+      t.kind === "track" &&
+      (t.control === "volume" || t.control === "pan")
+    )
+      cb.current.onTrackSet?.(t.trackId, t.control, value, true);
   }, []);
 
   // Write a plugin param into the module's file, and a crossfade's dry one AFTER it: two writes to one file must not race.

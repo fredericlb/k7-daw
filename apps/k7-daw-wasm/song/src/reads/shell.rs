@@ -17,6 +17,10 @@ pub struct DocTrack {
     pub solo: bool,
     pub highlight: bool,
     pub mixer: String,
+    /// The engine's id of that strip's plugin, `<lane>:<module>`, which a fader sets live; empty with no strip.
+    #[serde(rename = "mixerPlugin")]
+    #[cfg_attr(feature = "ts", ts(rename = "mixerPlugin"))]
+    pub mixer_plugin: String,
 }
 
 /// What the recorder and the footer print of the song.
@@ -98,6 +102,11 @@ pub fn shell_view(tempo: f64, num: Option<f64>, den: Option<f64>, count_in: f64,
                     solo: t.solo == Some(true),
                     highlight: t.highlight == Some(true),
                     mixer: mixer.and_then(|m| m.module.clone()).unwrap_or_default(),
+                    mixer_plugin: mixer
+                        .and_then(|m| m.module.as_deref())
+                        .filter(|m| !m.is_empty())
+                        .map(|m| format!("{}:{m}", t.id))
+                        .unwrap_or_default(),
                 }
             })
             .collect(),

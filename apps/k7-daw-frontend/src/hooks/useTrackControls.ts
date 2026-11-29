@@ -23,13 +23,20 @@ export function useTrackControls(opts: {
   reloadWith?: (changed: ChangedFile[]) => void;
   /** Mute and solo are the VIEWER's, not the document's — a share has nothing to write to, so they reach only the visitor's session. */
   local?: boolean;
+  /** The engine's live parameter write, which a fader in hand uses; without it a fader is heard on release only. */
+  setPluginParam?: (id: string, name: string, value: number) => void;
 }): {
   trackControls: Record<string, TrackControlValues>;
   onTrackToggle: (
     id: string,
     control: "mute" | "solo" | "arm" | "highlight",
   ) => void;
-  onTrackSet: (id: string, control: "volume" | "pan", value: number) => void;
+  onTrackSet: (
+    id: string,
+    control: "volume" | "pan",
+    value: number,
+    live?: boolean,
+  ) => void;
   onTrackArm: (id: string) => void;
 } {
   const {
@@ -43,6 +50,7 @@ export function useTrackControls(opts: {
     bumpReload,
     reloadWith,
     local = false,
+    setPluginParam,
   } = opts;
 
   // Optimistic mute/solo by track id: the tap flips at once, and the override drops once the refetched doc agrees.
@@ -50,13 +58,19 @@ export function useTrackControls(opts: {
     Record<string, { mute?: 0 | 1; solo?: 0 | 1; highlight?: 0 | 1 }>
   >({});
 
+  // Optimistic volume/pan by track id: a fader in hand shows its own value until the refetched doc carries it.
+  const [optVP, setOptVP] = useState<
+    Record<string, { volume?: number; pan?: number }>
+  >({});
+
   const trackControls = useMemo<Record<string, TrackControlValues>>(() => {
     const out: Record<string, TrackControlValues> = {};
     for (const t of docTracks) {
       const o = optMS[t.id];
+      const vp = optVP[t.id];
       out[t.id] = {
-        volume: t.volume,
-        pan: t.pan,
+        volume: vp?.volume ?? t.volume,
+        pan: vp?.pan ?? t.pan,
         mute: o?.mute ?? (t.mute ? 1 : 0),
         solo: o?.solo ?? (t.solo ? 1 : 0),
         highlight: o?.highlight ?? (t.highlight ? 1 : 0),
@@ -65,7 +79,7 @@ export function useTrackControls(opts: {
       };
     }
     return out;
-  }, [docTracks, armed, optMS, midiArmed]);
+  }, [docTracks, armed, optMS, optVP, midiArmed]);
 
   // The doc's own mute/solo, read to know what to flip TO without re-creating the callback on every refetch.
   const docMSRef = useRef<
@@ -82,7 +96,10 @@ export function useTrackControls(opts: {
       };
     docMSRef.current = m;
     // A fresh doc IS the source of truth — except locally, where it never catches up, so clearing would silently un-mute every lane.
-    if (!local) setOptMS({});
+    if (!local) {
+      setOptMS({});
+      setOptVP({});
+    }
   }, [docTracks, local]);
 
   // Toggle mute/solo/arm: flip optimistically, run, and only THEN bump the reload — refetching first reads stale state.
@@ -136,22 +153,30 @@ export function useTrackControls(opts: {
 
   // Commit a volume/pan knob by addressing the MIXER NODE, in the units the widget declares — `volume` in dB, needing no conversion at all.
   const mixerOf = useCallback(
-    (id: string) => docTracks.find((t) => t.id === id)?.mixer ?? "",
+    (id: string) => docTracks.find((t) => t.id === id),
     [docTracks],
   );
+  // `live` is a fader in hand: the engine's plugin is set at once and nothing is written; the release commits.
   const onTrackSet = useCallback(
-    (id: string, control: "volume" | "pan", value: number) => {
-      const node = mixerOf(id);
-      if (!node) return;
-      // Quoted: a node ref carries a `:` and may carry spaces, and `node param` splits on them.
+    (id: string, control: "volume" | "pan", value: number, live?: boolean) => {
+      const track = mixerOf(id);
+      if (!track?.mixer) return;
+      setOptVP((prev) => ({
+        ...prev,
+        [id]: { ...prev[id], [control]: value },
+      }));
       const param = control === "pan" ? "Pan" : "Volume";
-      const v =
-        control === "pan"
-          ? (value * 2 - 1).toFixed(2)
-          : Math.max(-60, value).toFixed(1);
-      void quietCommand(`node param "${node}" ${param} ${v}`);
+      // The mixer's own units: Pan from −1 to +1, Volume in dB from −60 (MixerPlugin.cpp).
+      const v = control === "pan" ? value * 2 - 1 : Math.max(-60, value);
+      if (live) {
+        if (track.mixerPlugin) setPluginParam?.(track.mixerPlugin, param, v);
+        return;
+      }
+      const text = control === "pan" ? v.toFixed(2) : v.toFixed(1);
+      // Quoted: a node ref carries a `:` and may carry spaces, and `node param` splits on them.
+      void quietCommand(`node param "${track.mixer}" ${param} ${text}`);
     },
-    [quietCommand, mixerOf],
+    [quietCommand, mixerOf, setPluginParam],
   );
 
   // No reload bump, deliberately: a knob is released dozens of times while mixing, and the next edit reconciles it.

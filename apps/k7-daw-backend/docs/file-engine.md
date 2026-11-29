@@ -10,6 +10,8 @@ This page holds the choices and what forced them; the numbered rows (2200 to 229
 | the front owns the sockets, the binding, the sessions, the load and scan gates, the copy to the engine's machine, the reconcile and the poll | what waits on the engine or on a timer must not wait behind a verb |
 | every frame and every document of a session leaves in the order it was asked | a verb's documents and its transport reach the engine in the verb's order; a compile on another thread would otherwise let a transport overtake the document it follows |
 | the crate's part is sans-I/O: each machine (a session's load, its scan wait, its copy, its reconcile) takes events and a clock and answers effects; the front's part runs the sockets, the timers and the jobs channel that carry them out | the TypeScript's timers become a clock a test turns, so the 2-minute apply bound and the 10-minute scan bound are tested in microseconds |
+| a push that finds a start of the same project still queued joins it instead of queueing its own (`engine/starts.rs`) | a start compiles what the disk holds when it begins, so one start serves every write before it; one per click put a whole recompile per click behind the others, and a burst of mutes was heard seconds late |
+| each push logs its legs: `[verb] … gate, run`, `[push] … queued, started in`, `[push] <project>: compile, send` | the latency from a click to the engine is the sum of those legs and the engine's own `[applied] … in X ms`; without them nobody can say which one to cut |
 
 ## What the link and its load decide
 

@@ -11,6 +11,13 @@ use k7_file_service::space::Space;
 /// How long a push waits for the start it queued, so the revision a verb answers is read after the project's own work.
 const START_WAIT: std::time::Duration = std::time::Duration::from_secs(5);
 
+/// The starts queued and not yet begun, keyed by root and project, with who waits on each.
+pub(crate) type Queued = std::sync::Arc<
+    std::sync::Mutex<
+        std::collections::HashMap<String, Vec<tokio::sync::oneshot::Sender<std::time::Duration>>>,
+    >,
+>;
+
 impl Engine {
     /// `startEngineForActive`: the active project's module folders watched and the session told to start it, if there is one.
     pub async fn start_active(&self, root: &str) {
@@ -27,12 +34,56 @@ impl Engine {
         };
         let root = root.to_string();
         let (tx, rx) = tokio::sync::oneshot::channel();
-        self.link.session(Some(&root)).enqueue(move |s| async move {
-            s.start(&root, &project).await;
-            let _ = tx.send(());
-        });
+        let queued = std::time::Instant::now();
+        let key = format!("{root}\n{project}");
+        // A start still waiting reads the disk when it begins, so a later write joins it rather than queue a compile of its own.
+        let joined = {
+            let mut q = self.queued_starts.lock().unwrap_or_else(|p| p.into_inner());
+            match q.get_mut(&key) {
+                Some(waiting) => {
+                    waiting.push(tx);
+                    true
+                }
+                None => {
+                    q.insert(key.clone(), vec![tx]);
+                    false
+                }
+            }
+        };
+        if !joined {
+            let q = self.queued_starts.clone();
+            self.link.session(Some(&root)).enqueue(move |s| async move {
+                // Taken off the queue as it begins: a write from here on needs a start after this one.
+                let waiting = q
+                    .lock()
+                    .unwrap_or_else(|p| p.into_inner())
+                    .remove(&key)
+                    .unwrap_or_default();
+                let waited = queued.elapsed();
+                s.start(&root, &project).await;
+                for w in waiting {
+                    let _ = w.send(waited);
+                }
+            });
+        }
         if wait {
-            let _ = tokio::time::timeout(START_WAIT, rx).await;
+            // The push's legs past the verb: the wait behind the session's earlier jobs, then the whole start.
+            match tokio::time::timeout(START_WAIT, rx).await {
+                Ok(Ok(waited)) => (self.log)(&format!(
+                    "[push] queued {} ms, started in {} ms{}",
+                    waited.as_millis(),
+                    queued.elapsed().saturating_sub(waited).as_millis(),
+                    if joined {
+                        " (joined the start already queued)"
+                    } else {
+                        ""
+                    }
+                )),
+                _ => (self.log)(&format!(
+                    "[push] not started within {} s",
+                    START_WAIT.as_secs()
+                )),
+            }
         }
     }
 

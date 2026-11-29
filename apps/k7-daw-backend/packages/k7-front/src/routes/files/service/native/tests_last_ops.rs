@@ -132,6 +132,38 @@ async fn a_push_recompiles_what_changed_and_sends_it() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn pushes_that_pile_up_join_the_start_already_queued() {
+    let a = account("last-pile").await;
+    opened(&a);
+    let e = a.engine.clone().unwrap();
+    e.start_engine(&a.ws, true).await;
+    let before = settled(&a).await;
+    let dir = format!("{}/p.k7", a.ws);
+    std::fs::write(format!("{dir}/nodes/vox.k7x"), "extends(\"@meta/track\")\n").unwrap();
+    std::fs::write(
+        format!("{dir}/graph.k7x"),
+        "modules({ gtr: [\"MIX\"], vox: [\"MIX\"] })\n",
+    )
+    .unwrap();
+    // Eight clicks at once: the first start runs, the rest wait behind it in one start of their own at most.
+    let pushes = (0..8).map(|_| e.push_active(&a.ws));
+    futures_util::future::join_all(pushes).await;
+    until(30, "the pushed document", || projects(&a) > before).await;
+    let sent = settled(&a).await - before;
+    assert!((1..=2).contains(&sent), "{sent} documents for eight pushes");
+    let docs: Vec<Value> = a
+        .fake
+        .of(SESSION)
+        .into_iter()
+        .filter(|f| f["type"] == "project")
+        .collect();
+    assert!(
+        docs.last().unwrap()["doc"].to_string().contains("vox"),
+        "the last document is the disk's"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_write_inside_the_project_pushes_through_the_link() {
     let a = account("last-write").await;
     opened(&a);

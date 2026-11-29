@@ -213,10 +213,12 @@ export interface DomChainsProps {
     trackId: string,
     control: "mute" | "solo" | "arm" | "highlight",
   ) => void;
+  /** `live`: a fader in hand, heard at once and written by the release's own call. */
   onTrackSet?: (
     trackId: string,
     control: "volume" | "pan",
     value: number,
+    live?: boolean,
   ) => void;
 }
 
