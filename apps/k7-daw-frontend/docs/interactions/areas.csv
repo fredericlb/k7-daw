@@ -11,7 +11,7 @@ Source editor and file tree,"The editor pane (CodeMirror with autosave, vim mode
 Resources,The imported clips list.
 Tasks & history,"The task list with project tags, the edit journal, the Saves list, the sync history."
 Export,"The share panel: timeline choice, audio exports, video export row."
-Settings,"The `/settings` page (General, Devices, Services, About), the engine page (Engine, Instruments, Chains, Plugins; a phone variant), the in-project Settings panel (Editor, I/O, Project) and the full-screen command editor."
+Settings,"The `/settings` page (General, Devices, Services, About), the engine page (Engine, Instruments, Chains, Plugins; a phone variant) and the in-project Settings panel (Editor, I/O, Project)."
 Piano roll,"The roll: mode strip (select, create, remove, takes), key gutter, note lanes with grid caret, loop braces, song ruler; notes with velocity line, edges and body. Also the simple roll of a sequence file."
 Takes,"The takes view in the audio and roll panels: take rows, record button, span, crossfade tool, comp strip."
 Command bar,The floating command line with its suggestion list and parameter fields.

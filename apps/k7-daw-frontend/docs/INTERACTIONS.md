@@ -24,7 +24,7 @@ An interaction is `<screen number>.<nn>` (`03.05`), one id shared by every devic
 | 07 Resources panel | 07T (7) | 07M (7) | 07D (7) | ResourcesPad, ResourcesPhone, ResourcesDesk |
 | 08 Tasks & history panel | 08T (9) | 08M (9) | 08D (10) | LogPad, LogPhone, LogDesk |
 | 09 Export panel | 09T (6) | 09M (6) | 09D (6) | SharePad, SharePhone, ShareDesk |
-| 10 Settings panel | 10T (5) | 10M (5) | 10D (5) | SettingsPad, SettingsPhone, SettingsDesk |
+| 10 Settings panel | 10T (4) | 10M (4) | 10D (4) | SettingsPad, SettingsPhone, SettingsDesk |
 | 11 Clip editor | 11T (27) | 11M (27) | 11D (27) | ClipZoomPad, ClipPhone, ClipZoomDesk |
 | 12 Piano roll | 12T (22) | 12M (21) | 12D (26) | PianoSidePad, PianoPhone, PianoSideDesk |
 | 13 Node chain editor | 13T (10) | 13M (10) | 13D (10) | ChainSidePad, ChainPhone, ChainSideDesk |
@@ -40,7 +40,6 @@ An interaction is `<screen number>.<nn>` (`03.05`), one id shared by every devic
 | 23 App settings | 23T (23) | 23M (23) | 23D (23) | AppSettingsPad, AppSettingsPhone, AppSettingsDesk, AppSettingsDownloadsPad, AppSettingsDownloadsPhone, AppSettingsDownloadsDesk, AppSettingsAboutPad, AppSettingsAboutPhone, AppSettingsAboutDesk, AppSettingsGitHubPad, AppSettingsGitHubPhone, ServicesForgejoPad, ServicesForgejoPhone, ForgejoAddPad, ForgejoAddPhone |
 | 24 Logs panel | 24T (2) | 24M (2) | 24D (2) | LogsPad, LogsPhone, LogsDesk |
 | 25 Playlists panel | 25T (12) | 25M (12) | 25D (13) | PlaylistsPad, PlaylistsPhone, PlaylistsDesk |
-| 26 Command editor screen | 26T (10) | 26M (9) | 26D (10) | CommandEditorPad, CommandEditorPhone, CommandEditorDesk |
 | 27 Mixer panel | 27T (4) | 27M (4) | 27D (4) | MixerPad, MixerPhone, MixerDesk |
 | 28 Events panel | 28T (1) | 28M (1) | 28D (1) | EventsPad, EventsPhone, EventsDesk |
 | 29 Sync settings | 29T (6) | 29M (6) | 29D (6) | ConnectPad, ConnectPhone, ConnectDesk |
@@ -481,13 +480,12 @@ The share panel: timeline choice, audio exports, video export row.
 
 ### Settings · In-project settings panel
 
-The `/settings` page (General, Devices, Services, About), the engine page (Engine, Instruments, Chains, Plugins; a phone variant), the in-project Settings panel (Editor, I/O, Project) and the full-screen command editor.
+The `/settings` page (General, Devices, Services, About), the engine page (Engine, Instruments, Chains, Plugins; a phone variant) and the in-project Settings panel (Editor, I/O, Project).
 
 | ID | Interaction | Mouse / trackpad | Keyboard | Touch | Devices |
 |---|---|---|---|---|---|
 | 10.01 | Switch tab (Editor / I/O / Project) | click the tab | `ui settings <tab>` in the bar | tap | T M D |
 | 10.02 | Close the settings panel | click ✕ | Esc | tap ✕ | T M D |
-| 10.03 | Open the Commands page | click Commands and shortcuts in the Editor tab | `ui settings commands` | tap | T M D |
 | 10.04 | Toggle vim mode (Editor tab) | click its switch (off by default) | `ui vim` | tap | T M D |
 | 10.05 | Choose the summing console (Project tab) | pick in the select | native select keys | tap | T M D |
 
@@ -812,23 +810,6 @@ The set list picker, the playlist rows, the library search, the stems bar, the p
 | 25.12 | Drag a record onto a turntables deck | drag a playable row onto any part of a deck | — | — | D |
 | 25.13 | Open the stems bar for the whole set | click "Separate" | — | tap | T M D |
 
-## 26 Command editor screen
-
-### Settings · Commands page
-
-| ID | Interaction | Mouse / trackpad | Keyboard | Touch | Devices |
-|---|---|---|---|---|---|
-| 26.01 | Filter commands by text | type in the filter field | typing | tap, type | T M D |
-| 26.02 | Filter by entity | click an entity pill | — | tap | T M D |
-| 26.03 | Pick a command's icon | click the icon square → icon grid | — | tap | T M D |
-| 26.04 | Rename a command (per language) | type in its language field | typing | tap, type | T M D |
-| 26.05 | Choose which right-click menus offer a command | click the entity button, tick entities, "give back" | — | tap | T M D |
-| 26.06 | Bind a shortcut | click the key button, press the key | the key; Esc gives up, Backspace/Delete removes | — | T D |
-| 26.07 | Reorder a command | click ↑ / ↓ | — | tap | T M D |
-| 26.08 | Give a command back its defaults | click reset | — | tap | T M D |
-| 26.09 | Save / cancel the draft | click Save / Cancel | ⌘/Ctrl+S saves | tap | T M D |
-| 26.10 | Leave the page | click Back → discard question when unsaved | Enter / Esc | tap | T M D |
-
 ## 27 Mixer panel
 
 ### Chain graph and builders · Canvas and cards
@@ -1088,7 +1069,6 @@ The Surfaces tab lists, by device, the surfaces of the projects open on the netw
 - The audio panel's loop braces drag free while the piano roll's snap (Alt frees); the two describe the same widget differently.
 - A click on the wave (standard and warp views) and on the waveform strip does nothing: no seek is wired.
 - "fix", beside the clip light, has no touch path.
-- Binding a shortcut on the Commands page needs a hardware keyboard.
 - A chain or OUT card opens no menu on right-click, unlike every other card.
 - Removing a takes crossfade needs Alt, and sizing a timeline crossfade needs a drag: touch gets only the default.
 - The App settings boards still draw a Downloads tab, which the app has moved to the Library page; only the Services boards (screens 23 and 41) draw the Services tab.

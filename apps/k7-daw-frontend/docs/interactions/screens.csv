@@ -24,7 +24,6 @@ Number,Name,Tablet id,Mobile id,Desktop id,Canvas boards,Interactions board,Draw
 23,App settings,23T,23M,23D,"AppSettingsPad, AppSettingsPhone, AppSettingsDesk, AppSettingsDownloadsPad, AppSettingsDownloadsPhone, AppSettingsDownloadsDesk, AppSettingsAboutPad, AppSettingsAboutPhone, AppSettingsAboutDesk, AppSettingsGitHubPad, AppSettingsGitHubPhone, ServicesForgejoPad, ServicesForgejoPhone, ForgejoAddPad, ForgejoAddPhone",Ix23,TRUE,,31456
 24,Logs panel,24T,24M,24D,"LogsPad, LogsPhone, LogsDesk",Ix24,TRUE,,32420
 25,Playlists panel,25T,25M,25D,"PlaylistsPad, PlaylistsPhone, PlaylistsDesk",Ix25,TRUE,,33384
-26,Command editor screen,26T,26M,26D,"CommandEditorPad, CommandEditorPhone, CommandEditorDesk",Ix26,TRUE,,34348
 27,Mixer panel,27T,27M,27D,"MixerPad, MixerPhone, MixerDesk",Ix27,TRUE,,35312
 28,Events panel,28T,28M,28D,"EventsPad, EventsPhone, EventsDesk",Ix28,TRUE,,36276
 29,Sync settings,29T,29M,29D,"ConnectPad, ConnectPhone, ConnectDesk",Ix29,TRUE,,0
