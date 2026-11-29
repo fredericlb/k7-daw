@@ -230,10 +230,11 @@ pub fn event_add(a: &str, h: &mut Host) -> Done {
         return Ok(());
     }
     let dir = h.song_path.clone();
-    let is_timeline = ws_exists(&*h.fs, &join(&dir, &format!("timelines/{clip_arg}.k7x")));
-    if !is_timeline && !ws_exists(&*h.fs, &join(&dir, &format!("clips/{clip_arg}.k7x"))) {
+    let holds = |folder: &str| ws_exists(&*h.fs, &join(&dir, &format!("{folder}/{clip_arg}.k7x")));
+    let is_timeline = holds("timelines");
+    if !is_timeline && !holds("clips") && !holds("sequences") {
         h.refuse([
-            format!("no clip \"{clip_arg}\" — clips/{clip_arg}.k7x does not exist, nor timelines/{clip_arg}.k7x"),
+            format!("no clip \"{clip_arg}\" — no clips/, sequences/ or timelines/ file is named {clip_arg}.k7x"),
             "a placement naming no clip stops the project loading, so this refuses rather than writes it".to_owned(),
         ]);
         return Ok(());

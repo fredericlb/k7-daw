@@ -5,6 +5,7 @@ use super::shared::join;
 use super::track_dup::Names;
 use crate::host::{Host, Thrown};
 use k7x::edit::{Document, PathSeg, Value};
+use song::lanes::is_builtin_output;
 use song_edit::chain_data::{Chain, Item, Link, Start, Step, id_of, is_track_item};
 use song_edit::chain_item_edit::chain_item_paths;
 use song_edit::chain_project::read_chain_project;
@@ -150,9 +151,16 @@ pub fn duplicate_lane_chain(
                 .map(|(k, s)| {
                     let old = prev.get(k);
                     Ok(match s {
+                        // A send into a named input of a chain the copy shares stays the original's: one input takes one source.
                         Step::End(links) => Step::End(
                             links
                                 .iter()
+                                .filter(|l| {
+                                    own.contains(&l.chain)
+                                        || names_of.contains_key(&l.chain)
+                                        || l.port.as_deref().is_none_or(str::is_empty)
+                                        || is_builtin_output(&l.chain)
+                                })
                                 .map(|l| {
                                     let mut l = l.clone();
                                     if !own.contains(&l.chain)
