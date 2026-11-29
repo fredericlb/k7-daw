@@ -81,7 +81,7 @@ export function GraphPanel({
   master?: ReactNode;
   /** The song's output level in dB and how to write it: Master's fader, the Mixer row's last strip. */
   masterVolume?: number;
-  onMaster?: (db: number) => void;
+  onMaster?: (db: number, live?: boolean) => void;
   // The engine's track order; the live-signal set is derived off the store (see ChainsTab).
   trackOrder: string[];
   /** …and when each video lane shows a picture, which nothing meters — straight through, for a subgraph holding one (../videoSpans.ts). */

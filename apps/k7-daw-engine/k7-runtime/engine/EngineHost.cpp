@@ -162,6 +162,7 @@ void EngineHost::reset(const std::string& session) {
     teardownProjectState(session);
     impl_->session(session).edit.reset();       // destroys the playback context and every plugin in it
     impl_->session(session).current = ProjectDoc{};   // empty baseline → the next apply() is a full build
+    impl_->session(session).liveMix.clear();   // the clicks were about the song that went
     impl_->session(session).baseDir.clear();
     clearStandingWarnings(session);   // the plugins they were about went with the edit
     std::cerr << "[reset] project state flushed\n";
@@ -212,6 +213,10 @@ void EngineHost::applyFull(const std::string& session, const ProjectDoc& doc, co
 
     impl_->session(session).current = doc;
     impl_->session(session).halfBuilt = false;
+    // A rebuild resolved mute from `doc` alone; the clicks it has not caught up with are heard over it again.
+    settleLiveMix(impl_->session(session), doc);
+    if (!impl_->session(session).liveMix.empty())
+        applySoloMute(*impl_->session(session).edit, heardOf(doc, impl_->session(session).liveMix));
     // The song's output level, on the gain buildLevelMeters just put on the master list; here rather than there, because HERE is where `doc` is the truth.
     if (auto* mg = dynamic_cast<studio::MasterGainPlugin*>(
             impl_->session(session).masterGain.get()))
@@ -554,8 +559,9 @@ ProjectDiff EngineHost::apply(const std::string& session, ProjectDoc target, con
         }
     }
 
-    // Solo is global, and a per-track diff carries only the changed track — so re-apply mute across all of them.
-    applySoloMute(edit, target);
+    // Solo is global, and a per-track diff carries only the changed track — so re-apply mute across all of them, live ones over it.
+    settleLiveMix(impl_->session(session), target);
+    applySoloMute(edit, heardOf(target, impl_->session(session).liveMix));
 
     // A recorder added in place needs its ring as much as a rebuilt one, and one removed mid-take has its take filed (docs/recorder.md).
     attachRecorderTaps(session);
@@ -720,6 +726,46 @@ EngineHost::LoopState EngineHost::loop(const std::string& session) const {
 }
 
 // Scrub to an absolute position in seconds; Tracktion keeps playing from the new spot if the transport rolls.
+namespace {
+// How long a live mute or solo waits for the document that writes it, past which it is a click the verb refused.
+constexpr double kLiveMixStaleMs = 10000.0;
+
+// `doc` as it is heard: the live mutes and solos its document has not caught up with yet.
+ProjectDoc heardOf(const ProjectDoc& doc, const std::map<std::string, Session::LiveMix>& live) {
+    ProjectDoc heard = doc;
+    for (auto& t : heard.tracks)
+        if (auto it = live.find(t.id); it != live.end()) {
+            if (it->second.mute) t.mute = *it->second.mute;
+            if (it->second.solo) t.solo = *it->second.solo;
+        }
+    return heard;
+}
+
+// A document arrived: what it now says, and what waited too long, stops being held over it.
+void settleLiveMix(Session& s, const ProjectDoc& doc) {
+    const double now = juce::Time::getMillisecondCounterHiRes();
+    for (auto it = s.liveMix.begin(); it != s.liveMix.end();) {
+        const auto t = std::find_if(doc.tracks.begin(), doc.tracks.end(), [&](const TrackDoc& d) { return d.id == it->first; });
+        const bool agrees = t != doc.tracks.end() && (!it->second.mute || *it->second.mute == t->mute) &&
+                            (!it->second.solo || *it->second.solo == t->solo);
+        if (agrees || now - it->second.at > kLiveMixStaleMs) it = s.liveMix.erase(it);
+        else ++it;
+    }
+}
+}  // namespace
+
+// On `current` with the live overlay, never into it: the click's document must still see the change in its diff (docs/engineHost.md).
+void EngineHost::mixLive(const std::string& session, const std::string& track, std::optional<bool> mute,
+                         std::optional<bool> solo) {
+    auto* s = impl_->find(session);
+    if (s == nullptr || !s->edit || s->halfBuilt || (!mute && !solo)) return;
+    auto& live = s->liveMix[track];
+    if (mute) live.mute = mute;
+    if (solo) live.solo = solo;
+    live.at = juce::Time::getMillisecondCounterHiRes();
+    applySoloMute(*s->edit, heardOf(s->current, s->liveMix));
+}
+
 void EngineHost::seek(const std::string& session, double seconds) {
     if (auto* tc = impl_->transport(session)) {
         tc->setPosition(tt::TimePosition::fromSeconds(std::max(0.0, seconds)));

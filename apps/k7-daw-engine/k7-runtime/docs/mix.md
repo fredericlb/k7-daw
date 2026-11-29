@@ -105,3 +105,15 @@ does nothing there. The builder offers `@mix` only on a module filed under `audi
 
 A param removed from a module is normally left where it was. `@mix` is the exception: its absence
 means all wet, so the diff sends 1 when a module stops stating one.
+
+## `@bypass`, the one name that is not a level
+
+`set-plugin-param` with `@bypass` (1 bypassed, 0 heard) turns a module on or off at once, ahead of
+the document its click writes. That document is a recompile of the song away, a second or more on a
+phone; it then carries the same `enabled`, so its diff applies nothing new. A name rather than a
+message of its own: the plugin is found by the same id, through the same supersede rule, and a drag
+of the button cannot pile up writes that would be heard out of order.
+
+The song's output gain takes the same road under the plugin id `@master` and the name `Volume`, in
+dB: it is the engine's own stage rather than a plugin of the graph, so it has no `<chain>:<module>`
+id, and a fader on it must be heard while it is held like every other.

@@ -185,6 +185,27 @@ async fn flush_forgets_the_project_and_is_answered() {
 }
 
 #[tokio::test]
+async fn a_live_mute_or_solo_reaches_the_engine_and_one_naming_no_track_does_not() {
+    let s = start();
+    let mut w = s.connect().await;
+    w.send(r#"{"type":"mix-live","session":"k7:a","track":"","mute":true}"#)
+        .await;
+    w.send(r#"{"type":"mix-live","session":"k7:a","track":"drums","mute":true}"#)
+        .await;
+    w.send(r#"{"type":"mix-live","session":"k7:a","track":"bass","solo":false}"#)
+        .await;
+    saw(&s, "mix_live k7:a bass -1 0").await;
+    let live: Vec<String> = calls(&s)
+        .into_iter()
+        .filter(|c| c.starts_with("mix_live"))
+        .collect();
+    assert_eq!(
+        live,
+        ["mix_live k7:a drums 1 -1", "mix_live k7:a bass -1 0"]
+    );
+}
+
+#[tokio::test]
 async fn the_transport_verbs_reach_the_engine_in_order_and_toggle_from_its_state() {
     let s = start();
     let mut w = s.connect().await;

@@ -181,7 +181,7 @@ function MasterStrip({
 }: {
   lanes: number;
   volume: number;
-  onVolume?: (db: number) => void;
+  onVolume?: (db: number, live?: boolean) => void;
   mastering?: { open: boolean; onToggle: () => void };
 }) {
   const db = useEngineState((s) => s.master);
@@ -233,7 +233,10 @@ function MasterStrip({
       <Fader
         label={m["shell.masterVolume"]()}
         value={held ?? volume}
-        onValueChange={setHeld}
+        onValueChange={(v) => {
+          setHeld(v);
+          onVolume?.(v, true);
+        }}
         onValueCommit={(v) => onVolume?.(v)}
       />
       {mastering ? (
@@ -266,7 +269,7 @@ export function MixerStrips({
   /** Draws Master as the row's last strip: its fader and, when the song masters, the OUT toggle. */
   master?: {
     volume: number;
-    onVolume?: (db: number) => void;
+    onVolume?: (db: number, live?: boolean) => void;
     mastering?: { open: boolean; onToggle: () => void };
   };
   project: WebProject | null | undefined;

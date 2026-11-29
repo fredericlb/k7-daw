@@ -22,6 +22,7 @@ table! {
         set_armed: unsafe extern "C" fn(host: *mut K7Host, session: K7Str, track: K7Str, want: i32, armed: *mut i32, ctx: *mut c_void, error: K7StrEach) -> i32,
         recorder: unsafe extern "C" fn(host: *mut K7Host, session: K7Str, node: K7Str, clear: i32, on: i32, ctx: *mut c_void, error: K7StrEach) -> i32,
         set_record_enabled: unsafe extern "C" fn(host: *mut K7Host, session: K7Str, want: i32),
+        mix_live: unsafe extern "C" fn(host: *mut K7Host, session: K7Str, track: K7Str, mute: i32, solo: i32),
     }
 }
 
@@ -190,6 +191,21 @@ impl Mt<'_> {
     pub fn set_record_enabled(&self, session: &str, on: Option<bool>) {
         if let Some(t) = self.transport() {
             unsafe { (t.set_record_enabled)(self.host(), K7Str::of(session), want(on)) }
+        }
+    }
+
+    /// A track's mute or solo heard now, ahead of the document that writes it (`None` leaves one as it is).
+    pub fn mix_live(&self, session: &str, track: &str, mute: Option<bool>, solo: Option<bool>) {
+        if let Some(t) = self.transport() {
+            unsafe {
+                (t.mix_live)(
+                    self.host(),
+                    K7Str::of(session),
+                    K7Str::of(track),
+                    want(mute),
+                    want(solo),
+                )
+            }
         }
     }
 }

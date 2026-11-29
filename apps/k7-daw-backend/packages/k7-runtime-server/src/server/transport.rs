@@ -17,6 +17,7 @@ pub fn add(t: &mut HandlerTable) {
     t.add(&["arm"], arm);
     t.add(&["recorder"], recorder);
     t.add(&["record-enable"], record_enable);
+    t.add(&["mix-live"], mix_live);
 }
 
 /// A boolean field only when it is one: an absent or mistyped one asks for a toggle.
@@ -163,6 +164,19 @@ fn record_enable(r: &Request) -> Result<(), Malformed> {
     r.ctx
         .engine
         .post(move |mt| mt.set_record_enabled(&session, want));
+    Ok(())
+}
+
+/// `{track, mute?, solo?}`: heard now; the document the click wrote follows and applies it for good.
+fn mix_live(r: &Request) -> Result<(), Malformed> {
+    let track = r.msg.str("track")?;
+    let (mute, solo) = (flag(r, "mute")?, flag(r, "solo")?);
+    let session = r.session.clone();
+    r.ctx.engine.post(move |mt| {
+        if !track.is_empty() {
+            mt.mix_live(&session, &track, mute, solo);
+        }
+    });
     Ok(())
 }
 

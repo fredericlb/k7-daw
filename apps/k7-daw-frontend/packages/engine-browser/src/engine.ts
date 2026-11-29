@@ -98,6 +98,11 @@ export class EngineClient extends EngineQueries {
       vel: Math.max(0, Math.min(1, vel)),
     });
   }
+  /** A track's mute or solo heard now; the document the click writes follows and applies it for good — the runtime server's protocol.md. */
+  mixLive(track: string, mix: { mute?: boolean; solo?: boolean }): void {
+    // For now only: replayed after a reconnect it would undo whatever the documents said since.
+    this.sendNow({ type: "mix-live", track, ...mix });
+  }
   /** A keyboard PLAYED into a track's chain: one channel message, held until its own note-off — apps/k7-daw-backend/packages/k7-runtime-server/docs/protocol.md. */
   liveMidi(track: string, data: readonly number[]): void {
     const msg = { type: "midi-live", track, data: [...data] };

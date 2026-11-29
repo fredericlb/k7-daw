@@ -41,6 +41,8 @@ export interface EngineLink {
   seek: (seconds: number) => void;
   requestPluginParams: (id: string) => void;
   setPluginParam: (id: string, name: string, value: number) => void;
+  /** A track's mute or solo heard at once, ahead of the document that writes it. */
+  mixLive: (track: string, mix: { mute?: boolean; solo?: boolean }) => void;
   watchPluginParams: (id: string, on: boolean) => void;
   /** Place or remove a module's waveform tap. One call, since a widget only ever toggles. */
   watchWaveform: (id: string, side: "input" | "output", on: boolean) => void;
@@ -283,6 +285,11 @@ export function useEngineLink(
     (id: string, on: boolean) => engineRef.current?.watchPluginParams(id, on),
     [],
   );
+  const mixLive = useCallback(
+    (track: string, mix: { mute?: boolean; solo?: boolean }) =>
+      engineRef.current?.mixLive(track, mix),
+    [],
+  );
 
   const watchWaveform = useCallback(
     (id: string, side: "input" | "output", on: boolean) => {
@@ -309,6 +316,7 @@ export function useEngineLink(
     seek,
     requestPluginParams,
     setPluginParam,
+    mixLive,
     watchPluginParams,
   };
 }

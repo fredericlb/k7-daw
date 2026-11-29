@@ -16,6 +16,7 @@ pub const CLIENT_VERBS: &[&str] = &[
     "arm",
     "recorder",
     "record-enable",
+    "mix-live",
     // plugins: server/plugins.rs and state.rs
     "plugin-scan",
     "list-plugins",

@@ -77,7 +77,7 @@ interface DockBodyDeps {
   rolling: boolean;
   runCommand: ReturnType<typeof useCommandRunner>["runCommand"];
   setClipSel: Dispatch<SetStateAction<boolean>>;
-  setMaster: (db: number) => undefined;
+  setMaster: (db: number, live?: boolean) => undefined;
   setPluginParam: ReturnType<typeof useEngineLink>["setPluginParam"];
   setReviewOn: Dispatch<SetStateAction<{ clip: string; track: string } | null>>;
   setReviewedTake: Dispatch<SetStateAction<string | null>>;

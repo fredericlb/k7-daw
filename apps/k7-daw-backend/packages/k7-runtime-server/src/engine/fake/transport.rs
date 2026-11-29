@@ -238,6 +238,20 @@ unsafe extern "C" fn set_record_enabled(host: *mut K7Host, session: K7Str, want:
     });
 }
 
+unsafe extern "C" fn mix_live(
+    host: *mut K7Host,
+    session: K7Str,
+    track: K7Str,
+    mute: i32,
+    solo: i32,
+) {
+    call(
+        host,
+        format!("mix_live {} {} {mute} {solo}", text(session), text(track)),
+        |_| {},
+    );
+}
+
 pub static TABLE: K7TransportApi = K7TransportApi {
     play,
     stop,
@@ -252,4 +266,5 @@ pub static TABLE: K7TransportApi = K7TransportApi {
     set_armed,
     recorder,
     set_record_enabled,
+    mix_live,
 };

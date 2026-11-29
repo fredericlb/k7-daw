@@ -150,6 +150,19 @@ and nothing renders it. It is right by construction — `populateEdit` inserts d
 increasing indices, so "after the previous one" is the same position — and by the fallbacks
 above. Ordering is audible, so it is worth listening to once after touching this.
 
+### A live mute or solo is held over the documents, never written into `current`
+
+`mixLive` keeps each click's mute or solo in the session's `liveMix` and resolves the mixer with the
+document's own rule over a copy of `current` that carries them. `current` stays the last document:
+the click's own document arrives after a recompile of the whole song, and its diff must still see
+the change, or the parts the live path does not reach (a lane that only feeds a bus carries its mute
+as an output) would never be applied.
+
+A click is held until a document agrees with it, and over every document before that one: two quick
+mutes each send their own document, and the first to land must not un-mute the second lane. A click
+no document agrees with within 10 s is a verb that refused, and is dropped at the next document. A
+flush forgets them all, since they were about the song that went.
+
 ## The master chain, and the order of what watches it
 
 `buildLevelMeters` appends a `LevelMeterPlugin` per audio track, then assembles the master list.

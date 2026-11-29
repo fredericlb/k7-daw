@@ -25,6 +25,8 @@ export function useTrackControls(opts: {
   local?: boolean;
   /** The engine's live parameter write, which a fader in hand uses; without it a fader is heard on release only. */
   setPluginParam?: (id: string, name: string, value: number) => void;
+  /** The engine's live mute and solo, heard before the verb's document lands. */
+  mixLive?: (track: string, mix: { mute?: boolean; solo?: boolean }) => void;
 }): {
   trackControls: Record<string, TrackControlValues>;
   onTrackToggle: (
@@ -51,6 +53,7 @@ export function useTrackControls(opts: {
     reloadWith,
     local = false,
     setPluginParam,
+    mixLive,
   } = opts;
 
   // Optimistic mute/solo by track id: the tap flips at once, and the override drops once the refetched doc agrees.
@@ -80,6 +83,10 @@ export function useTrackControls(opts: {
     }
     return out;
   }, [docTracks, armed, optMS, optVP, midiArmed]);
+
+  // The overrides as of this render, read by the toggle without re-creating it.
+  const optMSRef = useRef(optMS);
+  optMSRef.current = optMS;
 
   // The doc's own mute/solo, read to know what to flip TO without re-creating the callback on every refetch.
   const docMSRef = useRef<
@@ -114,12 +121,18 @@ export function useTrackControls(opts: {
         void quietCommand(`transport arm ${id}`);
         return;
       }
-      setOptMS((prev) => {
-        const cur = prev[id]?.[control] ?? docMSRef.current[id]?.[control] ?? 0;
-        return { ...prev, [id]: { ...prev[id], [control]: cur ? 0 : 1 } };
-      });
+      const cur =
+        optMSRef.current[id]?.[control] ?? docMSRef.current[id]?.[control] ?? 0;
+      setOptMS((prev) => ({
+        ...prev,
+        [id]: { ...prev[id], [control]: cur ? 0 : 1 },
+      }));
       // Locally the 'optimistic' override IS the value: no command to run, and nothing to reconcile against.
       if (local) return;
+      // Heard now: the verb below writes it, and its document lands a second later on a phone; a solo un-mutes the lane it solos, as the verb does.
+      if (control === "mute") mixLive?.(id, { mute: !cur });
+      else if (control === "solo")
+        mixLive?.(id, cur ? { solo: false } : { solo: true, mute: false });
       void quietCommand(`track ${control} ${id}`)
         .then((changed) =>
           Array.isArray(changed) && reloadWith
@@ -136,6 +149,7 @@ export function useTrackControls(opts: {
       midiLanesRef,
       setMidiArmed,
       local,
+      mixLive,
     ],
   );
 

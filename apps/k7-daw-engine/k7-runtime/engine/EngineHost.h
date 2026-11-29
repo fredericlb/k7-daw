@@ -98,6 +98,9 @@ public:
 
     // This session's record enable: play() records its armed tracks only while this is on. Message-thread only.
     void setRecordEnabled(const std::string& session, bool on);
+    // A track's mute or solo heard now, ahead of its document; `current` is untouched, so that document still applies it.
+    void mixLive(const std::string& session, const std::string& track, std::optional<bool> mute,
+                 std::optional<bool> solo);
     bool recordEnabled(const std::string& session) const;
     // Whether anything is WATCHING this session — a waveform tap or a followed plugin; the state timer's test for a full-rate frame. See apps/k7-daw-backend/packages/k7-runtime-server/docs/protocol.md.
     bool sessionWatched(const std::string& session) const;

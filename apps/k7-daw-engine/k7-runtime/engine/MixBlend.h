@@ -19,6 +19,10 @@ inline constexpr const char* kMixParam = "@mix";
 /** …and the level into and out of the module, in dB — on the same stage (docs/mix.md). */
 inline constexpr const char* kInputVolumeParam = "@input-volume";
 inline constexpr const char* kOutputVolumeParam = "@output-volume";
+// A module's bypass set live, 1 bypassed and 0 heard, ahead of the document that writes it (docs/mix.md).
+inline constexpr const char* kBypassParam = "@bypass";
+// The song's output gain, addressed as a plugin id though it is the engine's own stage (docs/mix.md).
+inline constexpr const char* kMasterPluginId = "@master";
 
 /** What the split and the blend of one module share: the dry signal, and how much of it to keep. */
 struct MixLink {

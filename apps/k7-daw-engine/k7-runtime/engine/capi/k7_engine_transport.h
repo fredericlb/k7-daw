@@ -33,6 +33,8 @@ struct K7TransportApi {
     int32_t (*recorder)(K7Host* host, K7Str session, K7Str node, int32_t clear, int32_t on, void* ctx, K7StrEach error);
     /* Whether play() records the armed tracks, -1 toggles. */
     void (*set_record_enabled)(K7Host* host, K7Str session, int32_t want);
+    /* A track's mute or solo heard at once, before the document that writes it; -1 leaves one as it is. */
+    void (*mix_live)(K7Host* host, K7Str session, K7Str track, int32_t mute, int32_t solo);
 };
 
 #ifdef __cplusplus

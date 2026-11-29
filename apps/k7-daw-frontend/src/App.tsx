@@ -630,6 +630,7 @@ export default function App({
     seek: engineSeek,
     requestPluginParams,
     setPluginParam,
+    mixLive,
     watchPluginParams,
     pluginParamMeta,
     presets,
@@ -858,10 +859,13 @@ export default function App({
     setStatus,
   });
   /** The header fader: the song's OUTPUT level, which is the OUT node's `Volume`, written quietly (docs/masterMeter.md). */
+  // `live`: the fader in hand, heard at once on the engine's master stage; the release writes it.
   const setMaster = useCallback(
-    (db: number) =>
-      void quietCommand(`node param "OUT" Volume ${db.toFixed(1)}`),
-    [quietCommand],
+    (db: number, live?: boolean): undefined => {
+      if (live) setPluginParam("@master", "Volume", db);
+      else void quietCommand(`node param "OUT" Volume ${db.toFixed(1)}`);
+    },
+    [quietCommand, setPluginParam],
   );
 
   // …and the NOTES' half, since nothing meters MIDI either: when each lane's notes sound, and how hard (noteSpans.ts).
@@ -923,6 +927,7 @@ export default function App({
       // A merge waiting for choices keeps mute and solo out of the document.
       local: locked,
       setPluginParam,
+      mixLive,
     });
 
   const {

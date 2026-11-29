@@ -77,9 +77,13 @@ void setRecordEnabled(K7Host* h, K7Str s, int32_t w) {
     });
 }
 
+void mixLive(K7Host* h, K7Str s, K7Str track, int32_t mute, int32_t solo) {
+    guardVoid("mix_live", [&] { host(h)->mixLive(str(s), str(track), want(mute), want(solo)); });
+}
+
 const K7TransportApi kTransport{
     play, stop, panic, rewind, seek, setLoop, isPlaying, previewSample, previewNote, liveMidi, setArmed, recorder,
-    setRecordEnabled,
+    setRecordEnabled, mixLive,
 };
 
 }  // namespace

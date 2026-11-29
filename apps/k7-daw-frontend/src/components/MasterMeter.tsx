@@ -73,7 +73,8 @@ export function MasterMeter({
   onFix?: () => void;
   /** The song's output level in dB and how to write it: the PROJECT's value, so it survives a stop; absent draws no fader. */
   master?: number;
-  onMaster?: (db: number) => void;
+  /** `live` while the fader is held: heard, not written; the release calls it without. */
+  onMaster?: (db: number, live?: boolean) => void;
   ref?: Ref<MasterMeterHandle>;
 }) {
   const db = useEngineState((s) => s.master);
@@ -164,7 +165,10 @@ export function MasterMeter({
             level: `${level > 0 ? "+" : ""}${level.toFixed(1)}`,
             max: MASTER_MAX_DB,
           })}
-          onValueChange={setDragged}
+          onValueChange={(v) => {
+            setDragged(v);
+            onMaster?.(v, true);
+          }}
           onValueCommit={(v) => onMaster?.(v)}
         />
         {clipped && !fixed && onFix && (
@@ -235,7 +239,10 @@ export function MasterMeter({
               level: `${level > 0 ? "+" : ""}${level.toFixed(1)}`,
               max: MASTER_MAX_DB,
             })}
-            onValueChange={setDragged}
+            onValueChange={(v) => {
+              setDragged(v);
+              onMaster?.(v, true);
+            }}
             onValueCommit={(v) => onMaster?.(v)}
             // A HANDLE and no track of its own, through per-browser pseudo-elements since there is no standard one — both written, or Firefox draws none.
             className={cn(

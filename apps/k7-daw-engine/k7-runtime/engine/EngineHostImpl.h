@@ -25,6 +25,7 @@
 #include <functional>
 #include <iostream>
 #include <map>
+#include <optional>
 #include <memory>
 #include <set>
 #include <string>
@@ -78,6 +79,12 @@ struct Session {
 
     std::unique_ptr<te::Edit> edit;
     ProjectDoc current;     // the diff baseline — what this session's engine state IS
+    // Mutes and solos heard before their document arrives, by track id; each goes once a document agrees or it is stale (docs/engineHost.md).
+    struct LiveMix {
+        std::optional<bool> mute, solo;
+        double at = 0;   // juce::Time::getMillisecondCounterHiRes() when said
+    };
+    std::map<std::string, LiveMix> liveMix;
     bool halfBuilt = false;   // an applyFull did not finish: the edit is not what `current` says, so the next apply rebuilds
     std::string baseDir;    // resolves this session's clip/plugin paths
 

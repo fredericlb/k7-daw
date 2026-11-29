@@ -158,12 +158,24 @@ export function useNodeActions({
     if (at) cb.current.onThawAutoFreeze?.(at);
     void cb.current.command(`node external-ui ${module}`);
   }, []);
-  // Bare `node bypass` toggles, and NOT the quiet path: bypass changes the graph's shape, so it must reload.
+  // Each loaded instance of a module, with whether it is bypassed now: what a click flips at once in the engine.
+  const instancesOf = useRef<
+    Record<string, { id: string; bypassed: boolean }[]>
+  >({});
+  instancesOf.current = {};
+  for (const n of graph.nodes)
+    if (n.module && n.pluginId)
+      (instancesOf.current[n.module] ??= []).push({
+        id: n.pluginId,
+        bypassed: !!n.bypassed,
+      });
+  // Heard now through `@bypass` on each instance; then bare `node bypass` toggles the file, NOT the quiet path, since it reshapes the graph.
   // biome-ignore lint/correctness/useExhaustiveDependencies: the inputs are refs and setters DomChains hands in, stable for its lifetime.
-  const bypassModule = useCallback(
-    (module: string) => cb.current.onBypassModule?.(module),
-    [],
-  );
+  const bypassModule = useCallback((module: string) => {
+    for (const i of instancesOf.current[module] ?? [])
+      cb.current.setPluginParam?.(i.id, "@bypass", i.bypassed ? 0 : 1);
+    cb.current.onBypassModule?.(module);
+  }, []);
   // The badge only ASKS: which command switches or copies a set is the host's — docs/hosting.md.
   // biome-ignore lint/correctness/useExhaustiveDependencies: the inputs are refs and setters DomChains hands in, stable for its lifetime.
   const pickAlternative = useCallback(

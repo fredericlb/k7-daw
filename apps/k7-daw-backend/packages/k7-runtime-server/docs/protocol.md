@@ -78,6 +78,7 @@ same session makes them pointless; every other verb fences them, so order betwee
 | `{ type: "set-preset", module: "synth", index: 3, path: "" }` | pick a preset |
 | `{ type: "list-edit-plugins" }` | → an `edit-plugins` reply. Engine-global: it answers for EVERY session, each row naming its own, because a supervisor asking drives none of them |
 | `{ type: "arm", track, armed }` | arm a track for recording → `armed`, or an `error` |
+| `{ type: "mix-live", track: "drums", mute: true }` (or `solo`) | a track's mute or solo heard at once, ahead of the document the click writes: that document is a recompile of the whole song away, a second or more on a phone. The engine holds it over every document until one agrees or 10 s pass (a verb that refused), and resolves it with the document's own solo rule on a copy, so the diff of the document that follows still applies it everywhere it reaches (a lane that only feeds a bus waits for it). Sent now or never: replayed after a reconnect, it would undo what the documents said since |
 | `{ type: "record-enable", enabled: true }` | whether rolling this session records; the state frame's `recordEnabled` carries it |
 | `{ type: "get-plugin-params", id }` / `{ type: "set-plugin-param", id, name, value }` | read / move one plugin's values |
 | `{ type: "io-levels", channels: [[1,2]] }` | input meters + tuner, plus THIS session's master level |
