@@ -1,6 +1,6 @@
 // LibrariesPage.tsx — `/libraries`, titled Library: the bundled libraries with their versions, read-only (a library
-// changes with an app update), what each workspace pins of them, with Upgrade, then the account's frozen chains as a
-// second section of the same page. See ../../docs/projects.md.
+// changes with an app update), what each workspace pins of them, with Upgrade, the account's frozen chains, then the
+// download manager (downloads under way, the engine's instruments). See ../../docs/projects.md.
 
 import { Spinner } from "@studio/ui/spinner";
 import type { AccountLibrary } from "@studio/web-protocol";
@@ -10,6 +10,7 @@ import { useAccountFiles } from "../settings/useAccountFiles";
 import { FrozenChainsSection } from "./FrozenChainsPage";
 import { HomeShell } from "./HomeFrame";
 import { LibrariesCard } from "./LibrariesCard";
+import { LibraryDownloads } from "./LibraryDownloads";
 import { LibraryPins } from "./LibraryPins";
 import { PageFrame } from "./PageFrame";
 
@@ -48,6 +49,7 @@ export function LibrariesPage() {
               )}
             </div>
             <FrozenChainsSection files={fileService} />
+            <LibraryDownloads />
           </div>
         )}
       </PageFrame>

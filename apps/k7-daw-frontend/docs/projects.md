@@ -40,7 +40,7 @@ the front door, and putting it behind a prefix you have to know how to type woul
 
 **The home pages share ONE frame** (`HomeFrame.tsx`): on a tablet or a desk, a floating sidebar down the left edge with
 the logo and a round command-bar button at its foot; on a phone, a floating tab bar at the foot with that button
-beside it. The tabs are Projects, Surfaces, Tasks, Library (the libraries, then the frozen chains) and Settings, drawn by `@studio/ui/tab-bar`.
+beside it. The tabs are Projects, Surfaces, Tasks, Library (the libraries, the frozen chains, then the downloads) and Settings, drawn by `@studio/ui/tab-bar`.
 They are LINKS, since each page has its own address: a plain click is a router move, a modified click opens like any
 link, and the current page carries `aria-current`. Settings is the last tab, lit on App settings and on the Engine page
 under it; App settings is a page like the others, beside the same tabs and with no Back, since its tab is the way to it.
@@ -77,7 +77,7 @@ routes can only be served by k7 (`apps/k7-daw-frontend/packages/web-protocol/doc
 /@local/demos/x.k7   a project, by its workspace and its folder — see below
 /@banc/vocals/warm/live.k7  a bench: a live rig seeded with a library chain
 /surfaces             the surfaces of the projects open on the network — external.md
-/libraries            the Library page: the bundled libraries (read-only), then the frozen chains — frozenChains.md
+/libraries            the Library page: the bundled libraries (read-only), the frozen chains, the downloads — frozenChains.md
 /libraries/chains     redirects to /libraries#frozen-chains
 /tasks                every workspace's TODOS.md in one list — tasks.md
 /settings             what a browser may change — settings.md
@@ -102,7 +102,7 @@ switched off:
 |---|---|
 | `/` | `AuthGate` → `Home` — the account, and nothing else |
 | `/surfaces` | `AuthGate` → `SurfacesPage` — the surfaces of every project open on the network, no engine |
-| `/libraries` | `AuthGate` → `LibrariesPage`, with `FrozenChainsSection` under the libraries — the account's file service, no engine |
+| `/libraries` | `AuthGate` → `LibrariesPage`, with `FrozenChainsSection` under the libraries and `LibraryDownloads` last — the account's file service, and the engine only for its instruments |
 | `/settings` | `AuthGate` → `SettingsPage` — no engine |
 | `/@local/…`, `/@banc/…` | `AuthGate` → `EngineGate` → `ProjectGate` → the editor |
 
@@ -308,6 +308,15 @@ rather than by a highlight that never appeared.
 A chain is something you HEAR: what it does cannot be read in its file, and its parameters only
 exist inside a project with the plugin loaded. The bench is that project — a live rig written again
 on every open and saved nowhere ([apps/k7-daw-backend/docs/banc.md](../../backend/docs/banc.md)).
+
+**The download manager is the Library page's, on every device** (`projects/LibraryDownloads.tsx`): what is coming
+down now (`settings/DownloadsSection.tsx`, `@studio/http-client`'s one store: library songs, the file service's
+models, uploads), then the sampled instruments this device's engine keeps (`settings/InstrumentsSection.tsx`). An
+instrument is what a song plays, like a library's module, and a person looking for one goes to the Library, not to
+a setting. The instruments come from whichever engine runs on this device: the desktop backend's supervisor, or the
+phone app's over its channel. A browser on another machine has no engine of its own here, so it shows the downloads
+alone. A failed download stays until **Clear finished**, since it asks for a decision; with nothing going the section
+says so rather than vanish.
 
 **This page has no bench card.** The bench is reached from the Frozen chains section of the Library page
 (`frozenChains.md`), where it builds and edits the account's chains. `/@banc/<chain>/live.k7` seeds the rig with a copy of a library

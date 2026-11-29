@@ -35,9 +35,9 @@ An interaction is `<screen number>.<nn>` (`03.05`), one id shared by every devic
 | 18 Command palette | 18T (3) | 18M (3) | 18D (4) | CommandPad, CommandPhone, CommandDesk |
 | 19 Command palette · argument | 19T (4) | 19M (4) | 19D (4) | CommandArgPad, CommandArgPhone, CommandArgDesk |
 | 20 Turntables | 20T (27) | 20M (27) | 20D (27) | TurntablesPad, TurntablesPhone, TurntablesDesk |
-| 21 Library | 21T (6) | 21M (6) | 21D (6) | LibrariesPad, LibrariesPhone, LibrariesDesk |
+| 21 Library | 21T (9) | 21M (9) | 21D (9) | LibrariesPad, LibrariesPhone, LibrariesDesk |
 | 22 Frozen chains | 22T (0) | 22M (0) | 22D (0) | not drawn |
-| 23 App settings | 23T (25) | 23M (25) | 23D (25) | AppSettingsPad, AppSettingsPhone, AppSettingsDesk, AppSettingsDownloadsPad, AppSettingsDownloadsPhone, AppSettingsDownloadsDesk, AppSettingsAboutPad, AppSettingsAboutPhone, AppSettingsAboutDesk, AppSettingsGitHubPad, AppSettingsGitHubPhone, ServicesForgejoPad, ServicesForgejoPhone, ForgejoAddPad, ForgejoAddPhone |
+| 23 App settings | 23T (23) | 23M (23) | 23D (23) | AppSettingsPad, AppSettingsPhone, AppSettingsDesk, AppSettingsDownloadsPad, AppSettingsDownloadsPhone, AppSettingsDownloadsDesk, AppSettingsAboutPad, AppSettingsAboutPhone, AppSettingsAboutDesk, AppSettingsGitHubPad, AppSettingsGitHubPhone, ServicesForgejoPad, ServicesForgejoPhone, ForgejoAddPad, ForgejoAddPhone |
 | 24 Logs panel | 24T (2) | 24M (2) | 24D (2) | LogsPad, LogsPhone, LogsDesk |
 | 25 Playlists panel | 25T (12) | 25M (12) | 25D (13) | PlaylistsPad, PlaylistsPhone, PlaylistsDesk |
 | 26 Command editor screen | 26T (10) | 26M (9) | 26D (10) | CommandEditorPad, CommandEditorPhone, CommandEditorDesk |
@@ -50,7 +50,7 @@ An interaction is `<screen number>.<nn>` (`03.05`), one id shared by every devic
 | 33 Saves list | 33T (2) | 33M (2) | 33D (2) | CommitsPad, CommitsPhone, CommitsDesk |
 | 34 Save | 34T (4) | 34M (4) | 34D (4) | CommitPad, CommitPhone, CommitDesk |
 | 35 Workspace tree | 35T (4) | 35M (4) | 35D (4) | not drawn |
-| 36 Engine page | 36T (11) | 36M (11) | 36D (11) | not drawn |
+| 36 Engine page | 36T (10) | 36M (10) | 36D (10) | not drawn |
 | 37 Help | 37T (3) | 37M (3) | 37D (3) | not drawn |
 | 38 Curves | 38T (15) | 38M (15) | 38D (15) | not drawn |
 | 39 Chain and module builders | 39T (26) | 39M (24) | 39D (27) | not drawn |
@@ -83,7 +83,7 @@ Applies on every screen: the keymap, the Esc ladder, the undo journal, app quest
 
 ### Home and its pages · Projects
 
-The home pages behind a floating tab bar (Projects, Surfaces, Tasks, Library, Settings) with the round command-bar button: workspace cards with their project rows, Pull and Save (Setup sync on a workspace with no remote), a filter field once the list is long, the projects ⋮ menu (Show examples, Help). The Library page is read-only and holds the frozen chains.
+The home pages behind a floating tab bar (Projects, Surfaces, Tasks, Library, Settings) with the round command-bar button: workspace cards with their project rows, Pull and Save (Setup sync on a workspace with no remote), a filter field once the list is long, the projects ⋮ menu (Show examples, Help). The Library page is read-only, holds the frozen chains, and ends with the download manager: the downloads under way and the instruments this device's engine keeps.
 
 | ID | Interaction | Mouse / trackpad | Keyboard | Touch | Devices |
 |---|---|---|---|---|---|
@@ -481,7 +481,7 @@ The share panel: timeline choice, audio exports, video export row.
 
 ### Settings · In-project settings panel
 
-The `/settings` page (General, Devices, Services, Downloads, About), the engine page (Engine, Instruments, Chains, Plugins; a phone variant), the in-project Settings panel (Editor, I/O, Project) and the full-screen command editor.
+The `/settings` page (General, Devices, Services, About), the engine page (Engine, Instruments, Chains, Plugins; a phone variant), the in-project Settings panel (Editor, I/O, Project) and the full-screen command editor.
 
 | ID | Interaction | Mouse / trackpad | Keyboard | Touch | Devices |
 |---|---|---|---|---|---|
@@ -711,6 +711,14 @@ The DJ desk: two decks (vinyl, waveform, BPM fader, hot cues, loop row, censor, 
 
 ## 21 Library
 
+### Home and its pages · Downloads
+
+| ID | Interaction | Mouse / trackpad | Keyboard | Touch | Devices |
+|---|---|---|---|---|---|
+| 01.13 | Clear finished downloads | Library → Downloads → Clear finished | — | tap | T M D |
+| 23.12 | Download, cancel, remove or retry an instrument | click the button on its row (Library → Instruments) | Enter | tap | T M D |
+| 36.07 | Download / remove an instrument | click the row's action button (Library → Instruments) | — | tap | T M D |
+
 ### Home and its pages · Frozen chains
 
 | ID | Interaction | Mouse / trackpad | Keyboard | Touch | Devices |
@@ -733,12 +741,17 @@ No interaction of its own: its controls are listed under .
 
 ## 23 App settings
 
+### Git screens
+
+| ID | Interaction | Mouse / trackpad | Keyboard | Touch | Devices |
+|---|---|---|---|---|---|
+| 23.01 | Save the commit identity (Settings) | type name and email; they save themselves | — | tap | T M D |
+
 ### Settings · Settings page and engine page
 
 | ID | Interaction | Mouse / trackpad | Keyboard | Touch | Devices |
 |---|---|---|---|---|---|
-| 01.13 | Clear finished downloads | Settings → Downloads → Clear finished | — | tap | T M D |
-| 23.02 | Switch tab | click the tab: General, Devices, Services, Downloads, About (kept in `?tab=`) | ←/→ | tap | T M D |
+| 23.02 | Switch tab | click the tab: General, Devices, Services, About (kept in `?tab=`) | ←/→ | tap | T M D |
 | 23.03 | Change the language | click a language button | Enter | tap | T M D |
 | 23.04 | Save the Claude API key | type in the password field, click Save | Enter saves | tap, type | T M D |
 | 23.05 | Remove the Claude API key | click Remove | — | tap | T M D |
@@ -748,7 +761,6 @@ No interaction of its own: its controls are listed under .
 | 23.09 | Download a missing model | click the link under the select | — | tap | T M D |
 | 23.10 | Choose the primary audio interface | click Primary → pick an interface | Enter, arrows | tap, pick | T M D |
 | 23.11 | Choose the fallback audio interface | click Fallback → pick an interface or None (the primary is not offered) | Enter, arrows | tap, pick | T M D |
-| 23.12 | Download, cancel, remove or retry an instrument | click the button on its row (Downloads tab) | Enter | tap | T M D |
 | 23.13 | Open the Engine page | Devices → click the Engine row | Enter | tap | T M D |
 | 23.14 | Read k7's licence, open its source, read a third-party notice | About → Read it; Open; search, click a notice | Enter | tap | T M D |
 | 23.15 | Sign out of GitHub | Services → GitHub (shown once signed in): click "Sign out" beside @login; the key k7 added stays on GitHub | Tab, Enter | tap | T M D |
@@ -761,12 +773,6 @@ No interaction of its own: its controls are listed under .
 | 23.22 | Add the server | click "Add server" (on once the address is checked) → the server's section, Not signed in | — | tap | T M D |
 | 23.23 | Cancel adding a server | click Cancel under the form | — | tap | T M D |
 | 23.24 | Remove a Forgejo server | in the server's section click Remove → "Remove <server> from this device?" in place → "Remove server", or Cancel | Tab, Enter | tap | T M D |
-
-### Git screens
-
-| ID | Interaction | Mouse / trackpad | Keyboard | Touch | Devices |
-|---|---|---|---|---|---|
-| 23.01 | Save the commit identity (Settings) | type name and email; they save themselves | — | tap | T M D |
 
 ## 24 Logs panel
 
@@ -936,7 +942,6 @@ The Mixer (one strip per lane's mixer module, Master as the row's last strip wit
 | 36.04 | Enable / disable a saved slot | click Enable or Disable | — | tap | T M D |
 | 36.05 | Set a slot's footswitch CC | click Footswitch → number question (0–127, empty = none) | Enter / Esc | tap | T M D |
 | 36.06 | Remove a slot | click Remove | — | tap | T M D |
-| 36.07 | Download / remove an instrument | click the row's action button | — | tap | T M D |
 | 36.08 | Rescan plugins | click Rescan (disabled while stopped) | — | tap | T M D |
 | 36.09 | Quit the phone engine | click Quit | — | tap | T M D |
 | 36.10 | Toggle full screen (Android) | click the switch | — | tap | T M D |
@@ -1086,5 +1091,5 @@ The Surfaces tab lists, by device, the surfaces of the projects open on the netw
 - Binding a shortcut on the Commands page needs a hardware keyboard.
 - A chain or OUT card opens no menu on right-click, unlike every other card.
 - Removing a takes crossfade needs Alt, and sizing a timeline crossfade needs a drag: touch gets only the default.
-- The App settings boards of the General, Devices, Downloads and About tabs still draw four tabs; only the Services boards (screens 23 and 41) draw the Services tab.
+- The App settings boards still draw a Downloads tab, which the app has moved to the Library page; only the Services boards (screens 23 and 41) draw the Services tab.
 - Clone a repository keeps a name field (29.02), which the CloneHost boards do not draw.

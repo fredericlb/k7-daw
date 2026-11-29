@@ -1,7 +1,7 @@
-// SettingsPage.tsx — `/settings`, App settings: what a BROWSER may change for its account, under three tabs — General
+// SettingsPage.tsx — `/settings`, App settings: what a BROWSER may change for its account, under four tabs — General
 // (the language, the commit identity, the AI key, the separation chains), Devices (the audio interface, the devices
-// paired with the engine, the row that opens its Engine page), Downloads (what is coming down, the engine's instruments) and About. A page and not a panel: it is visited on purpose and
-// rarely. See ../../docs/settings.md.
+// paired with the engine, the row that opens its Engine page), Services and About; downloads are the Library page's.
+// A page and not a panel: it is visited on purpose and rarely. See ../../docs/settings.md.
 
 import { AudioLines, ChevronRight } from "@studio/ui/icons";
 import { Link } from "react-router-dom";
@@ -16,13 +16,7 @@ import { PageFrame } from "../projects/PageFrame";
 import { AiSection } from "./AiSection";
 import { AudioInterfaceSection } from "./AudioInterfaceSection";
 import { ChainsSection } from "./ChainsSection";
-import { DownloadsSection } from "./DownloadsSection";
-import {
-  engineCommand,
-  useDesktopEngine,
-  useOnDesktopEngine,
-} from "./desktopEngine";
-import { InstrumentsSection } from "./InstrumentsSection";
+import { useDesktopEngine, useOnDesktopEngine } from "./desktopEngine";
 import { LanguageSection } from "./LanguageSection";
 import { PairedDevicesSection } from "./PairedDevicesSection";
 import { Section } from "./Section";
@@ -81,18 +75,6 @@ export function SettingsPage() {
       </>
     ),
   };
-  const downloads: SettingsTab = {
-    key: "downloads",
-    label: m["settings.tabDownloads"](),
-    content: (
-      <>
-        <DownloadsSection />
-        {onDesktop && (
-          <InstrumentsSection snapshot={snapshot} send={engineCommand} />
-        )}
-      </>
-    ),
-  };
   const about: SettingsTab = {
     key: "about",
     label: m["settings.tabAbout"](),
@@ -107,7 +89,7 @@ export function SettingsPage() {
       >
         <SettingsTabs
           label={m["settings.title"]()}
-          tabs={[general, devices, services, downloads, about]}
+          tabs={[general, devices, services, about]}
         />
       </PageFrame>
     </HomeShell>

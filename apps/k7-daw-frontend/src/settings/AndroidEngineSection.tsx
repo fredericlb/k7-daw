@@ -1,6 +1,6 @@
 // AndroidEngineSection.tsx — this phone's engine, drawn only inside a phone app, Android or iOS: there the app IS the
-// engine's machine, so what the command-line engine keeps in its config file — the
-// instruments it downloads, a private CA — and quitting belong on this panel. The app shows its own tray only while no studio is open.
+// engine's machine, so what the command-line engine keeps in its config file — a private CA — and quitting belong on
+// this panel; the instruments it downloads are on the Library page. The app shows its own tray only while no studio is open.
 // Full screen and Quit are Android's alone: an iOS app never ends itself (App Store review).
 // See ../../docs/settings.md, apps/k7-daw-engine/k7-runtime/docs/android.md and docs/ios.md.
 
@@ -15,7 +15,6 @@ import {
   onIos,
   useEngineSnapshot,
 } from "./androidEngine";
-import { InstrumentsSection } from "./InstrumentsSection";
 import { Action, Section } from "./Section";
 
 export function AndroidEngineSection() {
@@ -70,11 +69,6 @@ export function AndroidEngineSection() {
           {m["engine.lanOpen"]()}
         </Row>
       </Section>
-
-      <InstrumentsSection
-        snapshot={state ?? null}
-        send={(cmd, name) => void engineCall("command", { cmd, arg: name })}
-      />
 
       <PrivateCaSection />
     </>
