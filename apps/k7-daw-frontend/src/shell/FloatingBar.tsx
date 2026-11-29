@@ -17,7 +17,12 @@ import { ShellTransport } from "./ShellTransport";
 import { TempoMeter } from "./TempoMeter";
 
 // 56 px controls drawn at 40 px: the bar is a small floating row on a desk or a pad, as the view capsule is.
-const BAR_ZOOM = 40 / 56;
+const BAR_SCALE = 40 / 56;
+// A transform, never CSS `zoom`: a WebView before Chromium 128 reports a zoomed box away from where it draws it (docs/shell.md).
+const SCALED = {
+  transform: `scale(${BAR_SCALE})`,
+  transformOrigin: "bottom left",
+} as const;
 
 export function FloatingBar({
   layout,
@@ -156,7 +161,7 @@ export function FloatingBar({
     </div>
   );
 
-  // One row, drawn small (zoomed to 40 px): a desk lifts it above the dock with --k7-float-bottom, a phone spans its width.
+  // One row, drawn small (scaled to 40 px): a desk lifts it above the dock with --k7-float-bottom, a phone spans its width.
   const row = (
     <>
       <div
@@ -178,9 +183,12 @@ export function FloatingBar({
     return (
       <div
         ref={rootRef}
-        className="pointer-events-none absolute inset-x-3 bottom-3 z-(--k7-z-bar)"
+        className="pointer-events-none absolute inset-x-3 bottom-3 z-(--k7-z-bar) h-(--k7-float-h)"
       >
-        <div className="flex items-end gap-2" style={{ zoom: BAR_ZOOM }}>
+        <div
+          className="absolute bottom-0 left-0 flex items-end gap-2"
+          style={{ ...SCALED, width: `${100 / BAR_SCALE}%` }}
+        >
           {row}
         </div>
       </div>
@@ -188,9 +196,12 @@ export function FloatingBar({
   return (
     <div
       ref={rootRef}
-      className="pointer-events-none absolute bottom-(--k7-float-bottom) left-4 z-(--k7-z-bar) transition-[bottom] duration-(--k7-dur-panel)"
+      className="pointer-events-none absolute bottom-(--k7-float-bottom) left-4 z-(--k7-z-bar) h-(--k7-float-h) transition-[bottom] duration-(--k7-dur-panel)"
     >
-      <div className="flex items-end gap-3" style={{ zoom: BAR_ZOOM }}>
+      <div
+        className="absolute bottom-0 left-0 flex w-max items-end gap-3"
+        style={SCALED}
+      >
         {row}
       </div>
     </div>

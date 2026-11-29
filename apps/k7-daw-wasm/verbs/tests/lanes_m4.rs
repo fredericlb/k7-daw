@@ -3,6 +3,7 @@
 
 mod support;
 
+use song_edit::Fs;
 use support::{Project, strs};
 
 #[test]
@@ -134,4 +135,50 @@ fn a_chain_duplicate_gets_fresh_ids() {
     assert!(!chain.contains("0000000000d2"), "the copy shares no id: {chain}");
     assert_eq!(p.starts("drums-copy"), [0.0, 1.0]);
     assert_eq!(p.track("drums-copy").plugins.len(), 1);
+}
+
+// A named input takes one source: the copy of a lane that feeds one leaves that send on the original, and the project still loads.
+#[test]
+fn a_duplicate_leaves_a_send_into_a_shared_named_input_on_the_original() {
+    let mut p = Project::open_crate("chain-lanes");
+    let chain = |id: &str, body: &str| {
+        format!("start(true)\nsteps([\n  id(\"00000000-0000-4000-8000-0000000000{id}\"){body},\n])\n")
+    };
+    let write = |p: &mut Project, name: &str, text: String| {
+        let at = format!("{}/chains/{name}.k7x", p.dir);
+        p.fs.write_atomic(&at, text.as_bytes()).expect("a write");
+    };
+    write(
+        &mut p,
+        "duck",
+        "steps([\n  id(\"00000000-0000-4000-8000-0000000000f1\").extends(\"@workspace/audio/crossfade\"),\n  to([chain(\"MIX\")]),\n])\n".to_owned(),
+    );
+    let feeds = ".track(\"drums\"),\n  to([chain(\"MIX\").level(1), chain(\"duck\").port(\"b\").level(1)])";
+    write(&mut p, "drums", chain("d1", feeds));
+    // A second feeder makes `duck` shared, so the copy cannot take a chain of its own.
+    let keys = ".track(\"keys\"),\n  id(\"00000000-0000-4000-8000-0000000000e2\").extends(\"@workspace/instruments/fourosc\"),\n  to([chain(\"duck\").level(1).port(\"a\")])";
+    write(&mut p, "keys", chain("e1", keys));
+    p.ok("track duplicate drums");
+    let copy = p.text("chains/drums-copy.k7x");
+    assert!(copy.contains("MIX") && !copy.contains("duck"), "{copy}");
+    assert_eq!(p.starts("drums-copy"), p.starts("drums"));
+}
+
+// The same rule in a graph project: the copy keeps its own run and leaves the send into the shared input behind.
+#[test]
+fn a_graph_duplicate_leaves_a_send_into_a_shared_named_input_on_the_original() {
+    let mut p = Project::open("mixer-strip");
+    let mut write = |at: &str, text: &str| {
+        let at = format!("{}/{at}", p.dir);
+        p.fs.write_atomic(&at, text.as_bytes()).expect("a write");
+    };
+    write("nodes/other.k7x", "extends(\"@meta/track\")\nevents([])\n");
+    write("nodes/duck.k7x", "extends(\"@workspace/audio/crossfade\")\n");
+    write(
+        "graph.k7x",
+        "modules({ drums: [\"fader\", \"duck#b\"], other: [\"duck#a\"], fader: [\"MIX\"], duck: [\"MIX\"], MIX: [\"OUT\"] })\n",
+    );
+    p.ok("track duplicate drums");
+    let graph = p.text("graph.k7x");
+    assert_eq!(graph.matches("duck#b").count(), 1, "{graph}");
 }

@@ -168,3 +168,13 @@ fn a_sequence_split_writes_two_sequences_and_keeps_the_first() {
     assert_eq!(notes, [2, 2]);
     assert_eq!(melody.clips.iter().map(|c| c.start).collect::<Vec<_>>(), [0.0, 2.0]);
 }
+
+// A sequence is material like a clip: one written by `sequence new` goes on a lane by name.
+#[test]
+fn a_sequence_is_placed_on_a_lane_by_name() {
+    let mut p = Project::open("clip-lane");
+    p.ok("track new notes");
+    p.ok("sequence new riff");
+    p.ok("event add notes riff 1:1");
+    assert_eq!(p.starts("notes"), [0.0]);
+}

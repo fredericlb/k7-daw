@@ -11,6 +11,7 @@ use super::{
 use crate::cache::Cache;
 use crate::clips::js_number;
 use crate::files::{Finding, Severity};
+use crate::graph::strip::is_strip_of;
 use crate::lanes::inputs::Inputs;
 use crate::lanes::references::Fault;
 use crate::lanes::rig::Rig;
@@ -80,6 +81,12 @@ fn refusal(inputs: &Inputs) -> Option<Refusal> {
             .map(|m| m.inputs())
     };
     let picture = |n: &str| lanes.picture.contains_key(n);
+    let strip = |name: &str| {
+        let found = inputs.nodes.nodes.get(name);
+        found
+            .or_else(|| inputs.vocabulary.modules.get(name))
+            .is_some_and(|m| is_strip_of(&m.authored))
+    };
     let wiring = WiringInput {
         chains: &inputs.chains,
         inputs_of: &inputs_of,
@@ -88,6 +95,7 @@ fn refusal(inputs: &Inputs) -> Option<Refusal> {
         sequences: &sequences,
         picture: &picture,
         tap_fed: &tap_fed,
+        strip: &strip,
     };
     let faults: Vec<Fault> = check_chain_inputs(&wiring);
     (!findings.is_empty() || !faults.is_empty()).then_some(Refusal { findings, faults })

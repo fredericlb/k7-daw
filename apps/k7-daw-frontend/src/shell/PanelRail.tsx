@@ -71,8 +71,13 @@ export function PanelRail({
         {...hint.handlers}
         aria-label={m["shell.panels"]()}
         aria-orientation="vertical"
-        style={bottom === undefined ? undefined : { bottom }}
-        className="float absolute right-4 bottom-[calc(var(--k7-float-bottom)+var(--k7-float-h)+8px)] z-(--k7-z-bar) h-auto max-h-[calc(100%-var(--k7-float-bottom)-var(--k7-float-h)-24px)] flex-col gap-1.5 overflow-x-hidden overflow-y-auto p-1 [scrollbar-width:none] desk:h-auto [&::-webkit-scrollbar]:hidden"
+        // A phone sets none of the float variables, so its ceiling comes with its measured bottom: the rail scrolls under it.
+        style={
+          bottom === undefined
+            ? undefined
+            : { bottom, maxHeight: `calc(100% - ${bottom + 16}px)` }
+        }
+        className="float absolute right-4 bottom-[calc(var(--k7-float-bottom)+var(--k7-float-h)+8px)] z-(--k7-z-bar) h-auto max-h-[calc(100%-var(--k7-float-bottom)-var(--k7-float-h)-24px)] flex-col gap-1.5 overflow-x-hidden overflow-y-auto p-1 *:shrink-0 [scrollbar-width:none] desk:h-auto [&::-webkit-scrollbar]:hidden"
       >
         {/* Read from the chevron up: Export nearest it, Close at the top. */}
         {/* A link (the projects list is another page) drawn as the rail's buttons. */}

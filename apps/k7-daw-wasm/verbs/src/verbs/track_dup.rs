@@ -220,6 +220,12 @@ fn list_of(v: &Value, k: &str) -> Vec<String> {
     v.get(k).map(dests_of).unwrap_or_default()
 }
 
+/// A send into one named input of a node the copy shares: that input takes one source, so it stays the original's.
+fn side_send(dest: &str, cloned: &dyn Fn(&str) -> bool) -> bool {
+    let (node, port) = split_port(dest);
+    port.is_some_and(|p| !p.is_empty()) && !is_builtin_output(node) && !cloned(node)
+}
+
 /// `duplicateChain`: the lane's exclusive chain nodes copied, the new lane wired in beside it.
 fn duplicate_graph_chain(
     h: &mut Host,
@@ -278,7 +284,11 @@ fn duplicate_graph_chain(
     };
     let mut additions: Vec<(String, Vec<String>)> = Vec::new();
     for (key, ds) in map.iter().filter(|(k, _)| split_port(k).0 == lane) {
-        let mapped = ds.iter().map(|d| map_dest(d, names, &*h.fs, &mut clones)).collect();
+        let mapped = ds
+            .iter()
+            .filter(|d| !side_send(d, &should_clone))
+            .map(|d| map_dest(d, names, &*h.fs, &mut clones))
+            .collect();
         additions.push((port_ref(new_lane, split_port(key).1), mapped));
     }
     let mut i = 0;
@@ -286,6 +296,7 @@ fn duplicate_graph_chain(
         let (from, to) = clones[i].clone();
         let mapped = dests(&from)
             .iter()
+            .filter(|d| !side_send(d, &should_clone))
             .map(|d| map_dest(d, names, &*h.fs, &mut clones))
             .collect();
         additions.push((to, mapped));
