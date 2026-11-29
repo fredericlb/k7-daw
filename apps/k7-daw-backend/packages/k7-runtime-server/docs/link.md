@@ -26,7 +26,10 @@ script, Gradle's `buildEngine`, `stage.mjs` for iOS) builds the archive with no 
 ## The archive needs the engine, so it links first
 
 Rust's `entry` module calls `k7_engine_api`, which `studio_engine` defines. A linker reads archives in
-order, so `k7_runtime_server` is listed before `studio::engine` on every target that links it.
+order, and GNU ld (Linux, Android) reads each one once, so `studio_engine` must come after the archive.
+`k7_runtime_server` is therefore an IMPORTED static library whose interface names `studio::engine`: that
+dependency is what CMake orders by. Listing the two in order on the target is not enough, nor is a raw archive
+path, which CMake cannot order; Apple's linker searches every archive, so only Linux shows the mistake.
 
 - **The entry points stay C++ and call the archive** (`engine/capi/k7_server.h`): `main` hands argv to
   `k7_server_main`, the JNI `nativeServe` and the iOS `k7_engine_serve` call `k7_server_serve`, and their quit

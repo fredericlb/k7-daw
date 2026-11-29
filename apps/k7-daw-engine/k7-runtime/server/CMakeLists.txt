@@ -40,7 +40,7 @@ else()
         RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
 endif()
 
-# k7_runtime_server first: its archive needs k7_engine_api from studio::engine, and a linker reads archives in order.
+# The archive needs k7_engine_api from studio::engine; RustServer.cmake puts studio::engine after it on the link line.
 target_link_libraries(k7-runtime PRIVATE
     k7_runtime_server
     studio::engine)

@@ -41,10 +41,12 @@ add_custom_target(k7_runtime_server_cargo
     BYPRODUCTS "${K7_RUST_ARCHIVE}"
     USES_TERMINAL VERBATIM)
 
-# The archive by its path, which is what orders the link after cargo; and what Rust's std needs of the platform.
-add_library(k7_runtime_server INTERFACE)
-target_link_libraries(k7_runtime_server INTERFACE "${K7_RUST_ARCHIVE}")
+# An imported archive whose interface names studio::engine, so CMake links studio_engine after it (GNU ld reads archives once, in order).
+add_library(k7_runtime_server STATIC IMPORTED GLOBAL)
+set_target_properties(k7_runtime_server PROPERTIES IMPORTED_LOCATION "${K7_RUST_ARCHIVE}")
+target_link_libraries(k7_runtime_server INTERFACE studio::engine)
 add_dependencies(k7_runtime_server k7_runtime_server_cargo)
+# What Rust's std needs of the platform.
 if(WIN32)
     target_link_libraries(k7_runtime_server INTERFACE ws2_32 userenv ntdll bcrypt advapi32 synchronization)
 elseif(NOT APPLE)
