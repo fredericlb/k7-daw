@@ -23,6 +23,8 @@ pub struct WiringInput<'a> {
     pub sequences: &'a HashMap<&'a str, &'a Sequence>,
     pub picture: &'a dyn Fn(&str) -> bool,
     pub tap_fed: &'a HashSet<String>,
+    /// Whether a module is a lane's channel strip.
+    pub strip: &'a dyn Fn(&str) -> bool,
 }
 
 /// A lane's signal by its name, kept for the pass: a lane is asked about once however many ports name it.
@@ -183,7 +185,15 @@ pub fn check_chain_inputs(w: &WiringInput<'_>) -> Vec<Fault> {
                 } else {
                     extra.get(i - own).and_then(|s| source_type(s, w, &mut memo))
                 };
-                if kind.is_some_and(|k| k != port.kind) {
+                // A whole lane of notes run straight into its strip has no instrument yet: silent, never refused (docs/trackModules.md).
+                let no_instrument = idx == 0
+                    && i == 0
+                    && has_flow
+                    && kind == Some(Signal::Midi)
+                    && c.from_port.as_deref().is_none_or(str::is_empty)
+                    && from.is_some_and(|f| split_port(f).1.is_none() && w.sound.contains_key(f))
+                    && (w.strip)(&step.module);
+                if kind.is_some_and(|k| k != port.kind) && !no_instrument {
                     faults.push(fault(FaultKind::PortType, &port.name));
                 }
             }

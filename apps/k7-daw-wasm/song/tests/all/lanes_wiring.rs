@@ -83,6 +83,7 @@ fn run(i: &Inputs, chains: IndexMap<String, Chain>, ports: &[(&str, Vec<Port>)],
         sequences: &seqs,
         picture: &picture,
         tap_fed: &tap,
+        strip: &|n| n == "strip",
     };
     let mut keys: Vec<String> = check_chain_inputs(&w).iter().map(|f| f.key()).collect();
     keys.sort();
@@ -116,6 +117,7 @@ fn each_source_has_the_type_its_kind_gives_it() {
         sequences: &seqs,
         picture: &picture,
         tap_fed: &tap,
+        strip: &|n| n == "strip",
     };
     let mut memo = SignalMemo::new();
     let mut t = |id: &str| source_type(id, &w, &mut memo);
@@ -297,4 +299,22 @@ fn a_ring_of_a_hundred_thousand_chains_is_linear() {
         run(&i, chains, &[("fx", audio_in())], &[])
     });
     assert!(keys.is_empty(), "{keys:?}");
+}
+
+// A new lane runs bare into its strip: given a sequence and no instrument yet it is silent, not refused.
+#[test]
+fn a_lane_of_notes_may_run_straight_into_its_strip_and_nothing_else() {
+    let i = world();
+    let into = |module: &str, from: &str| {
+        let run_from = chain(Some(from), vec![step(module, &[])], &[]);
+        run(
+            &i,
+            one(from, run_from),
+            &[("strip", audio_in()), ("amp", audio_in())],
+            &[],
+        )
+    };
+    assert_eq!(into("strip", "mid"), Vec::<String>::new());
+    assert_ne!(into("amp", "mid"), Vec::<String>::new());
+    assert_ne!(into("strip", "mid#midi"), Vec::<String>::new());
 }

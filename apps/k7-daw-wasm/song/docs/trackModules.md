@@ -75,6 +75,10 @@ modules({
 be named when there is a genuine choice to make, which is when the lane holds both kinds and you
 want them treated differently. Nothing needs a suffix to exist.
 
+A lane holding only sequences may run bare into its own strip: it has no instrument yet, so it plays
+nothing, and that is no error. It is the state of every new lane given its first empty sequence, and
+inserting an instrument between the two is all it needs. Anything else that takes audio still refuses notes.
+
 The one thing bare cannot do is be *wrong quietly*. A lane holding both kinds, wired bare into a
 module that takes one of them, means the synth is handed the guitar clips too — so `validate()`
 warns and names the two keys that split it. It is a warning rather than a refusal because the

@@ -8,6 +8,7 @@ use super::wiring::{WiringInput, check_chain_inputs};
 use super::{Lane, Lanes};
 use crate::clips::fixed_fields_of;
 use crate::files::{Clip, Finding, Placement, Sequence, Severity};
+use crate::graph::strip::is_strip_of;
 use crate::modules::Absent;
 use crate::read::k7x_base;
 use crate::roots::spell;
@@ -468,6 +469,7 @@ fn wiring_faults(w: &mut Walk<'_>, lanes: &Lanes<'_>) {
     let inputs_of = |name: &str| inputs.module(name).map(|m| m.inputs());
     let picture = |n: &str| lanes.picture.contains_key(n);
     let sound: &indexmap::IndexMap<&str, Lane<'_>> = &lanes.sound;
+    let strip = |name: &str| inputs.module(name).is_some_and(|m| is_strip_of(&m.authored));
     let wiring = WiringInput {
         chains: &inputs.chains,
         inputs_of: &inputs_of,
@@ -476,6 +478,7 @@ fn wiring_faults(w: &mut Walk<'_>, lanes: &Lanes<'_>) {
         sequences: &w.sequences,
         picture: &picture,
         tap_fed: &tap_fed,
+        strip: &strip,
     };
     for f in check_chain_inputs(&wiring) {
         if f.kind == FaultKind::More {

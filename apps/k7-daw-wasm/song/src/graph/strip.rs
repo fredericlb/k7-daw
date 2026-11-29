@@ -2,6 +2,7 @@
 // A reader would get wrong that only the picture lanes' strips come from here; the sound arm is read by step 3's verbs (436).
 
 use super::{GraphDoc, GraphModule, Index};
+use crate::modules::Module;
 use crate::resolve::MIXER_PLUGIN;
 use indexmap::IndexMap;
 
@@ -10,9 +11,16 @@ pub const SHARED_STRIP: &str = "@meta/audio/mixer";
 pub const PICTURE_STRIP: &str = "@meta/shaders/video-mixer";
 
 /// A module resolving to the engine's Mixer is a strip too, whatever it extends.
+pub fn names_strip(extends: Option<&str>, plugin: Option<&str>) -> bool {
+    plugin == Some(MIXER_PLUGIN) || extends == Some(SHARED_STRIP)
+}
+
+pub fn is_strip_of(m: &Module) -> bool {
+    names_strip(m.extends.as_deref(), m.plugin.as_ref().and_then(|p| p.name.as_deref()))
+}
+
 fn is_audio_strip(m: &GraphModule<'_>) -> bool {
-    m.m.authored.plugin.as_ref().and_then(|p| p.name.as_deref()) == Some(MIXER_PLUGIN)
-        || m.extends == Some(SHARED_STRIP)
+    names_strip(m.extends, m.m.authored.plugin.as_ref().and_then(|p| p.name.as_deref()))
 }
 
 fn is_picture_strip(m: &GraphModule<'_>) -> bool {
