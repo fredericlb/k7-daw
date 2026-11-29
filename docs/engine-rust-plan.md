@@ -30,7 +30,7 @@ is deleted rather than moved.
 ## The order
 
 1. **The diff** (below): the richest rule, and the one the text model rests on.
-2. **`DspGraph` and the arpeggiator's trio**: the first Rust cores behind a C++ shell. The `song` crate
+2. **`DspGraph` and the arpeggiator's trio** (below): the first Rust cores behind a C++ shell. The `song` crate
    already decodes `dsp.k7x`, so the graph's model and its run end in one language, and the shell's shape is
    then reused for every other core.
 3. **Strudel, the recorder and the files**: independent of each other, built side by side.
@@ -52,3 +52,20 @@ copies live.
 The cases the diff must keep are in `apps/k7-daw-backend/packages/k7-runtime-server/docs/diff.md`: identity by
 constructor, reload in place, a duplicate key warned about, the master chain compared whole, sends planned
 for the whole song, change order.
+
+## Step 2 — the graph and the arpeggiator as Rust cores
+
+`DspGraph` (with `NoteClock.h` and `NoteSteps.h`) and `Arpeggiator.h` become one crate, `k7-dsp`
+(`apps/k7-daw-backend/packages/k7-dsp`); `GraphDspPlugin`, `MidiGraphPlugin` and `ArpeggiatorPlugin` stay
+Tracktion plugins whose build, `prepare`, `reset` and `process` call it.
+
+| choice | why |
+|---|---|
+| `k7-dsp` is a dependency of `k7-runtime-server` and reaches the engine through its static archive; its C ABI is a header of its own beside `capi/` | the engine links one Rust archive on every platform (`k7-runtime-server/docs/link.md`); a second archive would carry a second Rust standard library |
+| the graph JSON is parsed and the graph built in Rust, on the message thread, into an opaque handle; the plugin asks the handle for its parameters | the parse is the part that refuses a bad description, and it belongs with the graph it builds |
+| `process` takes channel pointers, a frame range and the parameter values; it never allocates, locks or panics across the border | the audio thread; a panic unwinding into C++ is undefined behaviour, so every entry catches it and outputs silence |
+| MIDI crosses as a plain array of note events and controller messages; what the core does not read passes through in order, untouched, in the C++ shell | `MidiMessageArray` is Tracktion's, and the core needs notes and their times, nothing else |
+| `NoteEvent` stays a plain C struct in the shared header | `PatternSchedule.h` produces the same events until step 3 moves it |
+| the Rust core is held to the C++ one by a shadow before the cut: every graph the shipped modules decode to (`dsp_vectors.json`), rendered by both over the same input, agreeing within a tolerance on audio and exactly on MIDI | C++ on arm64 contracts multiplies and adds into FMA and Rust does not, so audio is equal within rounding and never bit for bit |
+| `Biquad.h` stays for `MixerPlugin` and `QuickMasterPlugin`; the crate has its own | those two move later, with the rest of the shell kind |
+| no new crate dependency without the user's yes; a test's counting allocator proves `process` never allocates | the repo's rule on libraries, and a claim about the audio thread is tested, not asserted |
