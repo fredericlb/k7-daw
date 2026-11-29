@@ -21,10 +21,9 @@ Inside the Android app (`apps/k7-daw-engine/k7-runtime/docs/android.md`) the lin
 reason it was drawn: the process on the machine is the app k7 is running in, and the phone has no
 config file to hand its user. So the Engine page (below) opens on **this phone's engine** —
 `settings/AndroidEngineSection.tsx`: the engine's state, Quit and full screen (Android only: an iOS app never
-ends itself, and full screen is a setting of the device rather than the account), the instruments it downloads, the private CA. The Downloads section is the
-computer's engine page's own (`settings/InstrumentsSection.tsx`), since what a phone keeps is chosen the same
-way (`apps/k7-daw-backend/packages/k7-supervisor/docs/instruments.md`). The hint that sends a browser to the engine's machine is not drawn there, since
-that machine is this one.
+ends itself, and full screen is a setting of the device rather than the account), the private CA. Its instruments
+are on the Library page, as the computer's are (`docs/projects.md`). The hint that sends a browser to the engine's
+machine is not drawn there, since that machine is this one.
 
 They are drawn only when `window.k7Android` is there (`settings/androidEngine.ts`), which the app
 answers for k7's origin alone; a browser never sees them.
@@ -39,7 +38,7 @@ at the account's settings is therefore a link to `/settings`.
 ## Tabs, and the one in the address
 
 `/settings` and the desktop app's engine page group their sections under tabs (`settings/SettingsTabs.tsx`):
-`/settings` under General, Devices, Services, Downloads and About; `/settings/engine`, on the desktop app, under Engine and Plugins. Every section in one column runs past what one screen shows, and
+`/settings` under General, Devices, Services and About; `/settings/engine`, on the desktop app, under Engine and Plugins. Every section in one column runs past what one screen shows, and
 the sections fall into groups nobody needs at once.
 
 - **The tab is in the address**, as `?tab=`, so a reload or a link given to someone lands on it. It
@@ -183,14 +182,6 @@ the devices the engine sees plus a ranked one that is unplugged, marked "not con
 exposed an order of every device, which nobody sets past the second. The fallback offers None and never repeats
 the primary. The interface in use is named under the selects with the channels it opened, and on Windows the
 hint to leave the shared endpoint for the interface's own ASIO driver makes that driver the primary.
-
-## Downloads — what is coming down, and the engine's instruments
-
-`DownloadsSection.tsx`, the third tab. It reads `@studio/http-client`'s one store of downloads (the library songs, the
-models the file service fetches, uploads), live, with a bar while a size is known. A failed row stays until
-**Clear finished**, since it asks for something; with nothing going the section says so rather than vanish.
-Where the engine runs here, the instruments it can download follow in the same tab (`InstrumentsSection.tsx`): they
-are a download, and the Engine page is for the engine's own state. The phone's engine section keeps its own.
 
 ## The engine is a page beside it
 

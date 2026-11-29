@@ -1,6 +1,6 @@
-// InstrumentsSection.tsx — the Downloads section: the sampled instruments an engine's machine keeps, each
-// with its one action. Drawn by the desktop app's engine page and by the phone's engine section, which
-// differ only in how a command reaches their supervisor. See ../../docs/settings.md.
+// InstrumentsSection.tsx — the sampled instruments an engine's machine keeps, each with its one action, drawn
+// on the Library page for the desktop app's engine and the phone's, which differ only in how a command reaches
+// their supervisor (../projects/LibraryDownloads.tsx). See ../../docs/projects.md.
 
 import { Row } from "@studio/ui/row-group";
 import { m } from "../paraglide/messages.js";
