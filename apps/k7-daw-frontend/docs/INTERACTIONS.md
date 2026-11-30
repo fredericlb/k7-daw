@@ -183,15 +183,15 @@ No header row on any device: every control floats over the panes. At the bottom 
 
 ### Context menus
 
-The right-click menu on any entity: tabs per kind of thing, rows, a status line.
+The radial menu on any entity: eight entries round the click, an entry may open a second ring of eight; the four on the left and top (command bar, Copy, Delete, Paste) are the same in every menu; the hub shows the lit entry's sentence.
 
 | ID | Interaction | Mouse / trackpad | Keyboard | Touch | Devices |
 |---|---|---|---|---|---|
-| 03.35† | Open the menu on an entity | right-click | — | long-press (500 ms, hold still) | T M D |
-| 03.36† | Pick a row | click (a complete row runs; a few ask first) | Enter on the focused row | tap | T M D |
-| 03.37† | Walk the rows | hover (status line shows the description) | ↑ ↓ / Home / End | — | T D |
-| 03.38† | Switch tab | click a tab icon | ← / → | tap | T M D |
-| 03.39† | Close the menu | click outside, scroll, window blur, header ✕ (touch only) | Esc | tap outside or ✕ | T M D |
+| 03.35† | Open the radial menu on an entity | right-click: a ring of eight entries around the click, a second ring when an entry opens a group | — | long-press (500 ms, hold still) | T M D |
+| 03.36† | Pick an entry | click a sector (a complete entry runs, a few ask first, the others pre-write the command bar) | Enter on the lit sector | tap a sector | T M D |
+| 03.37† | Walk the ring | hover (the hub shows the entry's sentence) | ← → / ↑ ↓ round the ring | — | T D |
+| 03.39† | Close the radial menu | click outside | Esc (an open group first) | tap outside | T M D |
+| 03.95† | Lane position ring entries | right-click inside a lane where there is no clip → Move everything after, Consolidate (rectangle), Put an empty sequence, a group (To a timeline, Add a marker, Add a task, Loop the selection, Remove time, Insert time); Paste lands at that position | — | long-press inside the lane | T M D |
 
 ### Arrange · Ruler and loop
 
@@ -222,7 +222,7 @@ The timeline pane: tool strip, ruler with markers and task flags, timeline tabs,
 | 03.55 | Reorder a lane | drag the header onto a row of the same kind | — | hold the header, then drag | T M D |
 | 03.56 | Mute / solo / arm a lane | click M, S or A (A arms audio in the engine, MIDI in the browser) | `m` / `s` / `r` on the caret's lane | tap (32 × 16 inside a 44 px box on a touch screen); on a phone, second line when expanded | T M D |
 | 03.57 | Mute / solo a group | right-click the group header → Mute / Solo | `m` / `s` on the group label | long-press | T M D |
-| 03.58 | Track menu entries | right-click a lane → Move, Duplicate (with or without events), Rename, Add an input, Hide, Mute, Solo, Highlight 10 dB, Automate / Stop automating, Bounce through a chain, Copy to a timeline, Delete, Arm, Put a clip, Record notes into a sequence, Open the track's file | — | long-press | T M D |
+| 03.58 | Track header ring entries | right-click a lane header → Rename, Duplicate without events, a group (Highlight +10 dB, Group the picked lanes, Hide, Bounce through a chain), Automate a parameter; plus the four shared entries: command bar, Copy, Delete, Paste | — | long-press | T M D |
 | 03.59 | Add a lane | click "+ lane" (Audio / Video lane when the song has a frame) | `+` | tap | T M D |
 | 03.60 | Switch a lane's attribute set | click the alternative badge → a set, New alternative…, Copy this one…, Freeze / Unfreeze | — | tap the badge | T M D |
 | 03.61 | Expand / fold lanes | click Lanes in Lane views (disabled with a dock open) | — | tap | T M D |
@@ -251,7 +251,7 @@ The timeline pane: tool strip, ruler with markers and task flags, timeline tabs,
 | 03.78 | Crossfade two clips | click near a clip's end (default half beat); drag sideways to size; Alt-click removes | — | tap (default size only) | T M D |
 | 03.79 | Draw a selection rectangle | ⇧-drag from any lane cell | `v` toggles; `h j k l`/arrows grow it; Esc leaves | hold an empty cell, then drag | T M D |
 | 03.80 | Copy / paste the selection (clips; notes in the piano roll) | — | `c` or ⌘/Ctrl+C; `p` or ⌘/Ctrl+V at the caret | — | T D |
-| 03.81 | Clip menu entries | right-click a clip → Open file; with a rectangle: move, consolidate, to a timeline; Move, Mute, Warp, Pick / remove take, comp seam crossfade, Crossfade, Slice, Gain, Loop, Loop points, Fade in, Fade out, Re-time, Split, Trim silence, Bounce, Remove | — | long-press, or hold and release in place; the clip's ⋮ | T M D |
+| 03.81 | Clip ring entries | right-click a clip → Mute, Split, a group (Fade out, Fade in, Warp, Bounce through a chain); Copy, Delete and Paste act on that clip | — | long-press, or hold and release in place; the clip's ⋮ | T M D |
 | 03.82 | Drop an audio or video file on a lane (audio or picture) | drag a file from the OS over the lane (caret shows where) | — | — | D |
 | 03.83 | Drop a resource on a lane | drag an audio or video resource from the Resources panel; or the lane's menu → Place <resource> | the lane's menu → Place <resource> | long-press the lane header → Place <resource> | T M D |
 | 03.84 | Place a whole timeline on a lane | drag a timeline tab onto a lane | — | — | D |
@@ -267,7 +267,7 @@ The timeline pane: tool strip, ruler with markers and task flags, timeline tabs,
 | 03.88 | Zoom to the rectangle / out / whole song | Fit the whole song in Lane views; zoom in and out from the keyboard | `z` / `⇧Z` / `0` | tap Fit in Lane views | T D |
 | 03.89 | Switch timeline tab | click Main or a timeline tab | — | tap | T M D |
 | 03.90 | New timeline | click "+ timeline" | — | tap | T M D |
-| 03.91 | Timeline tab menu | right-click a tab → Play it alone, Rename, Set length, Add a lane, other timeline verbs | — | long-press | T M D |
+| 03.91 | Timeline tab ring | right-click a tab → Rename; plus the command bar entry | — | long-press | T M D |
 
 ### Arrange · Second device
 
@@ -292,8 +292,8 @@ The timeline pane: tool strip, ruler with markers and task flags, timeline tabs,
 | 04.04 | Trim a shot's head | drag the 8 px left strip (start, in-point and length together) | — | hold the strip, then drag | T M D |
 | 04.05 | Trim a shot's tail | drag the 8 px right strip | — | hold the strip, then drag | T M D |
 | 04.06 | Cut / erase a shot | click with the blade or the eraser (mute and crossfade do nothing) | ⌘/Ctrl+B at the playhead | tap with the tool | T M D |
-| 04.07 | Shot menu entries | right-click a shot → Move to…, Trim the head to…, Set the length…, Silence / hear again, Delete | — | long-press | T M D |
-| 04.08 | Picture lane menu entries | right-click its header → Rename, Delete, Move, Add a shot, Hide / Solo, Copy to a timeline, Arm, Open the lane's file | — | long-press | T M D |
+| 04.07 | Shot ring entries | right-click a shot → Silence / hear again, Delete; Delete is also the shared entry | — | long-press | T M D |
+| 04.08 | Picture lane ring entries | right-click its header → Duplicate, Rename; Delete is the shared entry | — | long-press | T M D |
 | 04.09 | Read a shot's span | hover the shot | — | — | D |
 
 ## 05 Graph
@@ -353,13 +353,13 @@ The graph canvas (Chains page, Graph and Mix panels, a lane's module row, the bu
 
 | ID | Interaction | Mouse / trackpad | Keyboard | Touch | Devices |
 |---|---|---|---|---|---|
-| 05.45† | Module card menu entries | right-click → node and module verbs, Open file, Download model, Open native UI | — | long-press | T M D |
-| 05.46† | Control menu entries | right-click a bound control → MIDI learn, Automate with a curve, Remove automation, Remove MIDI binding | — | long-press | T M D |
-| 05.47† | Curve card menu entries | right-click → Edit curve, Edit as automation, Remove automation | — | long-press | T M D |
-| 05.48† | Assembly menu entries | right-click a box → assembly verbs, Open template in builder | — | long-press | T M D |
-| 05.49† | Rack tap menu entries | right-click a tap → Change note / sample, Rename, Remove, Add before / after, Edit chain | — | long-press | T M D |
-| 05.50† | Track card menu entries | right-click → Group the N tracks, Open track file | — | long-press | T M D |
-| 05.51† | Group card menu entries | right-click → mute, solo | — | long-press | T M D |
+| 05.45† | Module card ring entries | right-click → Replace, Bypass, Clone, a group (Stack, Automate, Map a MIDI control, Native window when it has one, Save preset, Update preset, Freeze); Delete is the shared entry | — | long-press | T M D |
+| 05.46† | Control ring entries | right-click a bound control → MIDI learn, Automate with a curve, a group (Remove MIDI binding, Remove automation) | — | long-press | T M D |
+| 05.47† | Curve card ring entries | right-click → Remove automation, Edit curve, Edit as automation | — | long-press | T M D |
+| 05.48† | Assembly ring entries | right-click a box → Dissolve, Open template in builder, Delete | — | long-press | T M D |
+| 05.49† | Rack tap ring entries | right-click a tap → Change note, Change sample, Rename, a group (Remove, Add after, Add before) | — | long-press | T M D |
+| 05.50† | Track card ring entries | right-click → the track header's ring (Group the picked lanes in its group) | — | long-press | T M D |
+| 05.51† | Group card ring entries | right-click → the four shared entries only; mute and solo are on the group row's buttons | — | long-press | T M D |
 
 ### Chain graph and builders · Chains list
 
@@ -574,7 +574,7 @@ The roll: mode strip (select, create, remove, takes), key gutter, note lanes wit
 | 12.21 | Move the whole selection | drag one note's body in the rectangle (refused if blocked) | — | drag | T M D |
 | 12.22 | Remove a note (remove mode) | click the note | `x` / Backspace on the caret | tap | T M D |
 | 12.23 | Draw over a note (create mode) | press on a note: a new note starts | — | same | T M D |
-| 12.24 | Note menu entries | right-click a note → remove, split at the caret (caret inside), and for the rectangle's notes remove / transpose / quantize / velocity | — | long-press | T M D |
+| 12.24 | Note ring entries | right-click a note → Remove, Split at the caret (caret inside), Transpose the rectangle, a group (Velocity, Quantize); Copy and Paste act on notes | — | long-press | T M D |
 
 ### Piano roll · Sequence file roll
 
