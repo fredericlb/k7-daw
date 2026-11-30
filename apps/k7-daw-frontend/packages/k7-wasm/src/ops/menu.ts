@@ -14,6 +14,7 @@ import type {
   NodeMenuTarget,
   PaletteRow,
   Parsed,
+  Radial,
   ShellLists,
   Text,
   WorkspaceRef,
@@ -23,12 +24,12 @@ type Op = MenuRequest["op"];
 
 const ask = <R>(op: Op, args?: object): R => call<R>({ op, args });
 
-/** The right-click's rows for a context, derived from the catalogue; empty means "do not open a menu here". */
-export const contextMenuItems = (
+/** The right-click's ring of eight for a context: the curated slots filled with the catalogue's rows, the fixed four in place. */
+export const radialMenu = (
   ctx: MenuCtx,
   commands: ReadonlyArray<CommandInfo>,
   locale: string,
-): Item[] => ask("menu.context_menu", { ctx, commands, locale });
+): Radial => ask("menu.radial", { ctx, commands, locale });
 
 /** A module the engine provides has no file anywhere: its context says `ambient`. */
 export const withAmbient = (ctx: MenuCtx): MenuCtx =>

@@ -1,3 +1,4 @@
+import { parsePosition } from "@studio/k7-wasm/timecode";
 import { adjacentTick } from "@studio/ui-timeline/ticks";
 import type { Ref } from "react";
 import {
@@ -8,7 +9,7 @@ import {
   useImperativeHandle,
 } from "react";
 import { m } from "../../paraglide/messages.js";
-import { type Row, rowIndexOf, rowKey } from "../../rows";
+import { type Row, type RowKey, rowIndexOf, rowKey } from "../../rows";
 import type { Setter } from "../../state/overlaySlice";
 import type { useVerbs } from "../../state/shellStore";
 import type { TimelineMode } from "../../timelineMode";
@@ -169,6 +170,23 @@ export function useTimelineHandle(d: UseTimelineHandleDeps) {
         fitRef.current = null;
         setSel(null);
         setZoom([]);
+      },
+      // A right-click's own copy and paste: the caret goes to the lane and the position, and the rectangle is dropped.
+      placeCaret: (track, tc) => {
+        const row = `track:${track}` as RowKey;
+        if (!proj || rowIndexOf(visRows, row) < 0) return false;
+        setSel(null);
+        setCaret(
+          clampCaret({
+            row,
+            beat: parsePosition(
+              tc,
+              proj.timeSigNumerator,
+              proj.timeSigDenominator,
+            ),
+          }),
+        );
+        return true;
       },
       // The edited clip, centred, a quarter of its length clear either side, flashed; a second Fit takes that zoom back.
       frameClip: ({ track, id, start, length }) => {

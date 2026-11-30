@@ -375,11 +375,11 @@ The gutter — the name column, on all three kinds of row — is the row's handl
   selected label, and the first shift-click brings the lane selected before it in as the anchor.
   Shift-clicking a picked lane drops it, and a plain click clears the set. The set is not the `v`
   rectangle: the rectangle is a span of time over adjacent rows, and grouping is about lanes
-  whether or not they are adjacent. Right-click one of the picked lanes and its menu opens on
-  **Group the N tracks** (`track group`, `src/contextMenu.ts`).
+  whether or not they are adjacent. Right-click the name of one of the picked lanes and its ring
+  offers **Group the N tracks** (`track group`, `contextMenu.md`).
 - **Select several tracks**, in the tool menu at the timeline's corner, is the same pick without a
   Shift key: while it is on, a tap on a track's name picks the lane or drops it (with no anchor, since
-  only the lanes tapped are meant), a held press on a picked one opens the menu with **Group the N
+  only the lanes tapped are meant), a held press on a picked one opens the ring with **Group the N
   tracks**, and Escape or the same row leaves the mode.
 - **double-click** points the *other* panes at the row: the editor opens its file and the
   chains canvas frames the chains it feeds. Nothing is written, and the timeline keeps the
@@ -441,7 +441,7 @@ Three things fall out of reusing it, and they are the reason to:
 
 - **nothing has to be portalled to the body.** This gutter is `overflow-hidden` (a zoom parks
   out-of-view clips at negative offsets), so a menu of its own drawn inside it would be clipped to
-  the height of one lane; the shell's `ContextMenu` is rendered by `App` and is `fixed`, so there
+  the height of one lane; the shell's menus are rendered by `App` and are `fixed`, so there
   is nothing to escape from;
 - **no `usePopin` rung.** The shell's menu answers Escape in the capture phase and stops it, so
   Escape cannot also close the graph slot behind it — which is why "a lane's alternatives" is not
@@ -1301,3 +1301,10 @@ line the ruler drew, at the weight the ruler gave it. Anything with a ruler gets
 [clipEditors.md](clipEditors.md) has the roll's side, and the waveform canvas answers the same
 question a different way (`subdivideGrid`, in `apps/k7-daw-frontend/packages/ui-timeline/docs/ticks.md`) because its
 ticks arrive as a list off the wire rather than as a unit it can compute.
+
+## A lane has two right-click menus
+
+The name on the left is the track, and a right-click there opens the track's ring. A right-click in
+the lane where no clip is opens the ring of that **position**: the click's timecode, snapped to the
+cell the caret press uses, goes with it, so a range verb, a marker or a loop starts from where you
+pointed. A clip keeps its own ring, and the phone's lane chip opens the track's (`contextMenu.md`).

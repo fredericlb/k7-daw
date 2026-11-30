@@ -33,6 +33,7 @@ import {
 import { HelpPage } from "../components/HelpPage";
 import { ImportDialog } from "../components/ImportDialog";
 import { ModulePicker } from "../components/ModulePicker";
+import { RadialMenu } from "../components/RadialMenu";
 import { TapChainEditor } from "../components/TapChainEditor";
 import { TrackModulesPane } from "../components/TrackModulesPane";
 import type { MenuItem } from "../contextMenu";
@@ -45,6 +46,8 @@ import { BuilderWords } from "../moduleBuilderLabels";
 import type { PaneBoundary } from "../PaneBoundary";
 import { PairRequestsPrompt } from "../pairing/PairRequestsPrompt";
 import { m } from "../paraglide/messages.js";
+import type { RadialPick } from "../radialEntries";
+import type { RadialState } from "../state/overlaySlice";
 import {
   useReloadKey,
   useShell,
@@ -77,6 +80,7 @@ type GraphActions = ReturnType<typeof useGraphActions>;
 
 export function ShellOverlays({
   pickMenuItem,
+  pickRadial,
   setMenuHint,
   presetPicker,
   liveCardProps,
@@ -92,6 +96,7 @@ export function ShellOverlays({
   gitTransport,
 }: {
   pickMenuItem: (item: MenuItem) => void;
+  pickRadial: (pick: RadialPick, from: RadialState) => void;
   setMenuHint: ComponentProps<typeof ContextMenu>["onHint"];
   presetPicker: ReactNode;
   /** What a module card is drawn with, live — the tap chain's cards are the graph's own. */
@@ -114,6 +119,7 @@ export function ShellOverlays({
   const phone = useIsMobile();
   // What is open over the panes, read here rather than handed down (state/overlaySlice.ts).
   const menu = useShell((s) => s.menu);
+  const radial = useShell((s) => s.radial);
   const tapChain = useShell((s) => s.tapChain);
   const modulePicker = useShell((s) => s.modulePicker);
   const curveEdit = useShell((s) => s.curveEdit);
@@ -127,6 +133,7 @@ export function ShellOverlays({
   const { runCommand } = useVerbs();
   const {
     setMenu,
+    setRadial,
     setTapChain,
     setModulePicker,
     setCurveEdit,
@@ -144,7 +151,26 @@ export function ShellOverlays({
   const guarded = { resetKey: reloadKey, onError: paneError };
   return (
     <>
-      {/* right-click context menu — opened by the timeline and the chains graph */}
+      {/* right-click ring — opened by the timeline and the chains graph */}
+      {radial && (
+        <OverlayGuard
+          {...guarded}
+          name="radial menu"
+          onClose={() => setRadial(null)}
+        >
+          <RadialMenu
+            radial={radial.radial}
+            title={radial.title}
+            x={radial.x}
+            y={radial.y}
+            canAct
+            onPick={(pick) => pickRadial(pick, radial)}
+            onHint={setMenuHint}
+            onClose={() => setRadial(null)}
+          />
+        </OverlayGuard>
+      )}
+      {/* a lane's badge menu: a list of rows */}
       {menu && (
         <OverlayGuard
           {...guarded}

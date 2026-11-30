@@ -29,6 +29,7 @@ import type { EdgeResize, FadeDrag } from "../../hooks/useEdgeDrags";
 import { m } from "../../paraglide/messages.js";
 import { HATCH, type RowKey } from "../../rows";
 import type { WebClip, WebProject, WebTrack } from "../../types";
+import { openPositionMenu } from "./laneMenu";
 import { RecordingClip } from "./RecordingClip";
 import {
   type Caret,
@@ -92,6 +93,8 @@ interface TrackLaneDeps {
   labelled: boolean;
   laneName: (token: string) => string;
   laneW: number;
+  /** A loop region is set: the position's menu then offers to clear it. */
+  loopOn: boolean;
   mark: HistoryMark | null;
   midiTake: { lane: string; from: number } | null;
   move: Move | null;
@@ -165,6 +168,7 @@ export function TrackLane(d: TrackLaneDeps) {
     labelled,
     laneName,
     laneW,
+    loopOn,
     mark,
     midiTake,
     move,
@@ -278,6 +282,18 @@ export function TrackLane(d: TrackLaneDeps) {
                 ),
             });
         }}
+        // Right-click the bare lane → the menu of that POSITION; a clip stops this so its own wins (laneMenu.ts).
+        onContextMenu={(e) =>
+          openPositionMenu(e, {
+            t,
+            beatLo,
+            ppb,
+            proj,
+            selRange,
+            loopOn,
+            onContextMenu,
+          })
+        }
         className={cn(
           "relative overflow-hidden",
           // The lane a dragged clip would land on, while it is a legal target.

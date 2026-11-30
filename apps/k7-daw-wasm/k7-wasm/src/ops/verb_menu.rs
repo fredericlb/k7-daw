@@ -8,6 +8,7 @@ use verbs::palette::CommandInfo;
 use verbs::ui::home::{self, HomeContext, HomeRow, Parsed, Resolved, WorkspaceRef};
 use verbs::ui::menu::{self, Item, MenuCtx, MenuTarget, NodeMenuTarget, TabGroup, TabRow, Text};
 use verbs::ui::palette::{self, ArgSource, LocalCommand, PaletteRow, ShellLists};
+use verbs::ui::radial::{self, Radial};
 
 #[derive(Clone, Debug, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
@@ -135,8 +136,8 @@ pub struct Named {
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(tag = "op", content = "args")]
 pub enum MenuRequest {
-    #[serde(rename = "menu.context_menu")]
-    ContextMenu(ContextMenuArgs),
+    #[serde(rename = "menu.radial")]
+    Radial(ContextMenuArgs),
     #[serde(rename = "menu.with_ambient")]
     WithAmbient(CtxArgs),
     #[serde(rename = "menu.target")]
@@ -171,9 +172,9 @@ pub enum MenuRequest {
 
 pub fn dispatch(request: MenuRequest, out: &mut Vec<u8>) -> Result<(), WasmError> {
     match request {
-        MenuRequest::ContextMenu(a) => {
-            let items: Vec<Item> = menu::context_menu(&a.ctx, &a.commands, &a.locale);
-            write(out, &items)
+        MenuRequest::Radial(a) => {
+            let ring: Radial = radial::radial_menu(&a.ctx, &a.commands, &a.locale);
+            write(out, &ring)
         }
         MenuRequest::WithAmbient(a) => write(out, &menu::with_ambient(a.ctx)),
         MenuRequest::Target(a) => {

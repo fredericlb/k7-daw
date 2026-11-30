@@ -161,9 +161,10 @@ being edited on the laptop, so most of what it must follow is not its own.
 The **graph** is refetched here, on that same token, where the shell takes it from the chains pane:
 without it the gutter would draw neither the alternatives badge nor the automation curves.
 
-The **context menu** is the shell's, `contextMenu.ts`, and the gutter badge's menu is `nodeMenu`,
-shared with it: two derivations of one menu are two menus that end up offering different
-alternatives on the same node.
+The **right-click ring** is the shell's, `RadialMenu`, over the same Rust derivation, and the gutter
+badge's list menu is `nodeMenu`, shared with it: two derivations of one menu are two menus that end
+up offering different alternatives on the same node. A second device has no clipboard, so the ring's
+copy and paste are dimmed there.
 
 ### A line, and not a command bar
 

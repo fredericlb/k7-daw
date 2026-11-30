@@ -82,7 +82,7 @@ matches before changing it:
 | `processes.md` | the project bar's background processes — the file service's commands and jobs, and this page's exports, in one list |
 | `external.md` | `/@external/<surface>` — one surface alone on a second device, and `/external`, the menu it starts from |
 | `pairing.md` | a LAN device asking an engine to trust it — the card on the device, the prompt and the settings section on the machine |
-| `contextMenu.md` | the right-click menu, derived from the command catalogue |
+| `contextMenu.md` | the right-click ring of eight, curated in `radials.json` and filled from the command catalogue |
 | `midi.md` | playing a module's params from a MIDI controller |
 | `docExamples.md` | how `docs.test.ts` keeps the shipped documentation honest |
 | `docsSite.md` | `k7.rocks/docs` — the documentation site, a static bundle of its own with no account and no engine |

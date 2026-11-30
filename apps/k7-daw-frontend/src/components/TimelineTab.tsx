@@ -850,6 +850,7 @@ function TimelineTabView({
                     laneName,
                     laneNodes,
                     laneW,
+                    loopOn: loop !== null,
                     mark,
                     midiTake,
                     move,

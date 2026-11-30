@@ -15,13 +15,17 @@ export { MENU_ENTITIES } from "./consts.generated.ts";
 export * from "./ops/menu.ts";
 
 export type {
+  Action,
   ArgClass,
   ArgProvider,
   ArgSource,
+  Cmd,
   CommandArg,
   CommandInfo,
+  Fixed,
   HomeRow,
   Item,
+  Leaf,
   LocalCommand,
   MenuCtx,
   MenuEntity,
@@ -30,8 +34,10 @@ export type {
   NodeMenuTarget,
   PaletteRow,
   Parsed,
+  Radial,
   Resolved,
   ShellLists,
+  Slot,
   TabGroup,
   Text,
   WorkspaceRef,

@@ -73,6 +73,17 @@ pub enum MenuCtx {
         #[cfg_attr(feature = "ts", ts(optional))]
         rack: Option<bool>,
     },
+    /// A lane at a position with no clip on it: `tc` is the click snapped to the drawn grid, `sel` the rectangle it landed in.
+    TrackLane {
+        id: String,
+        tc: String,
+        #[serde(default, rename = "loop", skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(feature = "ts", ts(optional))]
+        loop_mode: Option<LoopMode>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(feature = "ts", ts(optional))]
+        sel: Option<Sel>,
+    },
     /// A placed clip: `track` and `tc` say which placement, `sel` the rectangle the click landed in.
     Clip {
         id: String,
@@ -177,7 +188,7 @@ impl MenuCtx {
     /// The word naming the thing clicked, dropped off the front of every row that starts with it: one word per context.
     pub(crate) fn clicked_head(&self) -> &'static str {
         match self {
-            Self::Track { .. } | Self::Group { .. } => "track",
+            Self::Track { .. } | Self::TrackLane { .. } | Self::Group { .. } => "track",
             Self::Module { .. } => "node",
             Self::Clip { .. } => "event",
             Self::CurvePoint { .. } => "curve",
@@ -197,7 +208,7 @@ impl MenuCtx {
     #[must_use]
     pub fn entity(&self) -> Option<&'static str> {
         Some(match self {
-            Self::Track { .. } => "track",
+            Self::Track { .. } | Self::TrackLane { .. } => "track",
             Self::Group { .. } => "group",
             Self::Module { .. } => "node",
             Self::Clip { .. } => "event",

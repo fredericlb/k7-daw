@@ -411,6 +411,11 @@ export function PianoRoll({
         onSetLoop?.(sec(from), sec(to), true);
         grid.clearSelect();
       },
+      /** A right-click's own copy and paste: the caret goes to the note's cell first. */
+      placeCaret: (key, time) => {
+        grid.placeCaret({ row: 127 - key, col: colOfBeat(time) });
+        return true;
+      },
       /** `selection copy` — the notes the rectangle holds, in its own coordinates; with no rectangle the caret's cell is one. */
       copy: () => {
         const b = caretBox();

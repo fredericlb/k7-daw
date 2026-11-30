@@ -34,6 +34,8 @@ export interface TimelineHandle {
   /** `transport step` — the drawn tick after (`1`) or before (`-1`) `sec`, in seconds; null past either end (docs/timeline.md). */
   stepTarget: (sec: number, dir: 1 | -1) => number | null;
   toggleLoop: () => void;
+  /** Put the caret on lane `track` at timecode `tc` and drop any rectangle, so `selection copy` and `selection paste` act there; false when the lane is not drawn. */
+  placeCaret: (track: string, tc: string) => boolean;
   /** `selection copy` — the events the rectangle holds, in its own coordinates (clipboard.ts). */
   copy: () => MaybeClipboard;
   /** `selection paste` — the `events add` line putting the clipboard down at the caret. */

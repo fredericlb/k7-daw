@@ -101,8 +101,8 @@ fn verbs() -> Vec<Facade> {
             op::<u::LineValuesArgs>("lineArgs", "ui.line_args", "string[]", "The line's arguments, trailing blanks dropped; a blank in the middle is kept."),
         ]),
         facade("menu", vec![m::MenuRequest::name()], vec![
-            op::<m::ContextMenuArgs>("contextMenuItems", "menu.context_menu", "Item[]",
-                "The right-click's rows for a context, derived from the catalogue; empty means \"do not open a menu here\"."),
+            op::<m::ContextMenuArgs>("radialMenu", "menu.radial", "Radial",
+                "The right-click's ring of eight for a context: the curated slots filled with the catalogue's rows, the fixed four in place."),
             op::<m::CtxArgs>("withAmbient", "menu.with_ambient", "MenuCtx", "A module the engine provides has no file anywhere: its context says `ambient`."),
             op::<m::CtxArgs>("menuTargetOf", "menu.target", "MenuTarget | null",
                 "What a menu is on: the entity, and how its name is made; null for a context that names nothing."),

@@ -134,6 +134,8 @@ interface TrackRowDeps {
   sel: Selection | null;
   selBox: ReturnType<typeof useTimelineStatus>["selBox"];
   selRange: ReturnType<typeof useTimelineStatus>["selRange"];
+  /** A loop region is set, so a lane position's menu can offer to clear it. */
+  loopOn: boolean;
   selSlice: (b: { beatLo: number; beatHi: number }) => JSX.Element;
   setCaret: Dispatch<SetStateAction<Caret>>;
   setFade: ReturnType<typeof useClipDrag>["setFade"];
@@ -223,6 +225,7 @@ export function TrackRow(d: TrackRowDeps) {
     sel,
     selBox,
     selRange,
+    loopOn,
     selSlice,
     setCaret,
     setFade,
@@ -257,19 +260,6 @@ export function TrackRow(d: TrackRowDeps) {
           DROP_ROW,
       )}
       style={{ height: rowH }}
-      // Right-click the lane or gutter → the track's commands. A clip stops this so its own menu wins.
-      onContextMenu={(e) => {
-        e.preventDefault();
-        onContextMenu?.(
-          {
-            kind: "track",
-            id: t.id,
-            ...(picked.length > 1 && picked.includes(t.id) ? { picked } : {}),
-          },
-          e.clientX,
-          e.clientY,
-        );
-      }}
     >
       <TrackHeader
         {...{
@@ -331,6 +321,7 @@ export function TrackRow(d: TrackRowDeps) {
           labelled,
           laneName,
           laneW,
+          loopOn,
           mark,
           midiTake,
           move,

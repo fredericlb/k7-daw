@@ -11,6 +11,7 @@ pub mod node_insert;
 pub mod order;
 pub mod palette;
 pub mod pending;
+pub mod radial;
 pub mod rank;
 pub mod reload;
 pub mod step;

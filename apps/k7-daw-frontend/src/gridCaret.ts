@@ -11,6 +11,8 @@ export interface ClipGridHandle {
   seekToCaret: () => void;
   /** Shift+L — the rectangle becomes the loop region, or clears it when there is none. */
   toggleLoop: () => void;
+  /** Put the caret on the cell of note `key` at beat `time`, dropping any rectangle; false when the grid cannot (a click's own copy and paste start here). */
+  placeCaret?: (key: number, time: number) => boolean;
   /** `selection copy` — the rectangle's contents, or null when it holds nothing. */
   copy: () => MaybeClipboard;
   /** `selection paste` — the command LINE that would put the clipboard down at the caret, so one paste is one Ctrl+Z. */

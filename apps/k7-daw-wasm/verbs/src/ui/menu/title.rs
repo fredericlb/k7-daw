@@ -37,7 +37,7 @@ fn or<'a>(a: &'a str, b: &'a str) -> &'a str {
 pub fn menu_target(ctx: &MenuCtx) -> Option<MenuTarget> {
     let entity = ctx.entity()?.to_owned();
     let name = match ctx {
-        MenuCtx::Track { id, .. } => NameSpec::Lane { id: id.clone() },
+        MenuCtx::Track { id, .. } | MenuCtx::TrackLane { id, .. } => NameSpec::Lane { id: id.clone() },
         MenuCtx::Clip { id, .. } => NameSpec::Clip { id: id.clone() },
         MenuCtx::Param { label, param, .. } => plain(or(label, param)),
         MenuCtx::CurvePoint { param, curve, .. } => plain(or(param, curve)),

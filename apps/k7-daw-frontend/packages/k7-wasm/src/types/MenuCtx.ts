@@ -19,6 +19,7 @@ export type MenuCtx =
       native?: boolean;
       rack?: boolean;
     }
+  | { kind: "track-lane"; id: string; tc: string; loop?: LoopMode; sel?: Sel }
   | { kind: "clip"; id: string; track?: string; tc?: string; sel?: Sel }
   | {
       kind: "param";

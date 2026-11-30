@@ -12,6 +12,7 @@ import {
   useStoreState,
 } from "@studio/engine-browser/store";
 import { automationLanes } from "@studio/graph-model";
+import { radialMenu } from "@studio/k7-wasm/menu";
 import type { WebVideoProject, WebVideoTrack } from "@studio/web-protocol";
 import {
   useCallback,
@@ -21,12 +22,7 @@ import {
   useRef,
   useState,
 } from "react";
-import {
-  contextMenu,
-  type MenuCtx,
-  type MenuItem,
-  withAmbient,
-} from "../contextMenu";
+import { type MenuCtx, type MenuItem, withAmbient } from "../contextMenu";
 import { useProjectDoc } from "../hooks/useProjectDoc";
 import { useRevision } from "../hooks/useRevision";
 import type { SurfaceCommands } from "../hooks/useSurfaceCommands";
@@ -39,6 +35,8 @@ import { type MenuTarget, menuTarget } from "../menuTitle";
 import { type NodeMenuTarget, nodeMenu } from "../nodeMenu";
 import { DEVICE_SCOPE } from "../queries/client";
 import { REV_SCOPE, useGraph } from "../queries/graph";
+import type { RadialPick } from "../radialEntries";
+import type { RadialState } from "../state/overlaySlice";
 import {
   createShellStore,
   ShellStoreContext,
@@ -47,6 +45,7 @@ import {
 import { modeCondition, type TimelineMode } from "../timelineMode";
 import type { CommandInfo } from "../types";
 import { ContextMenu } from "./ContextMenu";
+import { RadialMenu } from "./RadialMenu";
 import { type TimelineHandle, TimelineTab } from "./TimelineTab";
 
 /** All four hoisted so their identity never changes: the timeline takes them as dependencies. */
@@ -165,18 +164,24 @@ export function ExternalTimeline({
     y: number;
   } | null>(null);
 
+  const [radial, setRadial] = useState<RadialState | null>(null);
   const openContextMenu = useCallback((ctx: MenuCtx, x: number, y: number) => {
-    const items = contextMenu(
-      withAmbient(ctx),
-      cmdCatalogue.current,
-      cmdLocale.current,
-    );
-    if (items.length) setMenu({ items, target: menuTarget(ctx), x, y });
+    const here = withAmbient(ctx);
+    setMenu(null);
+    setRadial({
+      radial: radialMenu(here, cmdCatalogue.current, cmdLocale.current),
+      ctx: here,
+      title: menuTarget(here)?.name ?? null,
+      x,
+      y,
+    });
   }, []);
   const openNodeMenu = useCallback(
     (n: NodeMenuTarget, at: { x: number; y: number }) => {
       const items = nodeMenu(n);
-      if (items.length) setMenu({ items, x: at.x, y: at.y });
+      if (!items.length) return;
+      setRadial(null);
+      setMenu({ items, x: at.x, y: at.y });
     },
     [],
   );
@@ -188,6 +193,14 @@ export function ExternalTimeline({
       if (await confirmMenuItem(item)) void runCommand(item.command);
     },
     [runCommand, prewrite],
+  );
+  // The ring's prompt writes the host's line; a second device has no clipboard, so copy and paste are dimmed there.
+  const pickRadial = useCallback(
+    (pick: RadialPick) => {
+      if (pick.kind === "item") void pickMenuItem(pick.item);
+      else if (pick.kind === "prompt") prewrite(pick.line);
+    },
+    [pickMenuItem, prewrite],
   );
 
   /** What the caret is over, reported up for the conditional bindings — the surface's share of what the shell builds (keys.ts). */
@@ -281,6 +294,18 @@ export function ExternalTimeline({
           />
         </ShellStoreContext.Provider>
       </div>
+      {radial ? (
+        <RadialMenu
+          radial={radial.radial}
+          title={radial.title}
+          x={radial.x}
+          y={radial.y}
+          canAct={false}
+          onPick={pickRadial}
+          onHint={setStatus}
+          onClose={() => setRadial(null)}
+        />
+      ) : null}
       {menu ? (
         <ContextMenu
           items={menu.items}

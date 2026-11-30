@@ -1,0 +1,761 @@
+{
+ "assembly": [
+  {
+   "kind": "fixed",
+   "id": "delete"
+  },
+  {
+   "kind": "fixed",
+   "id": "paste"
+  },
+  null,
+  {
+   "kind": "command",
+   "icon": "Ungroup",
+   "verb": "assembly dissolve"
+  },
+  {
+   "kind": "command",
+   "icon": "Box",
+   "verb": "ui assembly"
+  },
+  {
+   "kind": "command",
+   "icon": "Trash2",
+   "verb": "assembly delete"
+  },
+  {
+   "kind": "fixed",
+   "id": "prompt"
+  },
+  {
+   "kind": "fixed",
+   "id": "copy"
+  }
+ ],
+ "clip": [
+  {
+   "kind": "fixed",
+   "id": "delete"
+  },
+  {
+   "kind": "fixed",
+   "id": "paste"
+  },
+  {
+   "kind": "command",
+   "icon": "VolumeX",
+   "verb": "event status mute"
+  },
+  null,
+  {
+   "kind": "group",
+   "icon": "ChevronDown",
+   "children": [
+    null,
+    {
+     "kind": "command",
+     "icon": "TrendingDown",
+     "verb": "event fadeout"
+    },
+    {
+     "kind": "command",
+     "icon": "TrendingUp",
+     "verb": "event fadein"
+    },
+    {
+     "kind": "command",
+     "icon": "Spline",
+     "verb": "event status warp"
+    },
+    null,
+    {
+     "kind": "command",
+     "icon": "WandSparkles",
+     "verb": "event process"
+    },
+    null,
+    null
+   ]
+  },
+  {
+   "kind": "command",
+   "icon": "Scissors",
+   "verb": "event split"
+  },
+  {
+   "kind": "fixed",
+   "id": "prompt"
+  },
+  {
+   "kind": "fixed",
+   "id": "copy"
+  }
+ ],
+ "curve-card": [
+  {
+   "kind": "fixed",
+   "id": "delete"
+  },
+  {
+   "kind": "fixed",
+   "id": "paste"
+  },
+  {
+   "kind": "command",
+   "icon": "X",
+   "verb": "node automate",
+   "name": "ctx.removeAutomation"
+  },
+  {
+   "kind": "command",
+   "icon": "Spline",
+   "verb": "ui curve"
+  },
+  null,
+  {
+   "kind": "command",
+   "icon": "ChartSpline",
+   "verb": "ui automate"
+  },
+  {
+   "kind": "fixed",
+   "id": "prompt"
+  },
+  {
+   "kind": "fixed",
+   "id": "copy"
+  }
+ ],
+ "curve-point": [
+  {
+   "kind": "fixed",
+   "id": "delete"
+  },
+  {
+   "kind": "fixed",
+   "id": "paste"
+  },
+  null,
+  {
+   "kind": "command",
+   "icon": "CircleMinus",
+   "verb": "curve point remove"
+  },
+  {
+   "kind": "command",
+   "icon": "CirclePlus",
+   "verb": "curve point add"
+  },
+  null,
+  {
+   "kind": "fixed",
+   "id": "prompt"
+  },
+  {
+   "kind": "fixed",
+   "id": "copy"
+  }
+ ],
+ "group": [
+  {
+   "kind": "fixed",
+   "id": "delete"
+  },
+  {
+   "kind": "fixed",
+   "id": "paste"
+  },
+  null,
+  null,
+  null,
+  null,
+  {
+   "kind": "fixed",
+   "id": "prompt"
+  },
+  {
+   "kind": "fixed",
+   "id": "copy"
+  }
+ ],
+ "marker-add": [
+  {
+   "kind": "fixed",
+   "id": "delete"
+  },
+  {
+   "kind": "fixed",
+   "id": "paste"
+  },
+  {
+   "kind": "command",
+   "icon": "Repeat",
+   "verb": "transport loop",
+   "name": "ctx.loopSet"
+  },
+  null,
+  {
+   "kind": "group",
+   "icon": "ChevronDown",
+   "children": [
+    null,
+    null,
+    null,
+    {
+     "kind": "command",
+     "icon": "MapPin",
+     "verb": "task mark"
+    },
+    {
+     "kind": "command",
+     "icon": "BookmarkPlus",
+     "verb": "project marker new"
+    },
+    {
+     "kind": "command",
+     "icon": "BetweenVerticalStart",
+     "verb": "project add"
+    },
+    {
+     "kind": "command",
+     "icon": "BetweenVerticalEnd",
+     "verb": "project remove"
+    },
+    null
+   ]
+  },
+  null,
+  {
+   "kind": "fixed",
+   "id": "prompt"
+  },
+  {
+   "kind": "fixed",
+   "id": "copy"
+  }
+ ],
+ "marker": [
+  {
+   "kind": "fixed",
+   "id": "delete"
+  },
+  {
+   "kind": "fixed",
+   "id": "paste"
+  },
+  {
+   "kind": "command",
+   "icon": "BookmarkX",
+   "verb": "project marker delete"
+  },
+  null,
+  null,
+  null,
+  {
+   "kind": "fixed",
+   "id": "prompt"
+  },
+  {
+   "kind": "fixed",
+   "id": "copy"
+  }
+ ],
+ "module": [
+  {
+   "kind": "fixed",
+   "id": "delete"
+  },
+  {
+   "kind": "fixed",
+   "id": "paste"
+  },
+  {
+   "kind": "command",
+   "icon": "Replace",
+   "verb": "node replace"
+  },
+  {
+   "kind": "command",
+   "icon": "Power",
+   "verb": "node bypass"
+  },
+  {
+   "kind": "group",
+   "icon": "ChevronDown",
+   "children": [
+    {
+     "kind": "command",
+     "icon": "Layers",
+     "verb": "node stack"
+    },
+    {
+     "kind": "command",
+     "icon": "ChartSpline",
+     "verb": "node automate"
+    },
+    {
+     "kind": "command",
+     "icon": "SlidersHorizontal",
+     "verb": "module cc"
+    },
+    null,
+    {
+     "kind": "command",
+     "icon": "AppWindow",
+     "verb": "node external-ui"
+    },
+    {
+     "kind": "command",
+     "icon": "Save",
+     "verb": "node preset save"
+    },
+    {
+     "kind": "command",
+     "icon": "RefreshCw",
+     "verb": "node preset update"
+    },
+    {
+     "kind": "command",
+     "icon": "Snowflake",
+     "verb": "node freeze"
+    }
+   ]
+  },
+  {
+   "kind": "command",
+   "icon": "Copy",
+   "verb": "module clone"
+  },
+  {
+   "kind": "fixed",
+   "id": "prompt"
+  },
+  {
+   "kind": "fixed",
+   "id": "copy"
+  }
+ ],
+ "note": [
+  {
+   "kind": "fixed",
+   "id": "delete"
+  },
+  {
+   "kind": "fixed",
+   "id": "paste"
+  },
+  {
+   "kind": "command",
+   "icon": "Trash2",
+   "verb": "sequence note remove"
+  },
+  {
+   "kind": "command",
+   "icon": "Scissors",
+   "verb": "sequence note split"
+  },
+  {
+   "kind": "group",
+   "icon": "ChevronDown",
+   "children": [
+    null,
+    null,
+    null,
+    {
+     "kind": "command",
+     "icon": "BarChart2",
+     "verb": "sequence notes velocity"
+    },
+    {
+     "kind": "command",
+     "icon": "Grid3x3",
+     "verb": "sequence notes quantize"
+    },
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "kind": "command",
+   "icon": "ArrowUpDown",
+   "verb": "sequence notes transpose"
+  },
+  {
+   "kind": "fixed",
+   "id": "prompt"
+  },
+  {
+   "kind": "fixed",
+   "id": "copy"
+  }
+ ],
+ "param": [
+  {
+   "kind": "fixed",
+   "id": "delete"
+  },
+  {
+   "kind": "fixed",
+   "id": "paste"
+  },
+  {
+   "kind": "command",
+   "icon": "RadioReceiver",
+   "verb": "ui midi learn"
+  },
+  {
+   "kind": "command",
+   "icon": "ChartSpline",
+   "verb": "ui automate"
+  },
+  {
+   "kind": "group",
+   "icon": "ChevronDown",
+   "children": [
+    null,
+    null,
+    null,
+    {
+     "kind": "command",
+     "icon": "Unlink",
+     "verb": "module cc",
+     "name": "ctx.removeMidi"
+    },
+    {
+     "kind": "command",
+     "icon": "X",
+     "verb": "node automate",
+     "name": "ctx.removeAutomation"
+    },
+    null,
+    null,
+    null
+   ]
+  },
+  null,
+  {
+   "kind": "fixed",
+   "id": "prompt"
+  },
+  {
+   "kind": "fixed",
+   "id": "copy"
+  }
+ ],
+ "picture-lane": [
+  {
+   "kind": "fixed",
+   "id": "delete"
+  },
+  {
+   "kind": "fixed",
+   "id": "paste"
+  },
+  {
+   "kind": "command",
+   "icon": "Copy",
+   "verb": "timeline lane copy",
+   "name": "ctx.duplicate"
+  },
+  null,
+  null,
+  {
+   "kind": "command",
+   "icon": "Pencil",
+   "verb": "picture lane rename"
+  },
+  {
+   "kind": "fixed",
+   "id": "prompt"
+  },
+  {
+   "kind": "fixed",
+   "id": "copy"
+  }
+ ],
+ "picture-shot": [
+  {
+   "kind": "fixed",
+   "id": "delete"
+  },
+  {
+   "kind": "fixed",
+   "id": "paste"
+  },
+  {
+   "kind": "command",
+   "icon": "VolumeX",
+   "verb": "picture silence"
+  },
+  {
+   "kind": "command",
+   "icon": "Trash2",
+   "verb": "picture delete"
+  },
+  null,
+  null,
+  {
+   "kind": "fixed",
+   "id": "prompt"
+  },
+  {
+   "kind": "fixed",
+   "id": "copy"
+  }
+ ],
+ "tap": [
+  {
+   "kind": "fixed",
+   "id": "delete"
+  },
+  {
+   "kind": "fixed",
+   "id": "paste"
+  },
+  {
+   "kind": "command",
+   "icon": "Music",
+   "verb": "node tap note",
+   "name": "ctx.tapNote"
+  },
+  {
+   "kind": "command",
+   "icon": "AudioWaveform",
+   "verb": "node tap sample",
+   "name": "ctx.tapSample"
+  },
+  {
+   "kind": "group",
+   "icon": "ChevronDown",
+   "children": [
+    null,
+    null,
+    null,
+    {
+     "kind": "command",
+     "icon": "Trash2",
+     "verb": "node tap remove",
+     "name": "ctx.tapRemove"
+    },
+    {
+     "kind": "command",
+     "icon": "ArrowRightToLine",
+     "verb": "node tap insert",
+     "name": "ctx.tapAfter"
+    },
+    {
+     "kind": "command",
+     "icon": "ArrowLeftToLine",
+     "verb": "node tap insert",
+     "name": "ctx.tapBefore"
+    },
+    null,
+    null
+   ]
+  },
+  {
+   "kind": "command",
+   "icon": "Pencil",
+   "verb": "node tap rename",
+   "name": "ctx.tapRename"
+  },
+  {
+   "kind": "fixed",
+   "id": "prompt"
+  },
+  {
+   "kind": "fixed",
+   "id": "copy"
+  }
+ ],
+ "timeline": [
+  {
+   "kind": "fixed",
+   "id": "delete"
+  },
+  {
+   "kind": "fixed",
+   "id": "paste"
+  },
+  null,
+  null,
+  null,
+  {
+   "kind": "command",
+   "icon": "Pencil",
+   "verb": "timeline rename"
+  },
+  {
+   "kind": "fixed",
+   "id": "prompt"
+  },
+  {
+   "kind": "fixed",
+   "id": "copy"
+  }
+ ],
+ "track-lane": [
+  {
+   "kind": "fixed",
+   "id": "delete"
+  },
+  {
+   "kind": "fixed",
+   "id": "paste"
+  },
+  {
+   "kind": "command",
+   "icon": "Move",
+   "verb": "events move"
+  },
+  {
+   "kind": "command",
+   "icon": "Combine",
+   "verb": "selection consolidate"
+  },
+  {
+   "kind": "group",
+   "icon": "ChevronDown",
+   "children": [
+    null,
+    {
+     "kind": "command",
+     "icon": "GalleryHorizontal",
+     "verb": "selection timeline"
+    },
+    {
+     "kind": "command",
+     "icon": "BookmarkPlus",
+     "verb": "project marker new"
+    },
+    {
+     "kind": "command",
+     "icon": "MapPin",
+     "verb": "task mark"
+    },
+    {
+     "kind": "command",
+     "icon": "Repeat",
+     "verb": "transport loop",
+     "name": "ctx.loopSet"
+    },
+    {
+     "kind": "command",
+     "icon": "BetweenVerticalEnd",
+     "verb": "project remove"
+    },
+    {
+     "kind": "command",
+     "icon": "BetweenVerticalStart",
+     "verb": "project add"
+    },
+    null
+   ]
+  },
+  {
+   "kind": "command",
+   "icon": "SquareDashed",
+   "verb": "sequence empty"
+  },
+  {
+   "kind": "fixed",
+   "id": "prompt"
+  },
+  {
+   "kind": "fixed",
+   "id": "copy"
+  }
+ ],
+ "track": [
+  {
+   "kind": "fixed",
+   "id": "delete"
+  },
+  {
+   "kind": "fixed",
+   "id": "paste"
+  },
+  {
+   "kind": "command",
+   "icon": "Pencil",
+   "verb": "track rename"
+  },
+  {
+   "kind": "command",
+   "icon": "Copy",
+   "verb": "track duplicate empty"
+  },
+  {
+   "kind": "group",
+   "icon": "ChevronDown",
+   "children": [
+    null,
+    null,
+    {
+     "kind": "command",
+     "icon": "Sun",
+     "verb": "track highlight"
+    },
+    {
+     "kind": "command",
+     "icon": "Group",
+     "verb": "track group",
+     "name": "ctx.groupTracks"
+    },
+    {
+     "kind": "command",
+     "icon": "EyeOff",
+     "verb": "track hide"
+    },
+    {
+     "kind": "command",
+     "icon": "WandSparkles",
+     "verb": "track process"
+    },
+    null,
+    null
+   ]
+  },
+  {
+   "kind": "command",
+   "icon": "ChartSpline",
+   "verb": "track automation add"
+  },
+  {
+   "kind": "fixed",
+   "id": "prompt"
+  },
+  {
+   "kind": "fixed",
+   "id": "copy"
+  }
+ ],
+ "warp-point": [
+  {
+   "kind": "fixed",
+   "id": "delete"
+  },
+  {
+   "kind": "fixed",
+   "id": "paste"
+  },
+  {
+   "kind": "command",
+   "icon": "X",
+   "verb": "clip warp remove"
+  },
+  null,
+  null,
+  null,
+  {
+   "kind": "fixed",
+   "id": "prompt"
+  },
+  {
+   "kind": "fixed",
+   "id": "copy"
+  }
+ ]
+}

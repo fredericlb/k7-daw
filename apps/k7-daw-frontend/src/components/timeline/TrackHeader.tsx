@@ -115,6 +115,19 @@ export function TrackHeader(d: TrackHeaderDeps) {
       <div
         style={{ width: GUTTER }}
         {...gutterProps(row)}
+        // Right-click the gutter → the track's own commands; a position in its lane has a menu of its own (TrackLane).
+        onContextMenu={(e) => {
+          e.preventDefault();
+          onContextMenu?.(
+            {
+              kind: "track",
+              id: t.id,
+              ...(picked.length > 1 && picked.includes(t.id) ? { picked } : {}),
+            },
+            e.clientX,
+            e.clientY,
+          );
+        }}
         className={cn(
           // No `relative`: GUTTER_STICKY positions it, and two position classes would fight in `cn`.
           "flex shrink-0 cursor-pointer select-none overflow-hidden border-r border-hairline",

@@ -70,12 +70,23 @@ fn num(n: f64) -> String {
     if n == 0.0 { "0".to_owned() } else { format!("{n}") }
 }
 
+/// The shell's own: `transport loop` acts on the selection a gesture swept, which no argument of the line carries.
+fn loop_entry(mode: Option<super::LoopMode>) -> Option<Entry> {
+    let (name, help) = match mode? {
+        super::LoopMode::Set => ("ctx.loopSet", "ctx.loopSetHelp"),
+        super::LoopMode::Clear => ("ctx.loopClear", "ctx.loopClearHelp"),
+    };
+    Some(Entry::new("transport loop").named(msg(name)).help(msg(help)))
+}
+
 pub(super) fn menu(ctx: &MenuCtx, commands: &[CommandInfo], locale: &str) -> Vec<Item> {
     let from = |slots: &[Slot]| from_catalogue(commands, slots);
     let also: &[&str] = match ctx {
         MenuCtx::Module { rack: Some(true), .. } => &["rack"],
         // An automation lane that names its module also answers as the param it drives: Remove automation is a param's row.
         MenuCtx::CurvePoint { module: Some(_), .. } => &["param"],
+        // A lane position offers the range verbs (an event's) and the ruler's marker verbs, which a bare position answers.
+        MenuCtx::TrackLane { .. } => &["event", "ruler"],
         _ => &[],
     };
     // Bound once, so no case can forget the head or the placement filter.
@@ -134,6 +145,28 @@ pub(super) fn menu(ctx: &MenuCtx, commands: &[CommandInfo], locale: &str) -> Vec
             Entry::new("track mute").arg(id.as_str()),
             Entry::new("track solo").arg(id.as_str()),
         ]),
+        MenuCtx::TrackLane { id, tc, loop_mode, sel } => {
+            // The rectangle's range verbs first, so they arrive whole; then what a lane and a position answer, as a clip's menu does.
+            let range = sel.as_ref().map_or_else(Vec::new, |s| {
+                from(&[
+                    provider("tracks", &s.tracks),
+                    kind("timecode", &s.from),
+                    kind("timecode", &s.to),
+                ])
+            });
+            let ranged: Vec<String> = range.iter().map(|e| e.verb.clone()).collect();
+            let mut entries = range;
+            // No placement is under the click, so the `event` family (one placement's verbs) has nothing to act on.
+            entries.extend(
+                from(&[provider("tracks", id), kind("timecode", tc)])
+                    .into_iter()
+                    .filter(|e| !ranged.contains(&e.verb) && !e.verb.starts_with("event ")),
+            );
+            // A bare position, as the ruler's: a marker or a task at the click.
+            entries.extend(from(&[kind("timecode", tc)]));
+            entries.extend(loop_entry(*loop_mode));
+            offer(entries)
+        }
         MenuCtx::Module {
             id,
             missing,
@@ -304,14 +337,7 @@ pub(super) fn menu(ctx: &MenuCtx, commands: &[CommandInfo], locale: &str) -> Vec
         MenuCtx::MarkerAdd { tc, loop_mode } => {
             // A bare timecode: `project marker new <tc> `, leaving the text cursor where the name is typed.
             let mut entries = from(&[kind("timecode", tc)]);
-            // The shell's own: it acts on the selection the ruler swept, which no argument of the line carries.
-            if let Some(mode) = loop_mode {
-                let (name, help) = match mode {
-                    super::LoopMode::Set => ("ctx.loopSet", "ctx.loopSetHelp"),
-                    super::LoopMode::Clear => ("ctx.loopClear", "ctx.loopClearHelp"),
-                };
-                entries.push(Entry::new("transport loop").named(msg(name)).help(msg(help)));
-            }
+            entries.extend(loop_entry(*loop_mode));
             offer(entries)
         }
         MenuCtx::Marker { name } => offer(from(&[provider("markerNames", name)])),

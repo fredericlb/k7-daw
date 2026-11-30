@@ -887,8 +887,6 @@
   "panel.what.references": "the references",
   "panel.what.resources": "the resources",
   "panel.readFailed": "Could not read {what}",
-  "menu.placeResourceHelp": "Place the resource {id} on this lane, at the caret",
-  "menu.placeResource": "Place {id}",
   "res.previewFile": "Preview {file}",
   "res.stop": "Stop",
   "res.missing": "The file this clip names is gone from the project",
@@ -2174,5 +2172,14 @@
   "history.rollback": "Go back to this state",
   "history.rollbackUndo": "Undo the {count} edits made after this one? You can redo them from this list.",
   "history.rollbackRedo": "Redo the {count} undone edits up to this one?",
-  "history.rollbackConfirm": "Go back"
+  "history.rollbackConfirm": "Go back",
+  "radial.prompt": "Write a command",
+  "radial.more": "More",
+  "radial.delete": "Delete",
+  "radial.copy": "Copy",
+  "radial.paste": "Paste",
+  "radial.noDelete": "Nothing to delete here",
+  "radial.noCopy": "Nothing to copy here",
+  "radial.noPaste": "Nothing to paste here",
+  "radial.noClipboard": "Copy and paste are not available on this screen"
 }

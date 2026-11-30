@@ -17,7 +17,7 @@ import type { RowsArgs } from "./RowsArgs";
  * The `menu.*` requests.
  */
 export type MenuRequest =
-  | { op: "menu.context_menu"; args: ContextMenuArgs }
+  | { op: "menu.radial"; args: ContextMenuArgs }
   | { op: "menu.with_ambient"; args: CtxArgs }
   | { op: "menu.target"; args: CtxArgs }
   | { op: "menu.tabs"; args: RowsArgs }

@@ -887,8 +887,6 @@
   "panel.what.references": "les références",
   "panel.what.resources": "les ressources",
   "panel.readFailed": "Impossible de lire {what}",
-  "menu.placeResourceHelp": "Placer la ressource {id} sur cette piste, au curseur",
-  "menu.placeResource": "Placer {id}",
   "res.previewFile": "Écouter {file}",
   "res.stop": "Arrêter",
   "res.missing": "Le fichier que nomme ce clip n'est plus dans le projet",
@@ -2174,5 +2172,14 @@
   "history.rollback": "Revenir à cet état",
   "history.rollbackUndo": "Annuler les {count} modifications faites après celle-ci ? Vous pourrez les rétablir depuis cette liste.",
   "history.rollbackRedo": "Rétablir les {count} modifications annulées jusqu'à celle-ci ?",
-  "history.rollbackConfirm": "Revenir"
+  "history.rollbackConfirm": "Revenir",
+  "radial.prompt": "Écrire une commande",
+  "radial.more": "Plus",
+  "radial.delete": "Supprimer",
+  "radial.copy": "Copier",
+  "radial.paste": "Coller",
+  "radial.noDelete": "Rien à supprimer ici",
+  "radial.noCopy": "Rien à copier ici",
+  "radial.noPaste": "Rien à coller ici",
+  "radial.noClipboard": "Copier et coller ne sont pas disponibles sur cet écran"
 }

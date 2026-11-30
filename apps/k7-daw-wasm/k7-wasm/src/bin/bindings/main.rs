@@ -317,6 +317,7 @@ fn export_menu(dir: &Path) -> Result<(), Box<dyn std::error::Error>> {
     use verbs::ui::home::{HomeRow, Parsed, Resolved};
     use verbs::ui::menu::{Item, MenuTarget, TabGroup};
     use verbs::ui::palette::{ArgSource, PaletteRow};
+    use verbs::ui::radial::Radial;
     use verbs::ui::wire::{ArgClass, ArgProvider, MenuEntity};
     MenuRequest::export_all_to(dir)?;
     for r in [
@@ -329,6 +330,7 @@ fn export_menu(dir: &Path) -> Result<(), Box<dyn std::error::Error>> {
         Parsed::export_all_to(dir),
         Resolved::export_all_to(dir),
         Item::export_all_to(dir),
+        Radial::export_all_to(dir),
         MenuTarget::export_all_to(dir),
         TabGroup::export_all_to(dir),
         ArgSource::export_all_to(dir),

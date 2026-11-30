@@ -84,6 +84,7 @@ import { buildPaletteCommands, commandNameOf, makeListArg } from "./palette";
 import { m } from "./paraglide/messages.js";
 import type { PendingNode } from "./pendingNode";
 import { ENGINE_SETTINGS_ROUTE } from "./projects/api";
+import type { CaretPanes } from "./radialActions";
 import { UndoFlash } from "./shell/UndoFlash";
 import { flashStep } from "./shell/undoFlashStore";
 import {
@@ -222,6 +223,7 @@ export default function App({
   // The overlays' setters; App reads the two that gate its own keys (state/overlaySlice.ts).
   const {
     setMenu,
+    setRadial,
     setTapChain,
     setCurveEdit,
     setAssemblyBuilder,
@@ -536,6 +538,18 @@ export default function App({
   const timelineRef = useRef<TimelineHandle>(null);
   /** The clip pane's caret — the timeline handle's three verbs on whichever grid the pane draws (gridCaret.ts). */
   const clipGridRef = useRef<ClipGridHandle>(null);
+  // The panes a right-click ring's copy and paste put the caret on, read at pick time.
+  const caretPanes = useMemo<CaretPanes>(
+    () => ({
+      get timeline() {
+        return timelineRef.current;
+      },
+      get grid() {
+        return clipGridRef.current;
+      },
+    }),
+    [],
+  );
   /** The AUDIO leaf's counterpart of `clipGridRef`, and the mode it is in — one clip pane draws one or the other. */
   const waveRef = useRef<AudioClipHandle>(null);
   const [waveView, setWaveView] = useState<WaveMode | null>(null);
@@ -1320,16 +1334,16 @@ export default function App({
     paletteOpenRef,
     prewriteCommand,
     pickMenuItem,
+    pickRadial,
     describeStep,
     openNodeMenu,
   } = useShellMenus({
     backendCmds,
-    caret,
     cmdRef,
+    panes: caretPanes,
     docRef,
     engineRef,
     locale,
-    onDropResource,
     paletteOpen,
     pendingPrewrite,
     quietCommand,
@@ -1338,8 +1352,8 @@ export default function App({
     seek,
     setMenu,
     setPaletteOpen,
+    setRadial,
     setStatus,
-    shell,
     shellVerbs,
     statusStore,
     stepText,
@@ -2075,6 +2089,7 @@ export default function App({
             {/* Every popin, dialog and menu over the shell (shell/ShellOverlays.tsx). */}
             <ShellOverlays
               pickMenuItem={pickMenuItem}
+              pickRadial={pickRadial}
               setMenuHint={setMenuHint}
               presetPicker={presetPicker}
               liveCardProps={liveCardProps}
