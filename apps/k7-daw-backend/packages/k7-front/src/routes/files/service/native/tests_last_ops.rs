@@ -87,6 +87,28 @@ async fn the_open_starts_the_engine_and_a_tree_open_starts_nothing() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn opening_the_project_the_engine_holds_again_builds_it_afresh() {
+    let a = account("last-reopen").await;
+    opened(&a);
+    let e = a.engine.clone().unwrap();
+    e.start_engine(&a.ws, true).await;
+    let before = settled(&a).await;
+    let flushes = |a: &Account| a.kinds().iter().filter(|k| *k == "flush").count();
+    let flushed = flushes(&a);
+    e.start_engine(&a.ws, true).await;
+    let after = settled(&a).await;
+    // The engine is told to forget, then sent the whole document again: a diff against what it held would be "no changes".
+    assert!(flushes(&a) > flushed, "{:?}", a.kinds());
+    assert!(after > before, "{:?}", a.kinds());
+    let kinds = a.kinds();
+    let last_flush = kinds.iter().rposition(|k| k == "flush").unwrap();
+    assert!(
+        kinds[last_flush..].iter().any(|k| k == "project"),
+        "{kinds:?}"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_push_recompiles_what_changed_and_sends_it() {
     let a = account("last-push").await;
     opened(&a);

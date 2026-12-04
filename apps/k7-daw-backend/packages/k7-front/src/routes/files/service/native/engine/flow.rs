@@ -338,6 +338,21 @@ impl Session {
         self.reload(root, project).await;
     }
 
+    /// An open of a project the engine may already hold: it forgets it, so the start that follows is a full build and not a diff.
+    pub fn forget_project(self: &Arc<Self>) {
+        let mut st = held(&self.st);
+        if st.served.is_none() {
+            return;
+        }
+        if self.ensure_socket(&mut st).is_some() {
+            self.flush_frames(&mut st);
+        }
+        st.served = None;
+        st.sent_to = None;
+        st.client_doc = None;
+        st.audition = None;
+    }
+
     /// `unloadEngine`: the waits ended, stop and flush, the session dropped, the watch let go.
     pub async fn unload(self: &Arc<Self>) {
         let Some(_inner) = self.inner() else { return };

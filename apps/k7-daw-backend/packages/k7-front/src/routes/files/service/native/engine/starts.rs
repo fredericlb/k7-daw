@@ -96,6 +96,14 @@ impl Engine {
     /// The `startEngine` op: the engine pointed at the active project unless this is a tree open, and the workspace's revision.
     pub async fn start_engine(&self, root: &str, start: bool) -> Value {
         if start {
+            // An open builds the project afresh: the engine forgets what it holds first, ahead of the start in the queue.
+            let session = self.link.session(Some(root));
+            let (tx, rx) = tokio::sync::oneshot::channel();
+            session.enqueue(move |s| async move {
+                s.forget_project();
+                let _ = tx.send(());
+            });
+            let _ = rx.await;
             self.start_active(root).await;
         }
         let (host, r) = (self.host.clone(), root.to_string());
