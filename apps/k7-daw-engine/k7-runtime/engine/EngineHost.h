@@ -182,6 +182,9 @@ public:
     // Disable waveform tapping for a module. Removes the tap plugin from the chain.
     void disableWaveformTap(const std::string& session, const std::string& id, const std::string& side);
 
+    // Place every tap a client asked for that has no plugin: after a rebuild, or a module re-made in place.
+    void reassertWaveformTaps(const std::string& session);
+
     // Drain every active tap at once, keyed "chain:module:side" — no per-module drain exists, so nothing can empty one the state timer is about to read.
     std::map<std::string, std::vector<WaveformEnvelope>> drainAllWaveformTaps(const std::string& session);
 
@@ -460,6 +463,8 @@ public:
     void quit();
 
 private:
+    // Drop one tap plugin from its chain and the map, the wish kept — a module's in-place removal, or disableWaveformTap.
+    void removeWaveformTapPlugin(const std::string& session, const std::string& key);
     // Drop everything derived from the current project — editors, plugin refs, preset state, meters — editors first, so none outlives its plugin.
     void teardownProjectState(const std::string& session);
 

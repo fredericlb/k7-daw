@@ -36,12 +36,15 @@ refs, preset-save state, level meters — in the order that keeps editors from o
 plugins they point at. It is shared by `applyFull()` (which then rebuilds) and `reset()`
 (which does not), and leaves the Edit alone either way.
 
-It keeps two things on purpose. The broadcast **wish** (`broadcastWanted`) and the ring survive,
+It keeps three things on purpose. The broadcast **wish** (`broadcastWanted`) and the ring survive,
 so `buildLevelMeters` puts a fresh tap on the new edit — without that, saving a file silences
 every listener, which is not a fault anyone would trace back to a save. And the parameter
 **watches** survive, because a client's interest in an id outlives the plugin behind it; only
 their baselines are cleared, since diffing new values against the torn-down instance's would
-hide any parameter that came back different.
+hide any parameter that came back different. And the waveform taps a screen asked for survive as
+a wish (`waveformWanted`), placed again after every apply, full or in place: a client subscribes
+once, while a screen is open, and a rebuild it never hears of must not leave that screen on "no
+audio". A tap asked for before the project is built waits in the wish the same way.
 
 **A rebuild keeps the transport.** A fresh Edit brings a fresh transport — stopped, at zero, no
 loop — and any edit can fall back to `applyFull` (a node added beside a waveform tap, a lane

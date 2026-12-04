@@ -111,6 +111,8 @@ struct Session {
 
     // Per-module waveform taps, one plugin per enabled widget, keyed "chain:module:side": it captures in processBlock, the message thread drains.
     std::map<std::string, te::Plugin::Ptr> waveformPlugins;
+    // The taps a client asked for, "id:side": they outlive the tap plugins, so every apply places them again (docs/engineHost.md).
+    std::set<std::string> waveformWanted;
 
     // The same pair for the MASTER plugin list, separate because the master is not one of the audio tracks and is asked for on its own.
     te::Plugin::Ptr masterMeter;

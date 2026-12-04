@@ -329,6 +329,8 @@ void EngineHost::buildLevelMeters(const std::string& session) {
         impl_->session(session).broadcastPlugin = nullptr;
         enableBroadcast(session, true);
     }
+    // …and the module taps a screen asked for, for the same reason: a rebuild must not leave a screen on "no audio".
+    reassertWaveformTaps(session);
 }
 
 float EngineHost::masterLevelDb(const std::string& session) const {
@@ -514,9 +516,9 @@ void EngineHost::apply(const std::string& session, ProjectDoc target, const Chan
                     s.pluginsById.erase(c.plugin->id);
                     break;
                 }
-                // Its own waveform taps go WITH it: left behind they would measure its neighbours while claiming to be its input and output.
+                // Its own waveform taps go WITH it, the wish kept: a module re-made under the same id is tapped again by the apply's end.
                 for (const char* side : {"input", "output"})
-                    disableWaveformTap(session, c.plugin->id, side);
+                    removeWaveformTapPlugin(session, c.plugin->id + ":" + side);
                 // The editor window points at the plugin, so it closes first — the order teardownProjectState observes for exactly this reason.
                 s.pluginWindows.erase(c.plugin->id);
                 removeMixPair(*it->second);
@@ -603,6 +605,8 @@ void EngineHost::apply(const std::string& session, ProjectDoc target, const Chan
 
     // A recorder added in place needs its ring as much as a rebuilt one, and one removed mid-take has its take filed (docs/recorder.md).
     attachRecorderTaps(session);
+    // A module re-made in place (an engine switch, a re-add) lost its taps with its plugin: the wish places them on the new one.
+    reassertWaveformTaps(session);
 
     // The engine now reflects `target` for every implemented change kind, so adopt it as the next diff's baseline; nothing reads `target` past here.
     impl_->session(session).current = std::move(target);
@@ -897,6 +901,8 @@ void EngineHost::enableWaveformTap(const std::string& session, const std::string
     // Two sides and no others: a module's removal takes exactly these two taps with it, so any other key would outlive it.
     if (side != "input" && side != "output") return;
     const std::string key = id + ":" + side;
+    // The wish first: a tap asked for before the project is built, or lost to a rebuild, is placed by the next apply.
+    impl_->session(session).waveformWanted.insert(key);
     if (impl_->session(session).waveformPlugins.count(key)) return;  // already active
     if (!impl_->session(session).edit) return;
 
@@ -930,6 +936,23 @@ void EngineHost::enableWaveformTap(const std::string& session, const std::string
 
 void EngineHost::disableWaveformTap(const std::string& session, const std::string& id, const std::string& side) {
     const std::string key = id + ":" + side;
+    impl_->session(session).waveformWanted.erase(key);
+    removeWaveformTapPlugin(session, key);
+}
+
+void EngineHost::reassertWaveformTaps(const std::string& session) {
+    auto* s = impl_->find(session);
+    if (s == nullptr) return;
+    // A copy, since enabling one re-inserts its key into the set being walked.
+    const auto wanted = s->waveformWanted;
+    for (const auto& key : wanted) {
+        const auto cut = key.rfind(':');
+        if (cut == std::string::npos || s->waveformPlugins.count(key)) continue;
+        enableWaveformTap(session, key.substr(0, cut), key.substr(cut + 1));
+    }
+}
+
+void EngineHost::removeWaveformTapPlugin(const std::string& session, const std::string& key) {
     auto it = impl_->session(session).waveformPlugins.find(key);
     if (it == impl_->session(session).waveformPlugins.end()) return;
 
