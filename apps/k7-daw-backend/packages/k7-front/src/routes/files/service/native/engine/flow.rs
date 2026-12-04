@@ -18,6 +18,13 @@ use super::queue::{Served, Session};
 use super::stats::Stats;
 use super::{EngineLink, Inner, held};
 
+/// The files a document names, as the copy reads them.
+fn named_by(doc: &Value) -> std::collections::HashSet<String> {
+    let mut v = Vec::new();
+    k7_file_service::engine::sync::collect(doc, &mut v, cfg!(windows));
+    v.into_iter().collect()
+}
+
 /// `prepare`, counted: a document is prepared once, which a test holds.
 fn prepared(inner: &Inner, doc: &Value, arm: Option<&TakeArm>, audition: Option<&str>) -> Sent {
     Stats::bump(&inner.stats.prepares);
@@ -114,6 +121,7 @@ impl Session {
                     )));
                 }
             }
+            st.held_named = named_by(&doc);
             let queued = self.push(&mut st, project(sent.doc.clone()));
             if queued {
                 let fx = st.load.warm_up(link, sent.doc, now);

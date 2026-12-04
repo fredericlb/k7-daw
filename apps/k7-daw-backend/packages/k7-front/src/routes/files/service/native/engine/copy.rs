@@ -112,6 +112,21 @@ impl Session {
         }
     }
 
+    /// The engine already built a document naming a file that only now arrived: it forgets it, so the resend is a full build.
+    fn forget_if_held(&self, copied: &[String], fx: &[SyncEffect]) {
+        if !fx.iter().any(|e| matches!(e, SyncEffect::Send(_))) {
+            return;
+        }
+        let mut st = held(&self.st);
+        if !copied.iter().any(|p| st.held_named.contains(p)) {
+            return;
+        }
+        if self.ensure_socket(&mut st).is_some() {
+            self.flush_frames(&mut st);
+        }
+        st.held_named.clear();
+    }
+
     /// One `sync` job over the bound machine's jobs path; its progress is the poll's, its end sends the latest document.
     pub(super) fn run_copy(self: &Arc<Self>, url: String, files: Vec<String>) {
         let Some(inner) = self.inner() else { return };
@@ -127,6 +142,7 @@ impl Session {
             .await;
             let _deciding = me.deciding();
             let _gate = me.gate.lock().await;
+            let copied = held(&i.copies).run_files(&me.name);
             let doc = held(&i.copies).run_doc(&me.name).unwrap_or(Value::Null);
             let extra = me.extra_files().await;
             let stats = me.stat_named(&i, &doc, &extra).await;
@@ -137,6 +153,7 @@ impl Session {
                 let ctx = ctx_of(jobs.as_deref(), &stat, &i.account.roots);
                 copies.finished(&me.name, reply, extra, &ctx)
             };
+            me.forget_if_held(&copied, &fx);
             me.sync_effects(&i, fx).await;
         });
     }

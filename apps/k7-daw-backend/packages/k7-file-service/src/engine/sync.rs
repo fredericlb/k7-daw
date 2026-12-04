@@ -187,6 +187,14 @@ impl Copies {
         self.runs.contains_key(session) || self.failures.contains_key(session)
     }
 
+    /// The files the session's copy in flight carries, empty when none runs.
+    pub fn run_files(&self, session: &str) -> Vec<String> {
+        self.runs
+            .get(session)
+            .map(|r| r.todo.iter().map(|(p, _)| p.clone()).collect())
+            .unwrap_or_default()
+    }
+
     /// Let the next document try again: what the browser's "Reload project" asks for.
     pub fn forget_failure(&mut self, session: &str) {
         self.failures.remove(session);

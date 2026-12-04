@@ -52,6 +52,8 @@ pub(crate) struct State {
     pub served: Option<Served>,
     pub client_doc: Option<Value>,
     pub sent_to: Option<String>,
+    /// The files the document last pushed to the engine names: a copy landing one of them makes the engine build afresh.
+    pub held_named: HashSet<String>,
     pub socket: Option<Socket>,
     pub link_scan: Option<ScanStatus>,
     pub playing: bool,
@@ -92,6 +94,7 @@ impl Session {
                 served: None,
                 client_doc: None,
                 sent_to: None,
+                held_named: HashSet::new(),
                 socket: None,
                 link_scan: None,
                 playing: false,

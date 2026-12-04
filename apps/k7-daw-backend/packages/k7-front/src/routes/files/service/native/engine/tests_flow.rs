@@ -53,6 +53,58 @@ async fn a_document_waits_for_its_files_and_a_settled_file_is_not_copied_twice()
 }
 
 #[tokio::test]
+async fn a_copy_landing_files_the_engine_already_built_without_makes_it_build_afresh() {
+    let rig = Rig::new("late-copy").await;
+    rig.link
+        .bind(&json!({ "url": rig.engine.url, "engineId": "e1" }));
+    let (_, doc) = with_file(&rig, "a.wav");
+    *rig.host.doc.lock().unwrap() = doc;
+    let s = rig.session();
+    s.start(&rig.ws, &rig.project).await;
+    // No jobs path yet: the document goes at once, so the engine builds it without the file.
+    until(10, "the document sent before any copy", || {
+        projects(&rig) >= 1
+    })
+    .await;
+    let jobs = FakeJobs::start().await;
+    bind_jobs(&rig, &jobs);
+    let flushes = |rig: &Rig| {
+        rig.engine
+            .kinds(Rig::SESSION)
+            .iter()
+            .filter(|k| *k == "flush")
+            .count()
+    };
+    let before = flushes(&rig);
+    let sent = projects(&rig);
+    s.reload(&rig.ws, &rig.project).await;
+    until(10, "the document after the copy", || projects(&rig) > sent).await;
+    assert_eq!(jobs.asked().len(), 1);
+    let kinds = rig.engine.kinds(Rig::SESSION);
+    let last_flush = kinds.iter().rposition(|k| k == "flush");
+    assert!(flushes(&rig) > before, "{kinds:?}");
+    assert!(
+        kinds[last_flush.unwrap()..].iter().any(|k| k == "project"),
+        "{kinds:?}"
+    );
+}
+
+#[tokio::test]
+async fn a_copy_before_the_first_document_flushes_nothing() {
+    let rig = Rig::new("early-copy").await;
+    let jobs = FakeJobs::start().await;
+    bind_jobs(&rig, &jobs);
+    let (_, doc) = with_file(&rig, "a.wav");
+    *rig.host.doc.lock().unwrap() = doc;
+    let s = rig.session();
+    s.start(&rig.ws, &rig.project).await;
+    until(10, "the document", || projects(&rig) >= 1).await;
+    let kinds = rig.engine.kinds(Rig::SESSION);
+    let first = kinds.iter().position(|k| k == "project").unwrap();
+    assert!(!kinds[..first].iter().any(|k| k == "flush"), "{kinds:?}");
+}
+
+#[tokio::test]
 async fn a_failed_copy_holds_the_document_until_the_person_retries() {
     let rig = Rig::new("fail").await;
     let jobs = FakeJobs::start().await;
