@@ -236,6 +236,15 @@ the open device — so the number on screen is never this constant.
 Opening a new interface resets it, which is why `setAudioDevice` asks again after the switch:
 without that, changing interface silently moved the engine between quality bands.
 
+### An underrun is logged, never acted on, on a computer
+
+An underrun is heard as a click while the level meters stay clean, so without a log line it
+cannot be told apart from a plugin's own artefact. `checkXRuns` reads the device's underrun count
+once a second and logs what moved (`[audio] N underrun(s) at X frames`). On a computer it does
+nothing else: the buffer stays at the preference above, since raising it costs the quality band
+and the usual cause is a busy machine, not the song. A phone grows its buffer instead
+(`docs/android.md`). A driver that counts nothing (JUCE answers -1) logs nothing.
+
 ## `audioTiming` reads atomics, never the live device
 
 `whoami` answers on the asking socket's own thread, and `setAudioDevice` destroys and rebuilds the

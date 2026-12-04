@@ -422,9 +422,8 @@ void EngineHost::suspendAudio(bool suspended) {
     else warn("the audio interface could not be reopened");
 }
 
-// On a phone or a tablet: a device that underran since the last check moves up ONE buffer size, up to kMaxXRunBufferMs — docs/android.md, docs/ios.md.
+// Logs the underruns since the last check; on a phone or a tablet the buffer also moves up ONE size, up to kMaxXRunBufferMs — docs/audioDevice.md, docs/android.md.
 void EngineHost::checkXRuns() {
-#if JUCE_ANDROID || JUCE_IOS
     auto& dm = impl_->engine.getDeviceManager();
     auto& jdm = dm.deviceManager;
     auto* dev = jdm.getCurrentAudioDevice();
@@ -432,11 +431,17 @@ void EngineHost::checkXRuns() {
         impl_->xruns = -1;
         return;
     }
+    // A driver that does not count underruns answers -1: nothing to compare.
     const int now = dev->getXRunCount();
     const int before = std::exchange(impl_->xruns, now);
     if (before < 0 || now <= before) return;
 
     const int current = dev->getCurrentBufferSizeSamples();
+#if !(JUCE_ANDROID || JUCE_IOS)
+    // On a computer the buffer is the user's choice: say it, change nothing.
+    std::cerr << "[audio] " << (now - before) << " underrun(s) at " << current << " frames\n";
+    (void)dm;
+#else
     // At the cap there is no size to grow to, and asking Oboe for its sizes OPENS a stream on the output the music plays through.
     if (impl_->xrunsAtCap && current == impl_->xrunsCapFrames) {
         std::cerr << "[audio] " << (now - before) << " more underrun(s) at " << current << " frames, the cap\n";
