@@ -84,7 +84,8 @@ void deliver(const K7StateSinks& sinks, const EngineHost::EngineState& s) {
                              s.hasLoad ? 1 : 0,
                              loads.data(),
                              loads.size(),
-                             s.processBytes};
+                             s.processBytes,
+                             s.consoleOverload ? 1 : 0};
     sinks.state(sinks.ctx, &frame);
 }
 

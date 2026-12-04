@@ -79,19 +79,25 @@ export function MasterMeter({
 }) {
   const db = useEngineState((s) => s.master);
   const overload = useEngineState((s) => s.masterClipped);
+  const consoleOverload = useEngineState((s) => !!s.consoleClipped);
   const playing = useEngineState((s) => s.playing);
 
   /** The light, held for the whole of a playback and cleared on the RISING EDGE of `playing`, so it stays lit after you stop. */
   const [clipped, setClipped] = useState(false);
+  /** The same latch for the sum going INTO the console's buss: an over the output fader cannot fix, so it has no Fix (docs/masterMeter.md). */
+  const [consoleClipped, setConsoleClipped] = useState(false);
   /** Whether the offer has already been taken for this pass — set on the CLICK, an offer taken being one that should stop being made. */
   const [fixed, setFixed] = useState(false);
   const wasPlaying = useRef(playing);
   useEffect(() => {
     setClipped((lit) => clipLatch(lit, overload, playing, wasPlaying.current));
+    setConsoleClipped((lit) =>
+      clipLatch(lit, consoleOverload, playing, wasPlaying.current),
+    );
     // …and a new pass makes the offer fresh again, on the same edge that clears the light.
     if (newPass(playing, wasPlaying.current)) setFixed(false);
     wasPlaying.current = playing;
-  }, [overload, playing]);
+  }, [overload, consoleOverload, playing]);
 
   /** …and the loudest it got, a REF written during render: it cannot be asked for at click time, when `master` reads silence. */
   const peak = useRef(FLOOR_DB);
@@ -142,6 +148,16 @@ export function MasterMeter({
       : "") +
     (clipped ? m["meter.clipped"]() : "");
 
+  /** Drawn only while lit: it names WHERE the mix clipped, and with no console it can never light. */
+  const consoleTag = consoleClipped && (
+    <span
+      title={m["meter.consoleClipped"]()}
+      className="shrink-0 rounded border border-meter-clip/40 px-1 py-px font-medium text-[11px] text-meter-clip leading-none"
+    >
+      {m["meter.console"]()}
+    </span>
+  );
+
   if (knob && fader)
     return (
       <div className={cn("flex items-center gap-1.5", className)}>
@@ -171,6 +187,7 @@ export function MasterMeter({
           }}
           onValueCommit={(v) => onMaster?.(v)}
         />
+        {consoleTag}
         {clipped && !fixed && onFix && (
           <button
             type="button"
@@ -266,6 +283,7 @@ export function MasterMeter({
             : "h-1.5 w-1.5 rounded-full bg-fg-1/20",
         )}
       />
+      {consoleTag}
       {/* …and unlike the light this one comes and goes: it is an offer to act, not a reading to be checked (docs/masterMeter.md). */}
       {clipped && !fixed && onFix && (
         <button

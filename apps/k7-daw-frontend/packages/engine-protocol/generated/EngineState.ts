@@ -46,6 +46,10 @@ export type EngineState = {
    */
   masterClipped: boolean;
   /**
+   * Whether the sum went over full scale INTO the console's buss since the last frame; always false with no console.
+   */
+  consoleClipped: boolean;
+  /**
    * Per-module waveform envelopes keyed "chain:module:side", sampled at the state-frame rate; empty with no taps.
    */
   waveform: Record<string, Array<WaveformEnvelope>>;

@@ -122,6 +122,9 @@ struct Session {
     std::unique_ptr<te::LevelMeasurer::Client> masterClient;
     // A SECOND client on the same meter for the 20 Hz state frame, because getAndClear* CLEARS what it reads (docs/meterClients.md).
     std::unique_ptr<te::LevelMeasurer::Client> masterStateClient;
+    // A meter just BEFORE the console's buss and its one reader, null with no console: that buss clips its input at full scale (docs/engineHost.md).
+    te::Plugin::Ptr consoleMeter;
+    std::unique_ptr<te::LevelMeasurer::Client> consoleClient;
 
     // The network broadcast tap; `broadcastWanted` outlives the plugin so an apply can reassert it, otherwise a listener goes silent when somebody saves.
     te::Plugin::Ptr broadcastPlugin;
@@ -181,6 +184,10 @@ struct Session {
         masterMeter = nullptr;
         masterClient.reset();
         masterStateClient.reset();
+        if (auto* lm = dynamic_cast<te::LevelMeterPlugin*>(consoleMeter.get()))
+            if (consoleClient) lm->measurer.removeClient(*consoleClient);
+        consoleMeter = nullptr;
+        consoleClient.reset();
         // The gain is FOUND in the edit rather than made, but held all the same — docs/engineHost.md.
         masterGain = nullptr;
     }

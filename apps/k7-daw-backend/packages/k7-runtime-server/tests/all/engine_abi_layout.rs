@@ -83,7 +83,7 @@ fn rust_layouts() -> Vec<(&'static str, usize, usize, Vec<usize>)> {
             session, playing, playhead, loop_on, loop_start, loop_end, levels, level_count, input_levels,
             input_level_count, armed, armed_count, record_enabled, master_db, master_clipped, waveforms,
             waveform_count, platters, platter_count, recorders, recorder_count, has_load, loads, load_count,
-            process_bytes
+            process_bytes, console_clipped
         }
         K7ParamValue { name, value }
         K7ParamState { label, value }

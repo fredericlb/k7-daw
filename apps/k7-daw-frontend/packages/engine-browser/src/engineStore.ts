@@ -15,6 +15,7 @@ const INITIAL: EngineState = {
   recordEnabled: false,
   master: -100,
   masterClipped: false,
+  consoleClipped: false,
   waveform: {},
   platters: {},
   recorders: {},

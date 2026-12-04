@@ -299,6 +299,25 @@ void appendLevelMeter(Session& s, te::AudioTrack& track) {
     s.levelClients.push_back(std::move(client));
 }
 
+// The console buss's plugin id, the compiler's CONSOLE_ID with nothing after it (apps/k7-daw-wasm/song/docs/console.md).
+constexpr const char* kConsoleBussId = "@console:";
+
+// A meter inserted just before the console's buss, with its reader; nothing when the project runs no console.
+void attachConsoleMeter(Session& s) {
+    const auto it = s.pluginsById.find(kConsoleBussId);
+    if (it == s.pluginsById.end() || it->second == nullptr || !s.edit) return;
+    auto& list = s.edit->getMasterPluginList();
+    const int at = list.indexOf(it->second.get());
+    if (at < 0) return;
+    auto meter = s.edit->getPluginCache().createNewPlugin(te::LevelMeterPlugin::xmlTypeName, {});
+    auto* lm = dynamic_cast<te::LevelMeterPlugin*>(meter.get());
+    if (lm == nullptr) return;
+    list.insertPlugin(meter, at, nullptr);
+    s.consoleClient = std::make_unique<te::LevelMeasurer::Client>();
+    lm->measurer.addClient(*s.consoleClient);
+    s.consoleMeter = meter;
+}
+
 // The hidden preview lane, gone: it sits LAST, and a lane added after it would take a document index it holds (apps/k7-daw-backend/packages/k7-runtime-server/docs/diff.md).
 void removePreviewLane(te::Edit& edit);
 }  // namespace
@@ -323,6 +342,9 @@ void EngineHost::buildLevelMeters(const std::string& session) {
         lm->measurer.addClient(*impl_->session(session).masterStateClient);
         impl_->session(session).masterMeter = master;
     }
+
+    // …and one BEFORE the console's buss, whose input clips at full scale while the output meter reads it after the fader (docs/engineHost.md).
+    attachConsoleMeter(impl_->session(session));
 
     // The broadcast tap goes back on the same list: a rebuild drops every plugin, so the WISH is what survives — without this, saving a file silences every listener.
     if (impl_->session(session).broadcastWanted) {
@@ -352,7 +374,13 @@ EngineHost::MasterLevel EngineHost::masterState(const std::string& session) cons
     const float r = client.getAndClearAudioLevel(1).dB;
     const float peak = std::max(l, r);
     // 0 dB, which is Tracktion's own threshold: processBuffer overloads a channel above 0.999.
-    return {peak, peak > 0.0f};
+    bool console = false;
+    if (s->consoleClient) {
+        const float cl = s->consoleClient->getAndClearAudioLevel(0).dB;
+        const float cr = s->consoleClient->getAndClearAudioLevel(1).dB;
+        console = std::max(cl, cr) > 0.0f;
+    }
+    return {peak, peak > 0.0f, console};
 }
 
 // Drop the clip a ClipDoc names, by the PLACEMENT id `clipNameFor` spells (docs/clipIdentity.md); iterating a COPY, since removeFromParent() mutates the live list.
@@ -1215,6 +1243,7 @@ private:
         const auto master = host_.masterState(session);
         s.masterLevelDb = master.dB;
         s.masterOverload = master.overload;
+        s.consoleOverload = master.consoleOverload;
 
         /** Nothing is happening here, so most of these frames are not sent; the levels are in the test because an AUDITION sounds with the transport stopped. docs/engineHost.md. */
         const bool idle = !s.playing && !s.recordEnabled && s.armedTracks.empty() &&

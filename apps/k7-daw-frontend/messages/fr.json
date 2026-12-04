@@ -927,6 +927,8 @@
   "meter.didClip": "a saturé",
   "meter.noClip": "pas de saturation",
   "meter.fixHint": "baisser la sortie du morceau, pour un pic à {target} dB",
+  "meter.console": "console",
+  "meter.consoleClipped": "le mix a saturé en ENTRANT dans la console, avant le fader de sortie : baisser les pistes, pas la sortie",
   "mst.oneUnmapped": "un de ses composants n'est pas mappé",
   "mst.someUnmapped": "{n} de ses composants ne sont pas mappés",
   "mst.severalModules": "— un pupitre de mastering en décrit normalement un seul.",

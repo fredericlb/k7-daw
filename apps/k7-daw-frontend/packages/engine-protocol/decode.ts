@@ -46,6 +46,7 @@ export function decodeState(m: StateFrame): EngineState {
     recordEnabled: !!m.recordEnabled,
     master: Number(m.master ?? -100),
     masterClipped: !!m.masterClipped,
+    consoleClipped: !!m.consoleClipped,
     waveform: m.waveform ?? {},
     platters: m.platters ?? {},
     // Dropped here, the bar's record button never knows the output is recording — apps/k7-daw-wasm/song/docs/outputRecording.md.

@@ -81,6 +81,7 @@ pub struct K7StateFrame {
     pub loads: *const K7LoadEntry,
     pub load_count: usize,
     pub process_bytes: i64,
+    pub console_clipped: i32,
 }
 
 #[repr(C)]
@@ -246,6 +247,9 @@ impl<'a> StateFrame<'a> {
     }
     pub fn master_clipped(&self) -> bool {
         self.0.master_clipped != 0
+    }
+    pub fn console_clipped(&self) -> bool {
+        self.0.console_clipped != 0
     }
     pub fn waveforms(&self) -> Vec<(String, &'a [K7Envelope])> {
         unsafe { lent(self.0.waveforms, self.0.waveform_count) }

@@ -254,6 +254,19 @@ not answer: that returns `clearOverload`, the flag a meter WIDGET is handed to b
 asked to reset" — true once at construction, then false for good. Tracktion keeps the real
 per-channel `overload[]` private with no getter, which is why the level is the way in.
 
+### A console's buss gets a meter of its own, before it
+
+A project that runs a console (`apps/k7-daw-wasm/song/docs/console.md`) has its buss first on
+the master chain, under the id `@console:`. Airwindows' buss clamps its input to ±1.0 before its
+`asin`, so a sum over full scale is clipped THERE, before the output level, and the master meter
+reads it after that level: turning the output down lowers the bar and leaves the crackle.
+
+So `attachConsoleMeter` inserts one more `LevelMeterPlugin` just before that buss, with one
+client read by `masterState()` the same way as the master's, and the frame carries it as
+`console_clipped`. It is its own flag rather than part of `masterOverload` because the remedy is
+different: the page's Fix lowers the output, which cannot cure an over that happens before it.
+A master-chain change is a full rebuild, so the meter is placed again with everything else.
+
 ## Sessions: who is driving, and what an idle one costs
 
 A **driver** is a socket belonging to a surface somebody is looking at, which declares itself on

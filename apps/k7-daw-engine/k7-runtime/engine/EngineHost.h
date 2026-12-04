@@ -171,6 +171,8 @@ public:
     struct MasterLevel {
         float dB = -100.0f;
         bool overload = false;
+        // The sum went over full scale INTO the console's buss, which clips it there whatever the output fader says (docs/engineHost.md).
+        bool consoleOverload = false;
     };
     MasterLevel masterState(const std::string& session) const;
 
@@ -377,6 +379,8 @@ public:
         float masterLevelDb = -100.0f;
         // LATCHED by Tracktion between reads: "it overloaded since the last frame", not "it is over now" — a 20 Hz poll would step over almost every clip.
         bool masterOverload = false;
+        // The same latch read BEFORE the console's buss, false with no console: an over the output fader cannot fix.
+        bool consoleOverload = false;
         // Per-module waveform envelopes keyed "chain:module:side", each drained since the last poll; an empty map when no taps are active.
         std::map<std::string, std::vector<WaveformEnvelope>> waveformEnvelopes;
         // Each PLATTER's needle in seconds of its own record, by plugin id — its own clock, docs/turntable.md.

@@ -85,6 +85,8 @@ typedef struct K7StateFrame {
     const K7LoadEntry* loads;
     size_t load_count;
     int64_t process_bytes;
+    /* Nonzero when the sum went over full scale INTO the console's buss since the last frame; LAST so the fields above keep their offsets. */
+    int32_t console_clipped;
 } K7StateFrame;
 
 /* One parameter of a watched plugin with its value. */

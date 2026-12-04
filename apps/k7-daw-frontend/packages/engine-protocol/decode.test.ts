@@ -52,10 +52,18 @@ describe("decodeState", () => {
       recordEnabled: false,
       master: -100,
       masterClipped: false,
+      consoleClipped: false,
       waveform: {},
       platters: {},
       recorders: {},
     });
+  });
+
+  // Its own flag, not folded into the master's: the meter offers no Fix for it (apps/k7-daw-frontend/docs/masterMeter.md).
+  it("keeps a console over apart from the master's", () => {
+    const s = decodeState({ consoleClipped: true });
+    expect(s.consoleClipped).toBe(true);
+    expect(s.masterClipped).toBe(false);
   });
 
   // Absent rather than empty: a store keeps the last `load`, and a loop that is not sent is not off.

@@ -211,6 +211,19 @@ The master **chain** is upstream of all of it (`@studio/song`'s
 [`docs/masterChain.md`](../../k7-daw-wasm/song/docs/masterChain.md)), so a limiter there is
 something the clip light cannot see past.
 
+## A console's over is its own tag, with no Fix
+
+A project running a console (`@studio/song`'s
+[`docs/console.md`](../../k7-daw-wasm/song/docs/console.md)) can clip where this meter does not
+look: the console's buss clamps the sum at full scale BEFORE the output level, so a crackling mix
+may read well under 0 dB here. The engine meters the buss's input separately (`consoleClipped`
+in the frame), and the meter latches it for the pass like the clip light, as a **console** tag
+beside it.
+
+It offers no Fix, on purpose: Fix lowers the output, which sits after the clip. The tag's tooltip
+says what does cure it, lowering the tracks. It is drawn only while lit, unlike the clip light: a
+project with no console would otherwise carry a tag that can never light.
+
 ## The engine's memory, beside its name
 
 `EngineLoad.tsx` shows the engine PROCESS's memory, and its tooltip adds the plugins' summed share

@@ -116,6 +116,8 @@ pub struct EngineStateFrame {
     pub master: f64,
     /// Whether the master went over full scale since the last frame, from the meter's LATCHED peak rather than this 20 Hz sample.
     pub master_clipped: bool,
+    /// Whether the sum went over full scale INTO the console's buss since the last frame; always false with no console.
+    pub console_clipped: bool,
     /// Per-module waveform envelopes keyed "chain:module:side", sampled at the state-frame rate; empty with no taps.
     #[cfg_attr(feature = "ts", ts(as = "Rec<Vec<WaveformEnvelope>>"))]
     pub waveform: BTreeMap<String, Vec<WaveformEnvelope>>,
@@ -209,6 +211,7 @@ pub fn frame(s: &StateFrame<'_>) -> Value {
             record_enabled: s.record_enabled(),
             master: f64::from(s.master_db()),
             master_clipped: s.master_clipped(),
+            console_clipped: s.console_clipped(),
             waveform: s
                 .waveforms()
                 .into_iter()

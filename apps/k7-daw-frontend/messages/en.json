@@ -927,6 +927,8 @@
   "meter.didClip": "it clipped",
   "meter.noClip": "no clipping",
   "meter.fixHint": "bring the song's output down, for a peak at {target} dB",
+  "meter.console": "console",
+  "meter.consoleClipped": "the mix clipped going INTO the console, before the output fader: lower the tracks, not the output",
   "mst.oneUnmapped": "one of its components is not mapped",
   "mst.someUnmapped": "{n} of its components are not mapped",
   "mst.severalModules": "— a mastering desk normally describes just one.",
