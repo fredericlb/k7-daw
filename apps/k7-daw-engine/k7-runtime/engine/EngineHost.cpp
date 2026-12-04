@@ -904,11 +904,17 @@ void EngineHost::enableWaveformTap(const std::string& session, const std::string
     // The wish first: a tap asked for before the project is built, or lost to a rebuild, is placed by the next apply.
     impl_->session(session).waveformWanted.insert(key);
     if (impl_->session(session).waveformPlugins.count(key)) return;  // already active
-    if (!impl_->session(session).edit) return;
+    if (!impl_->session(session).edit) {
+        std::cerr << "[tap] " << key << " waits: no project built yet\n";
+        return;
+    }
 
     // Find the plugin BY ID and the track from the plugin: a client has no track index to send, and the PLUGIN's display name is not the MODULE's. docs/engineHost.md.
     auto found = impl_->session(session).pluginsById.find(id);
-    if (found == impl_->session(session).pluginsById.end() || found->second == nullptr) return;
+    if (found == impl_->session(session).pluginsById.end() || found->second == nullptr) {
+        std::cerr << "[tap] " << key << " waits: no plugin of that id\n";
+        return;
+    }
     te::Plugin* target = found->second.get();
 
     te::AudioTrack* track = nullptr;
@@ -917,7 +923,10 @@ void EngineHost::enableWaveformTap(const std::string& session, const std::string
             track = t;
             break;
         }
-    if (track == nullptr) return;   // in the doc but not in the graph — nothing to tap
+    if (track == nullptr) {   // in the doc but not in the graph — nothing to tap
+        std::cerr << "[tap] " << key << " waits: its plugin is on no track\n";
+        return;
+    }
 
     // "input" taps BEFORE the module and its split, "output" AFTER it and its blend: never between a module and its @mix pair.
     const int insertIndex = (side == "input") ? studio::indexBeforeModule(track->pluginList, target)
@@ -932,6 +941,7 @@ void EngineHost::enableWaveformTap(const std::string& session, const std::string
 
     // The plugin's tap() is the ring the message thread drains; this map owns a reference keeping it alive, as does the track's pluginList.
     impl_->session(session).waveformPlugins[key] = tapPlugin;
+    std::cerr << "[tap] " << key << " placed\n";
 }
 
 void EngineHost::disableWaveformTap(const std::string& session, const std::string& id, const std::string& side) {
