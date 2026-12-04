@@ -575,6 +575,11 @@ te::Plugin::Ptr addPluginTo(te::Edit& edit, te::PluginList& list, const PluginDo
     auto plugin = makePluginFor(edit, p);
     if (plugin == nullptr) return {};
     list.insertPlugin(plugin, index, nullptr);
+    // A plugin list that refuses one says nothing, so the module is looked for where it was put.
+    if (list.indexOf(plugin.get()) < 0) {
+        warn("'" + (p.name.empty() ? p.type : p.name) + "' could not be put on its chain", p.id);
+        return {};
+    }
     setUpPlugin(edit, plugin, p);
     return plugin;
 }

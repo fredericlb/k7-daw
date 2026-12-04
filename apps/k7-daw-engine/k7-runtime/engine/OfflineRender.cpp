@@ -300,6 +300,7 @@ struct HeadlessBehaviour : te::EngineBehaviour {
     int getNumberOfCPUsToUseForAudio() override {
         return threads > 0 ? threads : te::EngineBehaviour::getNumberOfCPUsToUseForAudio();
     }
+    te::EditLimits getEditLimits() override { return editLimits(); }
     int threads;
 };
 

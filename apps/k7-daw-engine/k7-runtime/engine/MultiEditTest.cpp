@@ -22,6 +22,7 @@ namespace {
 // Do NOT let Tracktion reopen whatever device it last persisted: a remembered ASIO device reopened by a second process is exactly the wedge this probe is about.
 struct ProbeBehaviour : te::EngineBehaviour {
     bool autoInitialiseDeviceManager() override { return false; }
+    te::EditLimits getEditLimits() override { return editLimits(); }
 };
 }  // namespace
 

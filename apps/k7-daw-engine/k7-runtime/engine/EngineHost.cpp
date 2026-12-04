@@ -938,6 +938,11 @@ void EngineHost::enableWaveformTap(const std::string& session, const std::string
     if (!tapPlugin) return;
 
     track->pluginList.insertPlugin(tapPlugin, insertIndex, nullptr);
+    // A plugin list that refuses one says nothing, so the tap is looked for where it was put.
+    if (track->pluginList.indexOf(tapPlugin.get()) < 0) {
+        std::cerr << "[tap] " << key << " refused by its track's plugin list\n";
+        return;
+    }
 
     // The plugin's tap() is the ring the message thread drains; this map owns a reference keeping it alive, as does the track's pluginList.
     impl_->session(session).waveformPlugins[key] = tapPlugin;
@@ -980,12 +985,7 @@ std::map<std::string, std::vector<WaveformEnvelope>> EngineHost::drainAllWavefor
         auto* tapPlugin = dynamic_cast<studio::WaveformTapPlugin*>(plugin.get());
         if (!tapPlugin) continue;
         auto data = tapPlugin->tap().drain();
-        if (!data.empty()) {
-            // Once per tap plugin, so the log says whether a screen's tap ever hears anything.
-            if (s->waveformHeard.insert(plugin.get()).second)
-                std::cerr << "[tap] " << key << " first audio (" << data.size() << " points)\n";
-            result[key] = std::move(data);
-        }
+        if (!data.empty()) result[key] = std::move(data);
     }
     return result;
 }

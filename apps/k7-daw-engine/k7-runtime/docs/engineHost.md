@@ -154,6 +154,20 @@ and nothing renders it. It is right by construction — `populateEdit` inserts d
 increasing indices, so "after the previous one" is the same position — and by the fallbacks
 above. Ordering is audible, so it is worth listening to once after touching this.
 
+### A plugin list takes any number of plugins
+
+Tracktion caps a plugin list by policy — sixteen on a track, four on the master list, five on a
+clip, through `EngineBehaviour::getEditLimits()` — and `PluginList::insertPlugin` refuses one more
+without a word. A track already holds Tracktion's own fader and meter beside k7's meter, a module
+with a `@mix` blend is three plugins, and every open waveform widget adds two taps, so a guitar
+chain reaches the cap; a master chain of one blended module already passes four with its gain and
+meter. A full build then drops whatever comes last, and everything put in LIVE afterwards — a
+module the diff adds, a tap, the broadcast — never reaches the graph, while the build before it
+sounds right. So every engine here (`ServerBehaviour`, `HeadlessBehaviour`, the multi-edit probe)
+answers `editLimits()` from `EngineTypes.h`, a ceiling no song reaches, and a refused insert is
+said: `addPluginTo` warns, and a tap logs `refused` rather than `placed`.
+`tests/LiveInsert_test.cpp` fills the default caps exactly and inserts while the song plays.
+
 ### A live mute or solo is held over the documents, never written into `current`
 
 `mixLive` keeps each click's mute or solo in the session's `liveMix` and resolves the mixer with the

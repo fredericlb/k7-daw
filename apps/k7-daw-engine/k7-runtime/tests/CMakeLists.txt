@@ -335,3 +335,19 @@ target_compile_definitions(studio_machineapi_tests PRIVATE
     DONT_SET_USING_JUCE_NAMESPACE=1)
 add_test(NAME studio_machineapi_tests COMMAND studio_machineapi_tests)
 set_tests_properties(studio_machineapi_tests PROPERTIES LABELS slow)
+
+# --- Live insert tests --------------------------------------------------------
+# A plugin put into a live edit processes audio, driven through Tracktion's hosted device: slow like the teardown suite.
+add_executable(studio_liveinsert_tests LiveInsert_test.cpp)
+target_link_libraries(studio_liveinsert_tests PRIVATE
+    studio_engine
+    tracktion::tracktion_engine)
+target_include_directories(studio_liveinsert_tests PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/../engine)
+target_compile_definitions(studio_liveinsert_tests PRIVATE
+    JUCE_MODAL_LOOPS_PERMITTED=1
+    JUCE_USE_CURL=0
+    JUCE_WEB_BROWSER=0
+    DONT_SET_USING_JUCE_NAMESPACE=1)
+add_test(NAME studio_liveinsert_tests COMMAND studio_liveinsert_tests)
+set_tests_properties(studio_liveinsert_tests PROPERTIES LABELS slow)
