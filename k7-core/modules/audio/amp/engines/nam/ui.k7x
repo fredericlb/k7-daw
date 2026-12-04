@@ -11,6 +11,8 @@ widgets({
   knob_2: { type: "knob", col: 2, row: 1, colSpan: 2, rowSpan: 2, label: "Knob 2", bind: "Knob 2", min: 0, max: 1 },
   knob_3: { type: "knob", col: 4, row: 1, colSpan: 2, rowSpan: 2, label: "Knob 3", bind: "Knob 3", min: 0, max: 1 },
   screen: { type: "lcdscreen", col: 6, row: 1, colSpan: 6, rowSpan: 3 },
+  // A model without knobs (any .nam) shows this one instead, over the knobs' room: widgets.js swaps them.
+  screen_wide: { type: "lcdscreen", col: 0, row: 1, colSpan: 12, rowSpan: 3 },
 })
 vertical({
   cols: 4,
@@ -24,5 +26,6 @@ vertical({
     knob_2: { type: "knob", col: 2, row: 3, colSpan: 2, rowSpan: 2, label: "Knob 2", bind: "Knob 2", min: 0, max: 1 },
     knob_3: { type: "knob", col: 0, row: 5, colSpan: 2, rowSpan: 2, label: "Knob 3", bind: "Knob 3", min: 0, max: 1 },
     screen: { type: "lcdscreen", col: 0, row: 7, colSpan: 4, rowSpan: 3 },
+    screen_wide: { type: "lcdscreen", col: 0, row: 3, colSpan: 4, rowSpan: 7 },
   },
 })
