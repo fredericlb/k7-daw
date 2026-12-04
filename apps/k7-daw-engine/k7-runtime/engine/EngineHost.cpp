@@ -980,8 +980,12 @@ std::map<std::string, std::vector<WaveformEnvelope>> EngineHost::drainAllWavefor
         auto* tapPlugin = dynamic_cast<studio::WaveformTapPlugin*>(plugin.get());
         if (!tapPlugin) continue;
         auto data = tapPlugin->tap().drain();
-        if (!data.empty())
+        if (!data.empty()) {
+            // Once per tap plugin, so the log says whether a screen's tap ever hears anything.
+            if (s->waveformHeard.insert(plugin.get()).second)
+                std::cerr << "[tap] " << key << " first audio (" << data.size() << " points)\n";
             result[key] = std::move(data);
+        }
     }
     return result;
 }

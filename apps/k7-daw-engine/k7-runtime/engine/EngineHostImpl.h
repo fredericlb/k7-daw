@@ -113,6 +113,8 @@ struct Session {
     std::map<std::string, te::Plugin::Ptr> waveformPlugins;
     // The taps a client asked for, "id:side": they outlive the tap plugins, so every apply places them again (docs/engineHost.md).
     std::set<std::string> waveformWanted;
+    // The tap plugins that have delivered audio at least once, for the log's "first audio" line only.
+    std::set<const void*> waveformHeard;
 
     // The same pair for the MASTER plugin list, separate because the master is not one of the audio tracks and is asked for on its own.
     te::Plugin::Ptr masterMeter;
