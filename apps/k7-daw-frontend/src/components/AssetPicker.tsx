@@ -135,6 +135,27 @@ export function searchAssets(
   return scored.slice(0, SEARCH_LIMIT).map((s) => s.node);
 }
 
+/** The file before or after `current` in the order the picker lists them, wrapping; an unknown current lands on an end. */
+export function stepAsset(
+  files: string[],
+  param: string,
+  current: string,
+  dir: -1 | 1,
+  family?: string,
+): string | undefined {
+  const order: string[] = [];
+  const walk = (nodes: TreeNode<string>[]) => {
+    for (const n of nodes)
+      if (n.children) walk(n.children);
+      else if (n.entry) order.push(n.entry);
+  };
+  walk(buildAssetTree(files, param, family));
+  if (!order.length) return undefined;
+  const at = order.indexOf(current);
+  if (at < 0) return dir > 0 ? order[0] : order[order.length - 1];
+  return order[(at + dir + order.length) % order.length];
+}
+
 export function AssetPicker({
   x,
   y,

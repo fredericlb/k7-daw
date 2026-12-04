@@ -375,3 +375,12 @@ the same browsing popup the `+` on an arrow uses.
 shared library instead of the module's own `assets/`. It is read as a filepicker so every panel
 already written keeps working — `apps/k7-daw-wasm/song/docs/filePicker.md`. Either way the param is the
 widget's BIND: an older panel's `library:` names a folder (`nam`), not a param.
+
+## A dropdown's arrows
+
+Every dropdown on a card, an option list or a file picker, sits between a previous and a next arrow,
+as the preset button does: a card is played, and stepping through amps or modes beside the sound is
+quicker than opening a list for each. The arrows follow the list's own order and wrap at its ends,
+like the preset's. An option list steps on the card, since the options are its own; a file picker
+only says which way and what it shows (`AssetStep`), and the host picks the neighbour in the order
+its picker lists the files, so the arrows and the list cannot disagree.

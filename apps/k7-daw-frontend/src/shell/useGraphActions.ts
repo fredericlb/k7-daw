@@ -3,9 +3,10 @@
 // rack tap's edit, a node's alternative and engine. Every one ends in a command line.
 
 import { TAP_SAMPLE } from "@studio/k7-wasm/consts";
-import type { TapAction } from "@studio/ui-chains-react";
+import type { AssetStep, TapAction } from "@studio/ui-chains-react";
 import { type RefObject, useCallback, useEffect, useState } from "react";
 import { api } from "../api";
+import { stepAsset } from "../components/AssetPicker";
 import type { CommandBarHandle } from "../components/CommandBar";
 import type { ModulePick, PickerModule } from "../components/ModulePicker";
 import {
@@ -17,7 +18,7 @@ import { m } from "../paraglide/messages.js";
 import { type PendingNode, spawnBox } from "../pendingNode";
 import type { ShellStore } from "../state/shellStore";
 import { toastFailure } from "../toastFailure";
-import { readAssetChoices } from "./assetChoices";
+import { assetParamCommand, readAssetChoices } from "./assetChoices";
 
 const sayAssetsUnread = toastFailure((message) =>
   m["status.assetsFailed"]({ message }),
@@ -71,15 +72,29 @@ export function useGraphActions({
   // The two pickers are overlays, drawn by ShellOverlays: only their setters are needed here (state/overlaySlice.ts).
   const { setAssetPicker, setModulePicker } = shell.getState();
   const browseAssets = useCallback(
-    (module: string, param: string, x: number, y: number, family?: string) => {
+    (
+      module: string,
+      param: string,
+      x: number,
+      y: number,
+      family?: string,
+      step?: AssetStep,
+    ) => {
       void readAssetChoices(
         api.graph,
         module,
-        (files) => setAssetPicker({ module, param, x, y, files, family }),
+        (files) => {
+          if (!step)
+            return setAssetPicker({ module, param, x, y, files, family });
+          // An arrow: the neighbour in the picker's own order, written as the picker writes a pick.
+          const next = stepAsset(files, param, step.current, step.dir, family);
+          if (next && next !== step.current)
+            void runCommand(assetParamCommand(module, param, next));
+        },
         sayAssetsUnread,
       );
     },
-    [setAssetPicker],
+    [setAssetPicker, runCommand],
   );
   /** A rack tap's edit, as the `node tap` command it is — a sample opens the same picker a file param does. */
   const editTap = useCallback(

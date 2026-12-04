@@ -27,6 +27,7 @@ import {
 import { onEnter } from "../keyActivate";
 import { LcdScreenWidget } from "../LcdScreenWidget";
 import { useChainsLabels } from "../labels";
+import type { AssetStep } from "../nodeProps";
 import { type TapAction, TapWidget } from "../TapWidget";
 import { ValueEditor } from "../ValueEditor";
 import {
@@ -90,6 +91,7 @@ function WidgetInner({
     x: number,
     y: number,
     family?: string,
+    step?: AssetStep,
   ) => void;
   /** Place/remove the engine's waveform tap for a module — see WaveformWidget. */
   onWatchWaveform?: (
@@ -357,6 +359,7 @@ function WidgetInner({
     actuable,
     onPick,
     onPickAsset,
+    l,
   });
 
   // A curve's cable is in hand and this PLUGIN param, never a crossfade pair, can take it — docs/widgets.md.

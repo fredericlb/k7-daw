@@ -9,7 +9,12 @@
 // prefix (`nam/…`), so filtering on one matches nothing at all — see the guitar case below.
 
 import { describe, expect, it } from "vitest";
-import { buildAssetTree, modelBadge, searchAssets } from "./AssetPicker";
+import {
+  buildAssetTree,
+  modelBadge,
+  searchAssets,
+  stepAsset,
+} from "./AssetPicker";
 
 const FILES = [
   "Marshall/JCM800/lead.nam",
@@ -141,5 +146,44 @@ describe("the model badge", () => {
   it("stays off a param that is not a model", () => {
     // The tag says which amp runtime plays a file; any other file-valued param has none.
     expect(buildAssetTree(FILES, "onnx")[0].badge).toBeUndefined();
+  });
+});
+
+describe("the arrows' step", () => {
+  const LIB = [
+    "@k7-core/two rocks/overdrive.nam",
+    "@k7-core/fender super reverb/flat.nam",
+    "own.nam",
+  ];
+
+  it("goes to the neighbour in the order the picker lists, and wraps", () => {
+    // The flat list reads: fender super reverb/flat, own, two rocks/overdrive.
+    const step = (cur: string, dir: -1 | 1) =>
+      stepAsset(LIB, "model", cur, dir);
+    expect(step("own.nam", 1)).toBe("@k7-core/two rocks/overdrive.nam");
+    expect(step("own.nam", -1)).toBe("@k7-core/fender super reverb/flat.nam");
+    expect(step("@k7-core/two rocks/overdrive.nam", 1)).toBe(
+      "@k7-core/fender super reverb/flat.nam",
+    );
+  });
+
+  it("follows a nested tree's order, folders first", () => {
+    // Marshall/JCM800/clean, Marshall/JCM800/lead, Marshall/plexi, Two-Rock/overdrive, flat.
+    expect(stepAsset(FILES, "nam", "Marshall/plexi.nam", 1)).toBe(
+      "Two-Rock/overdrive.nam",
+    );
+    expect(stepAsset(FILES, "nam", "flat.nam", 1)).toBe(
+      "Marshall/JCM800/clean.nam",
+    );
+  });
+
+  it("lands on an end from nothing, and has nothing to give from an empty list", () => {
+    expect(stepAsset(LIB, "model", "", 1)).toBe(
+      "@k7-core/fender super reverb/flat.nam",
+    );
+    expect(stepAsset(LIB, "model", "", -1)).toBe(
+      "@k7-core/two rocks/overdrive.nam",
+    );
+    expect(stepAsset([], "model", "", 1)).toBeUndefined();
   });
 });

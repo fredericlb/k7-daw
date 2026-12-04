@@ -17,6 +17,7 @@ import { EMPTY_SET, type OverrideStore } from "./chainsStores";
 import type { GraphMenuCtx } from "./chainsTypes";
 import type { ChainsCallbacks } from "./domChainsProps";
 import { cornerButtons } from "./nodeLayout";
+import type { AssetStep } from "./nodeProps";
 import type { NodeEngines } from "./PresetButton";
 import type { TapAction } from "./TapWidget";
 import type { useWidgetDrag } from "./useWidgetDrag";
@@ -205,8 +206,16 @@ export function useNodeActions({
   // The widget only ASKS, and the shell writes what comes back — an asset loads at BUILD time.
   // biome-ignore lint/correctness/useExhaustiveDependencies: the inputs are refs and setters DomChains hands in, stable for its lifetime.
   const pickAsset = useCallback(
-    (n: GraphNode, param: string, x: number, y: number, family?: string) => {
-      if (n.module) cb.current.onAssetBrowse?.(n.module, param, x, y, family);
+    (
+      n: GraphNode,
+      param: string,
+      x: number,
+      y: number,
+      family?: string,
+      step?: AssetStep,
+    ) => {
+      if (n.module)
+        cb.current.onAssetBrowse?.(n.module, param, x, y, family, step);
     },
     [],
   );

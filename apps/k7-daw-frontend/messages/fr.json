@@ -215,6 +215,8 @@
   "chainsUi.presetsOfModule": "Presets de ce module",
   "chainsUi.previousPreset": "Preset précédent",
   "chainsUi.nextPreset": "Preset suivant",
+  "chainsUi.previousChoice": "Précédent",
+  "chainsUi.nextChoice": "Suivant",
   "chainsUi.preset": "preset",
   "chainsUi.presetLoaded": "preset : {preset}",
   "chainsUi.alternativeOn": "Variante « {name} » — les réglages que ce nœud joue en ce moment",

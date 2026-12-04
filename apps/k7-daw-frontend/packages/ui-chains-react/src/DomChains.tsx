@@ -97,6 +97,7 @@ const NO_SAMPLES: CableGeom["samples"] = [];
 
 // The palette and the stylesheet, scoped to `.dgx`, are `chainsCss.ts`; the hook that injects it too.
 
+export type { AssetStep } from "./nodeProps";
 /** The shell-menu context of a card, for a host that draws its own cards and wants the graph's menu on them. */
 export { nodeToCtx as graphMenuCtx } from "./useNodeActions";
 // `Cam` lives in camera.ts, a rack tap's edit is apps/k7-daw-wasm/song/docs/racks.md — docs/hosting.md.

@@ -27,6 +27,8 @@ function chainsLabels(): ChainsLabels {
     presetsOfModule: m["chainsUi.presetsOfModule"](),
     previousPreset: m["chainsUi.previousPreset"](),
     nextPreset: m["chainsUi.nextPreset"](),
+    previousChoice: m["chainsUi.previousChoice"](),
+    nextChoice: m["chainsUi.nextChoice"](),
     preset: m["chainsUi.preset"](),
     presetLoaded: (preset) => m["chainsUi.presetLoaded"]({ preset }),
     alternativeOn: (name) => m["chainsUi.alternativeOn"]({ name }),

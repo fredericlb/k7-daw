@@ -22,6 +22,7 @@ import type {
   SinkPlay,
 } from "./chainsTypes";
 import type { ChainsLabels } from "./labels";
+import type { AssetStep } from "./nodeProps";
 import type { NodeEngines } from "./PresetButton";
 import type { TapAction } from "./TapWidget";
 
@@ -179,6 +180,7 @@ export interface DomChainsProps {
     x: number,
     y: number,
     family?: string,
+    step?: AssetStep,
   ) => void;
   onLibraryBrowse?: (
     module: string,

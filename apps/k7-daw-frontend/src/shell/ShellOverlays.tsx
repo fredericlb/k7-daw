@@ -56,6 +56,7 @@ import {
 } from "../state/shellStore";
 import type { EngineSyncState, WebProject } from "../types";
 import { useIsMobile } from "../useIsMobile";
+import { assetParamCommand } from "./assetChoices";
 import { OverlayGuard } from "./OverlayGuard";
 import type { useGraphActions } from "./useGraphActions";
 
@@ -276,12 +277,7 @@ export function ShellOverlays({
               const { module, param, commit } = assetPicker;
               setAssetPicker(null);
               if (commit) return void runCommand(commit(file));
-              // A file-valued param is a param — `node param <node> model <file>`, all three QUOTED, with `none` left bare (docs/moduleBuilder.md).
-              void runCommand(
-                file
-                  ? `node param "${module}" "${param}" "${file}"`
-                  : `node param "${module}" "${param}" none`,
-              );
+              void runCommand(assetParamCommand(module, param, file));
             }}
             onClose={() => setAssetPicker(null)}
           />

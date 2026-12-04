@@ -7,6 +7,13 @@ import type { GraphNode, Jack } from "@studio/ui-chains/graph";
 import type { Channels } from "./chainsStores";
 import type { SinkPlay } from "./chainsTypes";
 import type { NodeEngines } from "./PresetButton";
+
+/** A file picker's arrow: the file it shows and which way to go, the host choosing the neighbour from the list it owns. */
+export interface AssetStep {
+  dir: -1 | 1;
+  current: string;
+}
+
 import type { TapAction } from "./TapWidget";
 
 export interface NodeProps {
@@ -61,6 +68,7 @@ export interface NodeProps {
     x: number,
     y: number,
     family?: string,
+    step?: AssetStep,
   ) => void;
   /** What this TRACK is fed from, as a chip on its header; undefined draws none. */
   trackInput?: string;

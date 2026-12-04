@@ -23,6 +23,9 @@ export interface ChainsLabels {
   presetsOfModule: string;
   previousPreset: string;
   nextPreset: string;
+  /** A dropdown's arrows: the choice before or after the current one, in the list's order. */
+  previousChoice: string;
+  nextChoice: string;
   /** The dropdown's own word while no preset is loaded. */
   preset: string;
   /** Its accessible name while one is: what a screen reader hears is what is loaded. */
@@ -99,6 +102,8 @@ export const ENGLISH_CHAINS_LABELS: ChainsLabels = {
   presetsOfModule: "Presets of this module",
   previousPreset: "Previous preset",
   nextPreset: "Next preset",
+  previousChoice: "Previous",
+  nextChoice: "Next",
   preset: "preset",
   presetLoaded: (preset) => `preset: ${preset}`,
   alternativeOn: (name) =>

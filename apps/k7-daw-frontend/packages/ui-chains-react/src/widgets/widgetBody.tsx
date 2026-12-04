@@ -3,12 +3,48 @@
 // only: the gestures and the value are Widget.tsx's — docs/widgets.md.
 
 import type { PageWidget } from "@studio/graph-model";
+import { ChevronLeft, ChevronRight } from "@studio/ui/icons";
 import { type GraphNode, isMixKnob, widgetText } from "@studio/ui-chains/graph";
 import { CTRL, RING } from "../chainsCss";
 import type { Channels } from "../chainsStores";
+import type { ChainsLabels } from "../labels";
+import type { AssetStep } from "../nodeProps";
 import type { WidgetTarget } from "../widgetTarget";
 import { Knob } from "./Knob";
 import { FaderMeter } from "./Meters";
+
+/** A dropdown between its previous and next arrows, which step through its list in order, like the preset's. */
+function withSteps(
+  l: ChainsLabels,
+  disabled: boolean,
+  step: (dir: -1 | 1) => void,
+  field: React.ReactNode,
+): React.ReactNode {
+  // An arrow is a button of its own, kept off the pane like the dropdown's press.
+  const arrow = (dir: -1 | 1) => (
+    <button
+      type="button"
+      className="dgx-step"
+      title={dir < 0 ? l.previousChoice : l.nextChoice}
+      aria-label={dir < 0 ? l.previousChoice : l.nextChoice}
+      disabled={disabled}
+      onPointerDown={(e) => e.stopPropagation()}
+      onClick={(e) => {
+        e.stopPropagation();
+        step(dir);
+      }}
+    >
+      {dir < 0 ? <ChevronLeft /> : <ChevronRight />}
+    </button>
+  );
+  return (
+    <span className="dgx-steprow">
+      {arrow(-1)}
+      {field}
+      {arrow(1)}
+    </span>
+  );
+}
 
 /** The body of one widget, or null for a type that draws nothing of its own. */
 export function widgetBody({
@@ -28,6 +64,7 @@ export function widgetBody({
   actuable,
   onPick,
   onPickAsset,
+  l,
 }: {
   n: GraphNode;
   w: PageWidget;
@@ -50,7 +87,9 @@ export function widgetBody({
     x: number,
     y: number,
     family?: string,
+    step?: AssetStep,
   ) => void;
+  l: ChainsLabels;
 }): React.ReactNode {
   // The same alias Widget draws with, so the narrowing of `value` holds here too.
   const known = value !== undefined;
@@ -133,7 +172,10 @@ export function widgetBody({
     const shown = current
       ? current.slice(current.lastIndexOf("/") + 1).replace(/\.[^.]+$/, "")
       : "—";
-    body = (
+    body = withSteps(
+      l,
+      !n.module,
+      (dir) => onPickAsset(n, param, 0, 0, w.library, { dir, current }),
       <button
         type="button"
         className={`dgx-sel dgx-file${current ? "" : " unknown"}`}
@@ -147,7 +189,7 @@ export function widgetBody({
         }}
       >
         {shown}
-      </button>
+      </button>,
     );
   } else if (w.type === "dropdown") {
     // Options carry their own values, so the current setting is the NEAREST one — a plugin's states aren't evenly spaced.
@@ -158,7 +200,22 @@ export function widgetBody({
             Math.abs(o.value - value) < Math.abs(best.value - value) ? o : best,
           ).value
         : undefined;
-    const select = (
+    // The arrows wrap at the ends, as the preset's do; with no value yet, the first step lands on an end.
+    const at = opts.findIndex((o) => o.value === cur);
+    const stepTo = (dir: -1 | 1) => {
+      if (!opts.length) return;
+      const i =
+        at < 0
+          ? dir > 0
+            ? 0
+            : opts.length - 1
+          : (at + dir + opts.length) % opts.length;
+      onPick(n, w, opts[i].value);
+    };
+    const select = withSteps(
+      l,
+      !actuable || opts.length < 2,
+      stepTo,
       <select
         className={`dgx-sel${known ? "" : " unknown"}`}
         value={cur ?? ""}
@@ -172,7 +229,7 @@ export function widgetBody({
             {o.label}
           </option>
         ))}
-      </select>
+      </select>,
     );
     // A MIDI device's dropdown carries the LED that says the keyboard is reaching this browser.
     body =

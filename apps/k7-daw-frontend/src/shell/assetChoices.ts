@@ -3,6 +3,17 @@
 
 import type { WebGraph } from "@studio/graph-model";
 
+/** The command that writes a file-valued param: `node param <node> <param> <file>`, all three quoted, `none` left bare (docs/moduleBuilder.md). */
+export function assetParamCommand(
+  module: string,
+  param: string,
+  file: string,
+): string {
+  return file
+    ? `node param "${module}" "${param}" "${file}"`
+    : `node param "${module}" "${param}" none`;
+}
+
 export function readAssetChoices(
   graph: () => Promise<WebGraph>,
   module: string,

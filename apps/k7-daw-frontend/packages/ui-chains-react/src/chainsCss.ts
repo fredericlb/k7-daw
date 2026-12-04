@@ -535,6 +535,14 @@ const CSS = `
 .dgx-led { flex:none; width:6px; height:6px; border-radius:50%; background:#2a2a30; box-shadow:inset 0 0 0 1px #3a3a42; }
 .dgx-led.on { background:#4ade80; box-shadow:0 0 6px #4ade80; }
 .dgx-sel.unknown { color:var(--faint); }
+/* A dropdown between its previous and next arrows; the field keeps the room the arrows leave. */
+.dgx-steprow { display:flex; align-items:center; gap:2px; width:100%; min-width:0; }
+.dgx-steprow > .dgx-sel { flex:1 1 auto; min-width:0; width:auto; }
+.dgx-step { flex:none; width:13px; height:100%; min-height:14px; padding:0; display:grid; place-items:center;
+  background:none; border:none; color:var(--dim); cursor:pointer; }
+.dgx-step:hover:not(:disabled) { color:var(--text); }
+.dgx-step:disabled { cursor:default; opacity:.35; }
+.dgx-step svg { width:9px; height:9px; }
 /* The FILE picker fills its colSpan too, and ellipsises: a NAM pack's names run to a sentence. */
 .dgx-file { width:100%; padding:1px 5px; overflow:hidden; text-overflow:ellipsis;
   white-space:nowrap; }

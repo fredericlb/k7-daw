@@ -7,7 +7,11 @@ import type { PluginParamsStore } from "@studio/engine-browser/params";
 import type { LaneSpan } from "@studio/ui-chains/cables";
 import type { TrackControlValues } from "@studio/ui-chains/graph";
 import type { LaneNotes } from "@studio/ui-chains/noteLoad";
-import type { NodeEngines, TapAction } from "@studio/ui-chains-react";
+import type {
+  AssetStep,
+  NodeEngines,
+  TapAction,
+} from "@studio/ui-chains-react";
 import { useMemo } from "react";
 import type { WebProject, WebVideoProject } from "../types";
 
@@ -18,6 +22,7 @@ interface UseCardPropsDeps {
     x: number,
     y: number,
     family?: string,
+    step?: AssetStep,
   ) => void;
   bypassModule: (module: string) => Promise<void>;
   cameras: string[];
