@@ -126,6 +126,15 @@ visible({ ampModel }) {
 
 An id it leaves out stays shown; if it throws, nothing is hidden.
 
+A reserved `labels` function renames widgets the same way, for a knob whose meaning follows the module's
+state. An id it leaves out keeps its own label; if it throws, nothing is renamed:
+
+```js
+labels({ params }) {
+  return { knob_1: params.Mode === 1 ? "Shape" : "Width" };
+},
+```
+
 ## Inherited panels
 
 A module that `extends` another inherits its panel. The top-level `widgets` merge by id: the

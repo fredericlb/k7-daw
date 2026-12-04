@@ -64,6 +64,8 @@ export interface SandboxReply {
   req: number;
   info?: ScriptInfo;
   hidden?: string[];
+  /** The `labels` rule's captions, by widget id. */
+  labels?: Record<string, string>;
   error?: string;
   asked?: string[];
   took?: boolean;
@@ -94,6 +96,7 @@ export function widgetRuntime(
     draws: Record<string, Fn>;
     pointers: Record<string, Fn>;
     visible?: Fn;
+    labels?: Fn;
     error?: string;
   };
   type Screen = {
@@ -130,6 +133,8 @@ export function widgetRuntime(
       const f = (made as Record<string, unknown>)[id];
       if (id === "visible") {
         if (typeof f === "function") out.visible = f as Fn;
+      } else if (id === "labels") {
+        if (typeof f === "function") out.labels = f as Fn;
       } else if (typeof f === "function") out.draws[id] = f as Fn;
       else if (f && typeof f === "object") {
         const pair = f as { draw?: unknown; pointer?: unknown };
@@ -236,18 +241,29 @@ export function widgetRuntime(
 
   function visible(msg: Extract<ToSandbox, { t: "visible" }>): SandboxReply {
     const reply: SandboxReply = { t: "reply", req: msg.req, hidden: [] };
-    const rule = script(msg.script).visible;
-    if (!rule) return reply;
-    let shown: unknown;
-    try {
-      shown = rule(msg.panel);
-    } catch {
-      // A rule that throws hides nothing, so a bug never empties a card.
-      return reply;
+    const c = script(msg.script);
+    // A rule that throws changes nothing, so a bug never empties or renames a card.
+    const run = (rule: Fn | undefined): Record<string, unknown> | null => {
+      if (!rule) return null;
+      try {
+        const got = rule(msg.panel);
+        return got && typeof got === "object"
+          ? (got as Record<string, unknown>)
+          : null;
+      } catch {
+        return null;
+      }
+    };
+    const shown = run(c.visible);
+    if (shown)
+      reply.hidden = Object.keys(shown).filter((id) => shown[id] === false);
+    const named = run(c.labels);
+    if (named) {
+      const labels: Record<string, string> = {};
+      for (const id of Object.keys(named))
+        if (typeof named[id] === "string") labels[id] = named[id] as string;
+      reply.labels = labels;
     }
-    if (!shown || typeof shown !== "object") return reply;
-    const map = shown as Record<string, unknown>;
-    reply.hidden = Object.keys(map).filter((id) => map[id] === false);
     return reply;
   }
 

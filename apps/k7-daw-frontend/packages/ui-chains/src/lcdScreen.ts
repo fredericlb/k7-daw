@@ -1,5 +1,5 @@
 // lcdScreen.ts — the contract a panel's `widgets.js` is written against (its lcdscreen draws, its
-// pointer handlers, its `visible` rule) and the rolling history of the audio taps the draws read.
+// pointer handlers, its `visible` and `labels` rules) and the rolling history of the audio taps the draws read.
 // No script runs here: they run in the widget sandbox (widgetSandbox.ts, widgetRuntime.ts), an
 // opaque origin, so these types describe what the sandbox hands a script, not page objects.
 // Rationale and the draw contract: apps/k7-daw-frontend/packages/ui-chains-react/docs/lcdScreen.md.
@@ -74,6 +74,11 @@ export interface PanelFrame {
 export type PanelVisible = (
   panel: PanelFrame,
 ) => Readonly<Record<string, boolean>> | undefined;
+
+/** `widgets.js`'s reserved `labels` key: widget id → the caption it shows; an id it leaves out keeps its authored label. */
+export type PanelLabels = (
+  panel: PanelFrame,
+) => Readonly<Record<string, string>> | undefined;
 
 /** How many tap points a screen keeps — ~6 s at 44.1 kHz with the engine's 256-sample bucket. */
 export const LCD_HISTORY = 1024;

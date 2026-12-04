@@ -1,5 +1,5 @@
 // widgetScript.ts — React's reading of the widget sandbox: a script's shape and a panel's
-// `visible` answer, each the LAST KNOWN answer, re-rendering once when a new one lands.
+// `visible` and `labels` answers, each the LAST KNOWN answer, re-rendering once when a new one lands.
 // Before any answer a card shows every widget: a hidden one appearing late beats one never shown.
 // The sandbox itself is @studio/ui-chains/widgetSandbox; the why is docs/lcdScreen.md.
 
@@ -12,6 +12,7 @@ import {
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 const EMPTY: ReadonlySet<string> = new Set();
+const NO_LABELS: ReadonlyMap<string, string> = new Map();
 
 /** The sandbox's rebuild count: a screen's canvas must be a new element after each one. */
 export function useSandboxGeneration(sb: WidgetSandbox): number {
@@ -69,4 +70,18 @@ export function useHiddenWidgets(
   const shown = sb.peekHidden(key) ?? lastRef.current;
   lastRef.current = shown;
   return shown;
+}
+
+/** The captions `labels` gives this panel's widgets; read from the answer useHiddenWidgets asked for, so call it after. */
+export function useWidgetLabels(
+  source: string | undefined,
+  panel: PanelFrame,
+): ReadonlyMap<string, string> {
+  const sb = widgetSandbox();
+  const key = source ? sb.visibleKey(source, panel) : "";
+  const lastRef = useRef<ReadonlyMap<string, string>>(NO_LABELS);
+  if (!source) return NO_LABELS;
+  const named = sb.peekLabels(key) ?? lastRef.current;
+  lastRef.current = named;
+  return named;
 }

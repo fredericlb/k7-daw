@@ -1,7 +1,7 @@
 // gen-surge-panel.mjs — write the Surge XT module's panel (ui.k7x + widgets.js) from what the ENGINE says Surge
 // has: `k7-runtime --dump-surge-layout`. Run it after bumping Surge; both files are generated and committed.
-// The one thing a reader would get wrong: a slot's knob is generic on purpose — what it does follows its owner's
-// TYPE, which the screens beside it name from the same dump, so no label goes stale. docs/surgePlugin.md.
+// The one thing a reader would get wrong: a slot's knob is numbered here ("1") and widgets.js's `labels` renames it
+// to what its owner's TYPE makes it do, from the same dump, so no caption goes stale. docs/surgePlugin.md.
 
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
@@ -48,9 +48,6 @@ const NO_INPUT_FX = new Set(["Vocoder", "Audio Input"]);
 // Two layouts (apps/k7-daw-frontend/packages/ui-module-builder/docs/layouts.md): the panel HORIZONTAL in 4 rows, `vertical:` in 4 columns.
 const ROWS = 4;
 const VCOLS = 4;
-// Every page's sections fit in PAGE columns; the macros sit beyond them, on every tab.
-const PAGE = 22;
-const COLS = PAGE + 3;
 const BLUE = "#3d7dff26";
 const GREEN = "#3ec96b26";
 const ORANGE = "#ff6a1a26";
@@ -93,7 +90,6 @@ const dropdown = (name, label, skip = new Set()) => {
   const options = p.choices.map((c, i) => ({ label: c, value: p.min + i })).filter((o) => !skip.has(o.label));
   return { type: "dropdown", label, bind: name, options };
 };
-const screen = () => ({ type: "lcdscreen" });
 
 // Boxes `[col, row, colSpan, rowSpan]` relative to their section, keyed by control id.
 const line = (ids, c, r, w, h) => Object.fromEntries(ids.map((id, k) => [id, [c + k * w, r, w, h]]));
@@ -176,10 +172,7 @@ function channel(key, label, base) {
   );
 }
 
-/** A bare screen: no frame, its own size in each layout. */
-const screenSec = (key, h, v) => section(key, null, null, [[key, screen()]], { [key]: h }, { [key]: v });
-
-/** One oscillator's page: its own controls, its mix channel, and the effects its sound goes through. */
+/** One oscillator's page: its own controls and its mix channel. */
 function oscPage(S, n) {
   const o = `${S} Osc ${n}`;
   const knobs = ["pitch", "p1", "p2", "p3", "p4", "p5", "p6", "p7"];
@@ -203,9 +196,7 @@ function oscPage(S, n) {
     `${S.toLowerCase()}osc${n}_`,
     [
       { sec: osc },
-      { sec: screenSec("screen", [0, 0, 4, 4], [0, 0, 4, 3]) },
       { sec: channel("mix", "MIX", o) },
-      { sec: screenSec("fx", [0, 0, 6, 4], [0, 0, 4, 4]) },
     ],
     TOP,
   );
@@ -318,7 +309,7 @@ function filterPage(S) {
   return page(`${S} FILTER`, `${S.toLowerCase()}flt_`, [routing, filter(1), shaper, filter(2)].map((sec) => ({ sec })), TOP);
 }
 
-/** The two envelopes, each beside the curve it draws, then the VCA they end in. */
+/** The two envelopes, then the VCA they end in. */
 function envPage(S) {
   const eg = (n, name, label) => {
     const e = `${S} ${name}`;
@@ -335,10 +326,9 @@ function envPage(S) {
         [p("dsh"), dropdown(`${e} Decay Shape`, "D shape")],
         [p("rsh"), dropdown(`${e} Release Shape`, "R shape")],
         ...["Attack", "Decay", "Sustain", "Release"].map((stage, k) => [ks[k], knob(`${e} ${stage}`, stage[0])]),
-        [p("screen"), screen()],
       ],
-      { ...stack(sel, 0, 0, 2, 1), ...grid(ks, 2, 2, 0, 2), [p("screen")]: [6, 0, 3, 4] },
-      { ...line(sel.slice(0, 2), 0, 0, 2, 1), ...line(sel.slice(2), 0, 1, 2, 1), ...grid(ks, 2, 0, 2, 2), [p("screen")]: [0, 6, 4, 2] },
+      { ...stack(sel, 0, 0, 2, 1), ...grid(ks, 2, 2, 0, 2) },
+      { ...line(sel.slice(0, 2), 0, 0, 2, 1), ...line(sel.slice(2), 0, 1, 2, 1), ...grid(ks, 2, 0, 2, 2) },
     );
   };
   const vca = section(
@@ -367,7 +357,7 @@ const LFO_KNOBS = [
   ["sus", "Sustain", "Sus"],
   ["rel", "Release", "Rel"],
 ];
-// Three modulators a page: six do not fit 4 rows, so each bank is two pages, each with a screen of its own three.
+// Three modulators a page: six do not fit 4 rows, so each bank is two pages.
 const LFO_PAGES = [1, 4];
 
 function lfoPage(S, kind, tag, first) {
@@ -391,10 +381,10 @@ function lfoPage(S, kind, tag, first) {
   });
   const name = `${S} ${tag.replace("-", "")} ${first}-${first + 2}`;
   const prefix = `${S.toLowerCase()}${tag === "LFO" ? "lfo" : "slfo"}${first}_`;
-  return page(name, prefix, [...lfos, screenSec("screen", [0, 0, 7, 4], [0, 0, 4, 3])].map((sec) => ({ sec })), TOP);
+  return page(name, prefix, lfos.map((sec) => ({ sec })), TOP);
 }
 
-/** Four effect slots, one a row, and the screen naming what each slot's numbered knobs do. */
+/** Four effect slots, one a row. */
 function fxPage(name, prefix, slots) {
   const secs = slots.map((slot, k) => {
     const s = slot.toLowerCase();
@@ -412,7 +402,7 @@ function fxPage(name, prefix, slots) {
     );
     return { sec, at: [0, k] };
   });
-  return page(name, prefix, [...secs, { sec: screenSec("screen", [0, 0, 7, 4], [0, 0, 4, 4]), at: [15, 0] }], TOP);
+  return page(name, prefix, secs, TOP);
 }
 
 /** What belongs to no scene: the send returns, the master level, the voices, the chain bypass and the character. */
@@ -460,6 +450,9 @@ for (const [name, prefix, slots] of FX_PAGES) tabs.push(fxPage(name, prefix, slo
 tabs.push(globalPage());
 
 // No patch picker: a patch is chosen from the node's PRESETS, one per patch, which also drop the values set over the last one.
+// The macros sit just right of the widest page, on every tab.
+const PAGE = Math.max(...tabs.flatMap((t) => Object.values(t.h).map((w) => w.col + w.colSpan)));
+const COLS = PAGE + 3;
 const sharedH = Object.fromEntries(place(macros, "", macros.h, PAGE, 0));
 const sharedV = Object.fromEntries(place(macros, "", macros.v, 0, 0));
 const vrows = Math.max(...tabs.flatMap((t) => Object.values(t.v).map((w) => w.row + w.rowSpan)));
@@ -475,7 +468,7 @@ const HEADER = [
   "",
   "Surge XT's own layout on our widgets: a page per oscillator with its mix and the effects it reaches, then the",
   "scene's sections, A then B, and the effects — horizontal in 4 rows, and stacked in 4 columns under `vertical:`.",
-  "A slot's knob is numbered because its meaning follows its owner's type — the screen beside it names each one.",
+  "A slot's knob is numbered because its meaning follows its owner's type — widgets.js's `labels` names each one.",
 ];
 const panel = {
   cols: COLS,
@@ -487,28 +480,15 @@ const panel = {
 const oneLine = (path) => path.length >= 2 && path[path.length - 2] === "widgets";
 writeFileSync(join(OUT, "ui.k7x"), stringify(panel, { header: HEADER, inline: oneLine }));
 
-// The screens: the tables they name things from are the same dump, baked in.
+// The labels: the tables they name knobs from are the same dump, baked in.
 const oscTypes = layout.oscTypes.map((t) => ({ name: t.name, slots: t.slots }));
 const fxTypes = layout.fxTypes.map((t) => ({ name: t.name, slots: t.slots }));
-const lfoShapes = param("A LFO 1 Type").choices;
-const routes = param("A Osc 1 Route").choices;
-const screens = [];
-for (const S of ["A", "B"]) {
-  const s = S.toLowerCase();
-  for (let n = 1; n <= 3; n++) {
-    screens.push(`  ${s}osc${n}_screen: (lcd) => oscScreen(lcd, "${S} Osc ${n}"),`);
-    screens.push(`  ${s}osc${n}_fx: (lcd) => fxReachScreen(lcd, "${S}", ${n}),`);
-  }
-  screens.push(`  ${s}env_eg1_screen: (lcd) => egScreen(lcd, "${S} Amp EG"),`);
-  screens.push(`  ${s}env_eg2_screen: (lcd) => egScreen(lcd, "${S} Filter EG"),`);
-  for (const first of LFO_PAGES) {
-    screens.push(`  ${s}lfo${first}_screen: (lcd) => lfoScreen(lcd, "${S} LFO", ${first}),`);
-    screens.push(`  ${s}slfo${first}_screen: (lcd) => lfoScreen(lcd, "${S} Scene LFO", ${first}),`);
-  }
-}
-for (const [, prefix, slots] of FX_PAGES) screens.push(`  ${prefix}screen: (lcd) => fxScreen(lcd, ${JSON.stringify(slots)}),`);
+const oscOwners = [];
+for (const S of ["A", "B"])
+  for (let n = 1; n <= 3; n++) oscOwners.push([`${S.toLowerCase()}osc${n}_`, `${S} Osc ${n}`]);
+const fxOwners = FX_PAGES.flatMap(([, prefix, slots]) => slots.map((slot) => [`${prefix}${slot.toLowerCase()}_`, slot]));
 
-const js = widgetsJs({ oscTypes, fxTypes, lfoShapes, routes, screens });
+const js = widgetsJs({ oscTypes, fxTypes, oscOwners, fxOwners });
 writeFileSync(join(OUT, "widgets.js"), js);
 const count = Object.keys(sharedH).length + tabs.reduce((n, t) => n + Object.keys(t.h).length, 0);
 console.log(`surge-xt panel: ${tabs.length} tabs, ${count} widgets, ${COLS}×${ROWS} and ${VCOLS}×${vrows} → ${OUT}`);

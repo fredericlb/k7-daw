@@ -26,7 +26,7 @@ import {
   HD_ROW_GAP,
 } from "./nodeLayout";
 import type { NodeProps } from "./nodeProps";
-import { useHiddenWidgets } from "./widgetScript";
+import { useHiddenWidgets, useWidgetLabels } from "./widgetScript";
 import { InputMeterBar } from "./widgets/Meters";
 import { Spark } from "./widgets/Spark";
 import { Widget } from "./widgets/Widget";
@@ -172,17 +172,25 @@ function NodeInner({
   const tabs = n.ui?.tabs ?? [];
   const openTab = tabs.length ? Math.min(tabAt, tabs.length - 1) : -1;
   // What the grid draws: the widgets every tab shows, then the open tab's, less those widgets.js's `visible` hides.
-  const hidden = useHiddenWidgets(n.ui?.script, {
+  const panelFrame = {
     params: n.params ?? {},
     assets: n.assets ?? {},
     ampModel: n.ampModel,
-  });
+  };
+  const hidden = useHiddenWidgets(n.ui?.script, panelFrame);
+  // …and the captions its `labels` gives, in place of the authored ones.
+  const captions = useWidgetLabels(n.ui?.script, panelFrame);
   const shownWidgets = n.ui
     ? Object.fromEntries(
         Object.entries({
           ...n.ui.widgets,
           ...(openTab >= 0 ? tabs[openTab].widgets : {}),
-        }).filter(([id]) => !hidden?.has(id)),
+        })
+          .filter(([id]) => !hidden?.has(id))
+          .map(([id, w]) => {
+            const label = captions.get(id);
+            return [id, label === undefined ? w : { ...w, label }];
+          }),
       )
     : null;
   // The corner cluster, decided once, since three things read this same list.

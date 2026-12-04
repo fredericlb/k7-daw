@@ -159,6 +159,33 @@ describe("a panel's visible rule, in the sandbox", () => {
   });
 });
 
+describe("a panel's labels rule, in the sandbox", () => {
+  const LABELS = `export default {
+  labels: ({ params }) => ({ k1: params.type === 1 ? "Shape" : "Width", bad: 3 }),
+};`;
+  const ask = (rt: ReturnType<typeof runtime>, script: number, type = 0) =>
+    rt.ask({
+      t: "visible",
+      script,
+      panel: { params: { type }, assets: {} },
+    }).labels;
+
+  it("names the widgets it answers a string for, by the panel as it stands", () => {
+    const rt = runtime();
+    rt.load(LABELS);
+    expect(ask(rt, 1, 1)).toEqual({ k1: "Shape" });
+    expect(ask(rt, 1, 2)).toEqual({ k1: "Width" });
+  });
+
+  it("answers no captions when it throws or has no rule, so an id it omits keeps its label", () => {
+    const rt = runtime();
+    rt.load("return { labels: () => { throw 1; } };", 1);
+    rt.load("return { visible: () => ({}) };", 2);
+    expect(ask(rt, 1)).toBeUndefined();
+    expect(ask(rt, 2)).toBeUndefined();
+  });
+});
+
 describe("a screen, drawn in the sandbox", () => {
   const draw = (frame = data()) => ({
     t: "draw",

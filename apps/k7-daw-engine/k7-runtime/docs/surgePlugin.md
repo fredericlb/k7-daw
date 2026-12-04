@@ -127,8 +127,8 @@ parameters are created once, in its constructor.
 **Names are STABLE, and that rules out Surge's own for two kinds.** A scene's parameters carry its
 letter (`A Filter 1 Cutoff`); the rest is Surge's name. But an oscillator's seven slots and an
 effect's twelve mean what their owner's TYPE makes them — `a_osc1_param0` is Shape on Classic and
-Morph on Wavetable — so they are `A Osc 1 Param 1` and `FX A1 Param 1`, and the panel's screens say
-what each one does for the type set. A name that followed the type would rename an automation curve
+Morph on Wavetable — so they are `A Osc 1 Param 1` and `FX A1 Param 1`, and the panel's `labels` rule
+captions each one with what it does for the type set. A name that followed the type would rename an automation curve
 under the musician the moment they changed oscillator.
 
 **Ranges are 0..1 except the selectors.** A continuous value goes through Surge's own normalised
@@ -174,8 +174,7 @@ the pickers — this instrument takes none — and a patch that uses one still l
 across 4 rows for the panel, stacked in 4 columns for `vertical:`. A section names each control's box in
 both shapes, and the generator refuses one that lacks either, so a control cannot exist in one shape only.
 Four rows hold a section two knobs high, which is why a scene's page is split where Surge's is not: the
-envelopes and the VCA get a page of their own beside the filters, and each LFO bank is two pages of three,
-each with a screen drawing those three. The macros and the level stay on every page, a frame at the panel's
+envelopes and the VCA get a page of their own beside the filters, and each LFO bank is two pages of three. The macros and the level stay on every page, a frame at the panel's
 right and at the top of the vertical one. The LFO and effect slots keep 1×1 knobs: ten or twelve 2×2
 knobs a slot would cost a page per slot.
 
@@ -184,13 +183,12 @@ mix channel on two different panels. Here each oscillator gets one page with its
 level, mute and solo, because what a sound is made of and how loud it goes in are adjusted together.
 The ring modulators, the noise and the scene-wide controls are what is left, on the scene's own page.
 
-**Each oscillator page shows which EFFECTS its sound reaches, and how much.** Surge applies effects
-per scene, not per oscillator, so this screen shows the oscillator's path rather than a setting of its
-own. That path is the scene's four inserts, then the four sends at this scene's send level times their
-return, then the four globals. Each effect's share is its own `Mix` slot where its type has one, and
-all of it where the type has none. `FX Chain Bypass` greys out the groups it switches off, and a
-muted oscillator reaches nothing. The routing is in the patch and not in any one knob, so a list read
-off the parameters is the only place it can be seen at once.
+**A slot's knob is named by its type, not by a screen.** The panel numbers a slot's knobs because Surge
+gives them no fixed meaning, and its `widgets.js` answers a `labels` rule that captions each one from the
+owner's type, off the same engine dump as the layout, so a Classic oscillator reads Shape and Width 1 and a
+change of type renames the knobs. A knob the type leaves unused keeps its place and reads `–`: hiding it
+would move the neighbours under the musician's hand. The panel has no screens: what an effect or an
+envelope does is heard, and a drawing of it would be a second thing to keep true.
 
 **Modulation routing is not a parameter.** Which LFO moves which control lives in the patch, so the
 LFO pages shape the modulators a patch already routes and route nothing new.

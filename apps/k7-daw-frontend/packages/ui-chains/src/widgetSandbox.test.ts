@@ -109,6 +109,22 @@ describe("the widget sandbox, page side", () => {
     expect(h.frames[0].posted.length).toBe(sent);
   });
 
+  it("keeps the captions of the same answer, and none when the rule gave none", async () => {
+    const h = fakeHost();
+    const sb = new WidgetSandbox(h.host, 1000);
+    const a = { params: { a: 1 }, assets: {} };
+    const b = { params: { a: 2 }, assets: {} };
+    const pa = sb.hidden("x", a);
+    const pb = sb.hidden("x", b);
+    h.from(0, { t: "ready" });
+    const [ra, rb] = h.reqs(0).slice(-2);
+    h.from(0, { t: "reply", req: ra.req, hidden: [], labels: { k1: "Shape" } });
+    h.from(0, { t: "reply", req: rb.req, hidden: [] });
+    await Promise.all([pa, pb]);
+    expect(sb.peekLabels(sb.visibleKey("x", a))?.get("k1")).toBe("Shape");
+    expect(sb.peekLabels(sb.visibleKey("x", b))?.size).toBe(0);
+  });
+
   it("rebuilds the frame when a script hangs, and never runs that script again", async () => {
     const h = fakeHost();
     const sb = new WidgetSandbox(h.host, 1000);

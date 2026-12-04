@@ -54,6 +54,7 @@ type Pending = {
 export const SANDBOX_TIMEOUT_MS = 3000;
 const CACHE_MAX = 512;
 const EMPTY: ReadonlySet<string> = new Set();
+const NO_LABELS: ReadonlyMap<string, string> = new Map();
 
 export class WidgetSandbox {
   /** Bumped on every rebuild: every screen opened in the old frame must be opened again. */
@@ -70,6 +71,7 @@ export class WidgetSandbox {
   private hung = new Set<string>();
   private infos = new Map<string, ScriptInfo>();
   private hiddens = new Map<string, ReadonlySet<string>>();
+  private captions = new Map<string, ReadonlyMap<string, string>>();
   private subs = new Set<() => void>();
   private unlisten: (() => void) | null = null;
 
@@ -108,13 +110,18 @@ export class WidgetSandbox {
     );
   }
 
-  /** The cache key of a `visible` question. */
+  /** The cache key of a `visible` question, which `labels` shares: one round trip answers both. */
   visibleKey(source: string, panel: unknown): string {
     return `${this.scriptId(source)}:${JSON.stringify(panel)}`;
   }
 
   peekHidden(key: string): ReadonlySet<string> | undefined {
     return this.hiddens.get(key);
+  }
+
+  /** The `labels` rule's captions for a `visibleKey`, if known: synchronous, for a render. */
+  peekLabels(key: string): ReadonlyMap<string, string> | undefined {
+    return this.captions.get(key);
   }
 
   /** The ids the `visible` rule hides — none when it throws, hangs or has none; null when a rebuild cut it short. */
@@ -128,6 +135,11 @@ export class WidgetSandbox {
     ).then((r) => {
       if (!r) return this.whyNot(source) ? EMPTY : null;
       const set = r.hidden?.length ? new Set(r.hidden) : EMPTY;
+      this.remember(
+        this.captions,
+        key,
+        r.labels ? new Map(Object.entries(r.labels)) : NO_LABELS,
+      );
       this.remember(this.hiddens, key, set);
       return set;
     });

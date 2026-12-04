@@ -81,6 +81,13 @@ assets, and `ampModel` — `{ kind, knobs }` — when it loads an amp model the 
 (the song crate). Each widget id answered `false` is not drawn; an id left out
 stays. A screen cannot be called `visible`.
 
+## Naming widgets: `labels`
+
+The reserved key `labels(panel)` takes the same `PanelFrame` and answers widget id → caption, so a knob
+can say what it does for the module as it stands (`PanelLabels` in `lcdScreen.ts`). An id it leaves out
+keeps its authored `label`; a rule that throws renames nothing. It shares `visible`'s round trip and
+cache, so a change of params asks once for both. A screen cannot be called `labels`.
+
 **It is code, not a condition in the panel file.** What decides a widget's presence is as open as what a screen
 draws — here a file's contents, elsewhere a param's value — and a rule language in `ui.k7x` would
 grow until it was a worse JavaScript.
@@ -144,7 +151,7 @@ client counts subscriptions so the first to unmount does not remove it from the 
 
 ## Where the script runs
 
-Every `widgets.js` — its draws, its pointer handlers, its `visible` rule — runs in ONE hidden
+Every `widgets.js` — its draws, its pointer handlers, its `visible` and `labels` rules — runs in ONE hidden
 `<iframe sandbox="allow-scripts" srcdoc=…>` per page, in a worker that iframe starts, and nowhere
 else. The page half is `apps/k7-daw-frontend/packages/ui-chains/src/widgetSandbox.ts`, the half inside is
 `apps/k7-daw-frontend/packages/ui-chains/src/widgetRuntime.ts`, and `src/widgetScript.ts` here is React's reading of it.
@@ -177,8 +184,8 @@ Chrome (measured, headless and with a worker or without), and it could never be 
 after a rebuild. Serialised draw commands were not needed for any path: a `measureText` must answer
 synchronously, which a command list cannot. The cost is one bitmap per frame, moved and not copied.
 
-**Everything is asynchronous, and nothing waits.** A card shows every widget until the `visible`
-answer lands, then re-renders once to hide; asked again with other params, it keeps the last answer
+**Everything is asynchronous, and nothing waits.** A card shows every widget, authored label and all, until the `visible`
+answer lands, then re-renders once to hide and rename; asked again with other params, it keeps the last answer
 until the new one lands. Answers are cached by script and panel, so a card mounted again has its
 answer on its first render. A screen keeps one draw in flight and coalesces the rest. A pointer
 handler's `set` calls come back with its answer and are applied then, in order; the gesture is
