@@ -21,6 +21,16 @@ const stem = (path: string) => {
   return dot > 0 ? base.slice(0, dot) : base;
 };
 
+/** The amp's model and cabinet params: a flat list, each file under its folder path, no library level (apps/k7-daw-wasm/song/docs/filePicker.md). */
+const FLAT_PARAMS = new Set(["model", "ir"]);
+
+/** A flat entry's label: the path without its `@library/` head and without the extension, folders kept as a prefix. */
+export function flatLabel(path: string): string {
+  const bare = path.startsWith("@") ? path.slice(path.indexOf("/") + 1) : path;
+  const cut = bare.lastIndexOf("/");
+  return cut < 0 ? stem(bare) : `${bare.slice(0, cut)}/${stem(bare)}`;
+}
+
 /** Which runtime plays a model file, read off its extension: `.nam` is NAM, any `.json` is an RTNeural net — AIDA-X, or the rarer Proteus. */
 export function modelBadge(path: string): string | undefined {
   const ext = path.slice(path.lastIndexOf(".")).toLowerCase();
@@ -36,6 +46,15 @@ export function buildAssetTree(
   family?: string,
 ): TreeNode<string>[] {
   // A folder's children by path, so a level can be built without re-walking the list.
+  if (FLAT_PARAMS.has(param))
+    return assetsForParam(files, param, family)
+      .map((file) => ({
+        key: `f:${file}`,
+        label: flatLabel(file),
+        entry: file,
+        badge: param === "model" ? modelBadge(file) : undefined,
+      }))
+      .sort((a, b) => a.label.localeCompare(b.label));
   const roots: TreeNode<string>[] = [];
   const dirs = new Map<string, TreeNode<string>>();
 
@@ -91,19 +110,21 @@ export function searchAssets(
   // One batched call for the names and one for the paths, not one per file.
   const byStem = fuzzyScores(q, found.map(stem));
   const byPath = fuzzyScores(q, found);
+  const flat = FLAT_PARAMS.has(param);
   for (const [i, file] of found.entries()) {
     const best = Math.max(byStem[i] ?? -1, byPath[i] ?? -1);
     if (best <= 0) continue;
     scored.push({
       node: {
         key: `f:${file}`,
-        label: stem(file),
+        label: flat ? flatLabel(file) : stem(file),
         entry: file,
         badge: param === "model" ? modelBadge(file) : undefined,
         // The folder path, so two profiles with the same name stay distinguishable.
-        hint: file.includes("/")
-          ? file.slice(0, file.lastIndexOf("/"))
-          : undefined,
+        hint:
+          !flat && file.includes("/")
+            ? file.slice(0, file.lastIndexOf("/"))
+            : undefined,
       },
       score: best,
     });

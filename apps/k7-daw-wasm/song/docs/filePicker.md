@@ -18,6 +18,11 @@ assets — one level per folder, because that is how these arrive (a NAM pack is
 and a flat alphabetical list of three hundred profiles is not a thing anyone can use. `— none —`
 is always first: a module with no profile loaded is a legitimate state, not something to hunt for.
 
+The amp's two pickers, `model` and `ir`, are the exception: one flat list, each file labelled with its
+folder path (`two rocks/overdrive`) and never its library. An amp is chosen by name across every
+library at once, and a library level in front of a handful of amp and cabinet folders is a click
+that tells the player nothing.
+
 ## Why the extension is derived, not declared
 
 A widget could carry `ext: .nam`. It does not, because the param already says what it loads: by its

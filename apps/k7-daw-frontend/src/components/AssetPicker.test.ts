@@ -24,7 +24,7 @@ const FILES = [
 describe("the asset tree", () => {
   it("nests one level per folder", () => {
     // Folders sort before files: a folder is a place to go and a file is the answer, and interleaving them buries the structure.
-    const t = buildAssetTree(FILES, "model");
+    const t = buildAssetTree(FILES, "nam");
     expect(t.map((n) => n.label)).toEqual(["Marshall", "Two-Rock", "flat"]);
     const marshall = t[0].children ?? [];
     expect(marshall.map((n) => n.label)).toEqual(["JCM800", "plexi"]);
@@ -36,7 +36,7 @@ describe("the asset tree", () => {
 
   it("hands back the full assets-relative path, not the label", () => {
     // What the module stores is the path; the label is only what you read.
-    const t = buildAssetTree(FILES, "model");
+    const t = buildAssetTree(FILES, "nam");
     expect(t[0].children?.[0].children?.[0].entry).toBe(
       "Marshall/JCM800/clean.nam",
     );
@@ -44,7 +44,7 @@ describe("the asset tree", () => {
 
   it("offers only what the bound param can load", () => {
     // `nam` loads `.nam`. The wav and the onnx sit in the same assets/ and are not choices here.
-    const json = JSON.stringify(buildAssetTree(FILES, "model"));
+    const json = JSON.stringify(buildAssetTree(FILES, "nam"));
     expect(json).not.toContain("v30");
     expect(json).not.toContain("big");
     expect(buildAssetTree(FILES, "onnx").map((n) => n.label)).toEqual(["big"]);
@@ -57,7 +57,7 @@ describe("the asset tree", () => {
       "roland jc 120b/Roland JC 120B Jazz Chorus_ Bright On, SM57.nam",
       "two rocks/DELUXE REVERB OXFORD - BIG.wav",
     ];
-    const t = buildAssetTree(guitar, "model");
+    const t = buildAssetTree(guitar, "nam");
     expect(t.map((n) => n.label)).toEqual([
       "fender super reverb",
       "roland jc 120b",
@@ -67,21 +67,55 @@ describe("the asset tree", () => {
 
   it("searches the file name AND its folders", () => {
     // The folder is half of what anyone remembers about a profile.
-    expect(searchAssets(FILES, "model", "lead")[0]?.entry).toBe(
+    expect(searchAssets(FILES, "nam", "lead")[0]?.entry).toBe(
       "Marshall/JCM800/lead.nam",
     );
-    expect(searchAssets(FILES, "model", "jcm")[0]?.entry).toContain("JCM800");
-    expect(searchAssets(FILES, "model", "v30")).toEqual([]); // wrong extension
+    expect(searchAssets(FILES, "nam", "jcm")[0]?.entry).toContain("JCM800");
+    expect(searchAssets(FILES, "nam", "v30")).toEqual([]); // wrong extension
   });
 
   it("hints the folder, so same-named profiles stay apart", () => {
-    expect(searchAssets(FILES, "model", "clean")[0]?.hint).toBe(
+    expect(searchAssets(FILES, "nam", "clean")[0]?.hint).toBe(
       "Marshall/JCM800",
     );
   });
 
   it("has nothing to show for an empty query — the tree is for browsing", () => {
-    expect(searchAssets(FILES, "model", "   ")).toEqual([]);
+    expect(searchAssets(FILES, "nam", "   ")).toEqual([]);
+  });
+});
+
+describe("the amp's flat list", () => {
+  const LIB = [
+    "@k7-core/two rocks/overdrive.nam",
+    "@k7-core/fender super reverb/flat.nam",
+    "@k7-core/jester brutal 4x12/08 Big Bubba.wav",
+    "@k7-core/darwins cat 4x12/4x12-closed.wav",
+    "own.nam",
+  ];
+
+  it("lists every model at one level, its folder as a prefix, no library", () => {
+    expect(buildAssetTree(LIB, "model").map((n) => n.label)).toEqual([
+      "fender super reverb/flat",
+      "own",
+      "two rocks/overdrive",
+    ]);
+  });
+
+  it("lists the cabinets the same way, and keeps the full path as the entry", () => {
+    const t = buildAssetTree(LIB, "ir");
+    expect(t.map((n) => n.label)).toEqual([
+      "darwins cat 4x12/4x12-closed",
+      "jester brutal 4x12/08 Big Bubba",
+    ]);
+    expect(t.every((n) => !n.children)).toBe(true);
+    expect(t[0].entry).toBe("@k7-core/darwins cat 4x12/4x12-closed.wav");
+  });
+
+  it("searches with the same labels", () => {
+    expect(searchAssets(LIB, "ir", "bubba")[0]?.label).toBe(
+      "jester brutal 4x12/08 Big Bubba",
+    );
   });
 });
 
@@ -94,7 +128,7 @@ describe("the model badge", () => {
 
   it("is on every model leaf, in the tree and in the search", () => {
     const files = ["amps/plexi.nam", "amps/plexi.json"];
-    const leaves = buildAssetTree(files, "model")[0].children ?? [];
+    const leaves = buildAssetTree(files, "model");
     const badges = (nodes: { badge?: string }[]) =>
       nodes.map((n) => n.badge).sort();
     expect(badges(leaves)).toEqual(["AIDA", "NAM"]);
