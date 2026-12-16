@@ -5,6 +5,7 @@ mod audition;
 mod comp;
 mod distinct;
 mod doc;
+mod feel;
 mod id;
 mod paths;
 mod pattern;
@@ -21,6 +22,7 @@ pub use doc::{
     ClipDoc, ClipKind, CompMark, CrossfadeMark, EventDoc, NestDoc, NoteDoc, PatternPlugin, Plays, TimelineDoc,
     TimelineLaneDoc, WarpDoc,
 };
+pub use feel::{FEEL_DEFAULT_VEL, apply_feel};
 pub use id::{NEST_SEP, js_min, js_number, placement_id, timeline_lane_id};
 pub use paths::{AudioPaths, audio_paths};
 pub use pattern::{

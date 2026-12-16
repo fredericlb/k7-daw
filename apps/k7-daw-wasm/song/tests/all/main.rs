@@ -24,6 +24,7 @@ mod chain_nodes;
 mod chain_project;
 mod clips_audio_def;
 mod clips_comp;
+mod clips_feel;
 mod clips_hostile;
 mod clips_ids_warp;
 mod clips_js_number;

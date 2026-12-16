@@ -78,6 +78,28 @@ every note you press, through the track's own instrument.
 notes([t(0).d(1).k(60), t(1).d(1).k(62), t(2).d(1).k(64), t(3).d(1).k(65)])
 ```
 
+### feel — playing the notes like a player
+
+Notes written on the grid at one velocity sound sequenced. `feel(...)` plays them with swing, accents and small
+variations of timing and velocity, without touching the notes in the file: the piano roll still shows what you
+wrote, and deleting the line brings the straight version back.
+
+```k7x schema=Sequence
+notes([t(0).d(0.5).k(42), t(0.5).d(0.5).k(42), t(1).d(0.5).k(42), t(1.5).d(0.5).k(42)])
+feel(swing(0.58).grid("1/16").timing(8).velocity(0.12).accents("light"))
+// swing(0.58)     — 0.5 is straight, 0.66 is a shuffle; delays every second step of the grid (0.5 … 0.75)
+// grid("1/16")    — the step swing works on: "1/8" or "1/16" (the default)
+// timing(8)       — how far, in ms, a note may land either side of where it is written (0 … 50)
+// push(-5)        — every note earlier (negative, ahead of the beat) or later (laid back), in ms (-50 … 50)
+// velocity(0.12)  — how far a velocity may move either way (0 … 0.5)
+// accents("light") — the downbeat louder, the steps between the beats softer: "none", "light" or "strong"
+```
+
+Every key is optional. The variations are not random: the same sequence plays the same way every time and on every
+device, and adding a note does not move the others. Under a feel, a note that says nothing about velocity plays at
+0.8 instead of full, so the accents and the variations have room above it. A project holding a feel is written at
+format level 6, which an older k7 asks to be updated to open.
+
 ## curves/<id>.k7x — LFO
 
 An automation curve. An LFO is generated: shape, frequency in cycles per BAR, optional phase. `polarity` decides how a module's automation maps it — unipolar sweeps the parameter's whole range, bipolar rides ± half a range around wherever the knob sits. `amplitude`, on every kind of curve, scales that: 0.5 sweeps half the range, or rides a quarter of it either side. `duration` stops an LFO that long after it starts — a length like `"2:0"` (two bars) — and the knob stays where it stopped; with a condition that retriggers it, every restart runs that long again. `cut` keeps one half of what the curve puts out: `positive` drops everything below 0, so a bipolar curve only ever pushes the knob up from where it sits; `negative` drops everything above 0, so it only pulls it down; `none`, the default, keeps both. A unipolar curve never goes below 0, so on one `positive` changes nothing and `negative` leaves it flat. `ui curve` opens an editor that writes all of these for you; `ui curve <id>` opens it on that curve.

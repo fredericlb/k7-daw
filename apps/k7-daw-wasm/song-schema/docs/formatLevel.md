@@ -27,6 +27,7 @@ Absent means level 1, and a new project is written without the key.
 | 3 | a picture lane as a `@meta/picture-track` node, where level 2 looks for `video_tracks/` and `layers:` ([picture.md](../../verbs/docs/picture/picture.md)) | the picture lane verbs, once a project holds none of the older shape |
 | 4 | a picture lane SOUNDING on its own `#audio` half, where level 3 plays a shot's sound only through a `video_source:` lane ([videoSound.md](../../song/docs/videoSound.md)) | `picture sound` |
 | 5 | a video's sound being what feeds `RENDER#audio`, where level 4 exports the mix whatever is wired — a narrowed meaning: unwired is silent ([videoOutputs.md](../../song/docs/videoOutputs.md)) | `@studio/song`'s `videoOutputs.ts` (`ensureRenderSound`) at open and at `project surface new viewport`, once it has wired the mix in, and the `video` scaffold |
+| 6 | a sequence's `feel(...)`, a key level 5 refuses ([feel.md](../../song/docs/feel.md)) | the file service, when a sequence with a feel is written, and at every project open |
 
 The stamp is best-effort, like the video run a viewport gains at open: a root that will not read
 is left alone, and the next write or open tries again. The open is what catches a file that arrived

@@ -3,6 +3,7 @@
 
 use super::Check;
 use super::de::{DeError, from_map};
+use super::feel::Feel;
 use super::notes::Notes;
 use super::scalar::{
     AtLeast2, CAPTION_EXTS, CaptionSource, IMAGE_EXTS, MidiKey, NonEmpty, NonNeg, PictureSource, Pos, SeqEdge,
@@ -36,6 +37,8 @@ pub struct Sequence {
     pub to: Option<SeqEdge>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub use_rack: Option<NonEmpty>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub feel: Option<Feel>,
 }
 
 impl Check for Sequence {}

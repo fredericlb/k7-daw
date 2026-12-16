@@ -96,14 +96,14 @@ fn a_refusal_lists_its_own_findings_only() {
 #[test]
 fn a_newer_format_carries_its_levels_and_sits_on_the_format_line() {
     let files = [
-        ("project.k7x", "project({ tempo: 120 })\nformat(6)\n"),
+        ("project.k7x", "project({ tempo: 120 })\nformat(7)\n"),
         ("graph.k7x", "modules({})\n"),
     ];
     let src = world(&files);
     let c = compile(&src, &mut Cache::new(), &request()).expect("a compile");
     let e = project_errors(&src, &mut Cache::new(), &request(), &c, None).expect("errors");
     let levels = e.format_too_new.expect("the levels");
-    assert_eq!((levels.file_level, levels.build_level), (6, 5));
+    assert_eq!((levels.file_level, levels.build_level), (7, 6));
     assert_eq!(e.errors.len(), 1);
     assert_eq!(
         (e.diagnostics[0].file.as_str(), e.diagnostics[0].line),
@@ -119,7 +119,7 @@ fn a_newer_format_with_no_graph_is_still_update_k7() {
     assert!(c.engine.as_ref().is_err_and(|f| f.format_too_new));
     let e = project_errors(&src, &mut Cache::new(), &request(), &c, None).expect("errors");
     let levels = e.format_too_new.expect("the levels");
-    assert_eq!((levels.file_level, levels.build_level), (999, 5));
+    assert_eq!((levels.file_level, levels.build_level), (999, 6));
 }
 
 // 639, jsdspGraph.test.ts: a jsdsp module whose graph does not build is in /project-errors with `errors` empty, and again from the held document.

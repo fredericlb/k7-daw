@@ -732,7 +732,7 @@ export const CURVE_CUTS = ["none", "positive", "negative"] as const;
 export const ADSR_DEFAULT_LEVEL = 0.5;
 
 /** The project format this k7 reads and writes: a root above it is refused. */
-export const FORMAT_LEVEL = 5;
+export const FORMAT_LEVEL = 6;
 
 /** What this k7 can run: a library whose `requires` is above it is refused. */
 export const LIBRARY_LEVEL = 2;

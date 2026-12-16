@@ -13,7 +13,7 @@ fn head(files: &[(&str, &str)]) -> Head {
 #[test]
 fn refuses_a_newer_root_before_any_schema() {
     // projectFormat.test.ts: refuses a newer root (validate true and false).
-    let h = head(&[("project.k7x", "format(6)\nproject({ tempo: 120 })\n")]);
+    let h = head(&[("project.k7x", "format(7)\nproject({ tempo: 120 })\n")]);
     assert!(h.format_too_new);
     assert_eq!((h.findings[0].file.as_str(), h.findings[0].line), ("project.k7x", 1));
     assert!(h.markers.is_empty());
@@ -22,7 +22,7 @@ fn refuses_a_newer_root_before_any_schema() {
 #[test]
 fn refuses_a_newer_root_whose_later_syntax_this_build_cannot_parse() {
     // projectFormat.test.ts: refuses a newer root whose later syntax this build cannot parse.
-    let text = "// the level is on line two\nformat(6)\nproject(tempo => 120)\n";
+    let text = "// the level is on line two\nformat(7)\nproject(tempo => 120)\n";
     assert!(k7x::parse_tree(text, &k7x::Bump::new()).is_err());
     let h = head(&[("project.k7x", text)]);
     assert!(h.format_too_new);
@@ -32,11 +32,11 @@ fn refuses_a_newer_root_whose_later_syntax_this_build_cannot_parse() {
 #[test]
 fn names_the_level_in_the_message_and_the_file() {
     // projectFormat.test.ts: names the file and both levels.
-    let h = head(&[("project.k7x", "format(7)\n")]);
+    let h = head(&[("project.k7x", "format(8)\n")]);
     let root = h.root.expect("a root");
     let too_new = root.too_new.as_ref().expect("refused");
-    assert_eq!(too_new.level, 7);
-    assert!(h.findings[0].message.contains("format 7") && h.findings[0].message.contains("format 5"));
+    assert_eq!(too_new.level, 8);
+    assert!(h.findings[0].message.contains("format 8") && h.findings[0].message.contains("format 6"));
 }
 
 #[test]

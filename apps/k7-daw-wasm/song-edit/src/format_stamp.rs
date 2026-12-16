@@ -2,7 +2,7 @@
 // A reader would get wrong that this is best-effort: a project that will not read still opens, and the next open tries again.
 
 use crate::chain_item_edit::lane_folder;
-use crate::format_level::{FORMAT_KEY, SECONDS_START_LEVEL, format_level_of_text};
+use crate::format_level::{FEEL_LEVEL, FORMAT_KEY, SECONDS_START_LEVEL, format_level_of_text};
 use crate::fs::Fs;
 use crate::module_io::{entity_file_for, entity_files};
 use crate::paths::join;
@@ -80,4 +80,20 @@ pub fn stamp_format_for_seconds(fs: &mut dyn Fs, dir: &str) -> bool {
         .iter()
         .any(|(_, f)| ws_data(fs, &f.path).is_ok_and(|d| holds_seconds_starts(&d)));
     needs && stamp_format_level(fs, dir, SECONDS_START_LEVEL)
+}
+
+/// Whether a sequence file's data plays its notes with a `feel`.
+#[must_use]
+pub fn holds_feel(data: &Value) -> bool {
+    matches!(data, Value::Map(_)) && data.get("feel").is_some()
+}
+
+/// Stamp the level a feel needs when any sequence of `dir` has one: what an OPEN runs.
+pub fn stamp_format_for_feel(fs: &mut dyn Fs, dir: &str) -> bool {
+    let files = entity_files(fs, &join(&[dir, "sequences"]), "sequences");
+    // A file that will not read is reported by the compile, not here.
+    let needs = files
+        .iter()
+        .any(|(_, f)| ws_data(fs, &f.path).is_ok_and(|d| holds_feel(&d)));
+    needs && stamp_format_level(fs, dir, FEEL_LEVEL)
 }

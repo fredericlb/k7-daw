@@ -2125,7 +2125,7 @@
    4,
    "insert"
   ],
-  "e": "project.k7x: this project was written by a newer k7 (format 9); this k7 reads format 5 — update k7 to open it",
+  "e": "project.k7x: this project was written by a newer k7 (format 9); this k7 reads format 6 — update k7 to open it",
   "after": {
    "project.k7x": "format(9)\nproject({ name: \"t\" })\n"
   }
@@ -2142,7 +2142,7 @@
    4,
    "insert"
   ],
-  "e": "project.k7x: this project was written by a newer k7 (format 7); this k7 reads format 5 — update k7 to open it",
+  "e": "project.k7x: this project was written by a newer k7 (format 7); this k7 reads format 6 — update k7 to open it",
   "after": {
    "project.k7x": "project({ name: \"t\" })\nformat(7)\n"
   }
@@ -2258,15 +2258,15 @@
  {
   "name": "a newer format refuses",
   "files": {
-   "project.k7x": "format(6)\nproject({ tempo: 60 })\n"
+   "project.k7x": "format(7)\nproject({ tempo: 60 })\n"
   },
   "fn": "songTempo",
   "args": [
    "$DIR"
   ],
-  "e": "project.k7x: this project was written by a newer k7 (format 6); this k7 reads format 5 — update k7 to open it",
+  "e": "project.k7x: this project was written by a newer k7 (format 7); this k7 reads format 6 — update k7 to open it",
   "after": {
-   "project.k7x": "format(6)\nproject({ tempo: 60 })\n"
+   "project.k7x": "format(7)\nproject({ tempo: 60 })\n"
   }
  },
  {

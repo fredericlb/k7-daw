@@ -2,6 +2,7 @@
 // A reader would get wrong the units: `start` and `loop` are 1-based positions, the rest 0-based durations; after compile/clips.ts.
 
 use super::doc::{ClipDoc, ClipKind, EventDoc, NoteDoc};
+use super::feel::{FEEL_DEFAULT_VEL, apply_feel};
 use super::id::{js_max, js_min, js_number, placement_id};
 use super::placer::{Materials, Sink};
 use super::warp::read_clip_warp;
@@ -233,7 +234,9 @@ impl Cx<'_> {
 
     fn sequence(&self, p: &Placement, base: ClipDoc, seq: &Sequence, loops: f64) -> ClipDoc {
         let g = self.grid;
-        let notes: Vec<NoteDoc> = seq
+        // A feel plays an unwritten velocity below full, so its accents and spread have room above it.
+        let default_vel = if seq.feel.is_some() { FEEL_DEFAULT_VEL } else { 1.0 };
+        let mut notes: Vec<NoteDoc> = seq
             .notes
             .0
             .iter()
@@ -241,7 +244,7 @@ impl Cx<'_> {
                 time: n.t.0,
                 duration: n.d.0,
                 key: n.k.0,
-                vel: n.v.map_or(1.0, |v| v.0),
+                vel: n.v.map_or(default_vel, |v| v.0),
                 channel: 0,
                 rel: 1.0,
                 repeat: n.repeat.map(|r| r.0),
@@ -268,6 +271,9 @@ impl Cx<'_> {
         let w_from = js_max(m_from, e_from.unwrap_or(0.0));
         let w_to = js_max(w_from, e_to.map_or(m_to, |t| js_min(m_to, t)));
         let win = w_to - w_from;
+        if let Some(feel) = &seq.feel {
+            apply_feel(&mut notes, feel, &base.name, g, w_from);
+        }
         let stated_to = (seq.to.is_some() || e_to.is_some()) && (w_to - extent).abs() > 1e-9;
         let mut out = base;
         out.kind = ClipKind::Midi;

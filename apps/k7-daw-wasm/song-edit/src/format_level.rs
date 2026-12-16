@@ -1,11 +1,12 @@
 // format_level.rs — the project FORMAT LEVEL as song-schema's formatLevel.ts states it: constants and the level read off raw text.
 // A reader would get wrong that the level is read off the RAW text, before any parse: a newer file may use syntax this build cannot parse.
 
-pub const FORMAT_LEVEL: u32 = 5;
+pub const FORMAT_LEVEL: u32 = 6;
 pub const SECONDS_START_LEVEL: u32 = 2;
 pub const PICTURE_LANE_LEVEL: u32 = 3;
 pub const PICTURE_SOUND_LEVEL: u32 = 4;
 pub const RENDER_AUDIO_LEVEL: u32 = 5;
+pub const FEEL_LEVEL: u32 = 6;
 pub const FORMAT_KEY: &str = "format";
 
 /// JS `\s`: the whitespace set of a regex, which holds U+FEFF and U+00A0 and not U+0085.

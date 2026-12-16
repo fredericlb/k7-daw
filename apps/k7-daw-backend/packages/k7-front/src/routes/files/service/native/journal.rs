@@ -36,6 +36,8 @@ pub(super) const PUT: [(&str, Field); 3] = [
 pub(super) const WEIGHT: usize = 1 << 20;
 /// The level an event `start` written in seconds needs (`SECONDS_START_LEVEL`).
 const SECONDS_START_LEVEL: u32 = 2;
+/// The level a sequence's `feel` needs (`FEEL_LEVEL`).
+const FEEL_LEVEL: u32 = 6;
 
 pub(super) fn error(status: u16, message: &str) -> Response {
     json_answer(status, &json!({ "error": message }))
@@ -197,8 +199,9 @@ fn declared_level(text: &str) -> Option<u32> {
 
 /// Whether a saved `.k7x` may need its project's level raised (1764): the stamp makes the exact answer, this only spares its lock.
 pub(super) fn may_stamp(root: &str, abs: &str, content: &str) -> bool {
-    // A seconds start is a key `start`, so a text without the word places none.
-    if !abs.ends_with(".k7x") || !content.contains("start") {
+    // A seconds start is a key `start` and a feel a key `feel`, so a text with neither word needs no level.
+    let feel = content.contains("feel");
+    if !abs.ends_with(".k7x") || !(feel || content.contains("start")) {
         return false;
     }
     let mut dir = dirname(abs);
@@ -211,7 +214,13 @@ pub(super) fn may_stamp(root: &str, abs: &str, content: &str) -> bool {
     let level = std::fs::read(join(&[&dir, "project.k7x"]))
         .ok()
         .and_then(|b| declared_level(&String::from_utf8_lossy(&b)));
-    level.is_none_or(|n| n < SECONDS_START_LEVEL)
+    level.is_none_or(|n| {
+        n < if feel {
+            FEEL_LEVEL
+        } else {
+            SECONDS_START_LEVEL
+        }
+    })
 }
 
 /// A written `.k7x` that may place an event in seconds raises its project's level, natively, under the account's lock (O2).

@@ -4,6 +4,7 @@
 mod de;
 pub mod desk;
 mod entity;
+mod feel;
 mod finding;
 mod notes;
 mod placement;
@@ -16,6 +17,7 @@ pub mod validate;
 
 pub use de::{DeError, from_map};
 pub use entity::{Align, AudioClip, CaptionClip, CaptionPosition, Clip, Note, OnsetEdits, Sequence, VideoClip, Warp};
+pub use feel::{Accents, Feel, FeelGrid};
 pub use finding::{Finding, Severity, keys, line_col, locate};
 pub use notes::{Notes, expand_notes};
 pub use placement::{
@@ -61,6 +63,11 @@ pub(crate) fn decode_with<T: Check>(
 
 pub(crate) fn decode<T: DeserializeOwned + Check>(file: &str, text: &str) -> Result<T, Finding> {
     decode_with(file, text, from_map::<T>)
+}
+
+/// A `sequences/` file decoded, or its first finding.
+pub fn decode_sequence(file: &str, text: &str) -> Result<Sequence, Finding> {
+    decode(file, text)
 }
 
 pub(crate) fn decode_clip(file: &str, text: &str) -> Result<Clip, Finding> {

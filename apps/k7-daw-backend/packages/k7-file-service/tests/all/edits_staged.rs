@@ -149,6 +149,28 @@ fn the_stamp_raises_format_once() {
     assert!(!stamp_format_at_open(&dir));
 }
 
+// A sequence with a feel raises the level to 6, at the write and at the open; one without leaves it.
+#[test]
+fn a_feel_stamps_its_level() {
+    let s = Scratch::new("e-stamp-feel");
+    let dir = s.dir("w/p.k7");
+    s.file("w/p.k7/project.k7x", "project({ name: \"p\" })\n");
+    let root = s.path("w");
+    let plain = s.file("w/p.k7/sequences/a.k7x", "notes([t(0).d(1).k(60)])\n");
+    assert!(!stamp_format_for(&root, &plain));
+    assert!(!stamp_format_at_open(&dir));
+    let felt = s.file(
+        "w/p.k7/sequences/a.k7x",
+        "notes([t(0).d(1).k(60)])\nfeel(swing(0.6))\n",
+    );
+    assert!(stamp_format_for(&root, &felt));
+    let project = || std::fs::read_to_string(format!("{dir}/project.k7x")).unwrap();
+    assert!(project().contains("format(6)"));
+    s.file("w/p.k7/project.k7x", "project({ name: \"p\" })\n");
+    assert!(stamp_format_at_open(&dir));
+    assert!(project().contains("format(6)"));
+}
+
 // A copy renamed keeps its source on the disk, and the name it had is gone.
 #[test]
 fn a_copy_renamed_keeps_its_source() {

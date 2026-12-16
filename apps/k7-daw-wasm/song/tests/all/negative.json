@@ -117,7 +117,7 @@
   "ts": true,
   "mem": true,
   "files": {
-   "project.k7x": "format(6)\nproject(tempo => 120)\n",
+   "project.k7x": "format(7)\nproject(tempo => 120)\n",
    "clips/ok.k7x": "source(\"a.wav\")\n"
   },
   "expect": {

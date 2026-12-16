@@ -12,7 +12,7 @@ use song_schema::{TimeSig, is_timecode, parse_position};
 use std::fmt;
 
 /// The project format this k7 reads and writes (song-schema's formatLevel.ts holds the history).
-pub const FORMAT_LEVEL: u64 = 5;
+pub const FORMAT_LEVEL: u64 = 6;
 
 /// The click's default level and the bars of count-in, which the TypeScript keeps in engine-protocol and project.ts.
 /// The click's level when `settings.k7x` names none: Tracktion's own default.
