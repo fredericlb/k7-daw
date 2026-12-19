@@ -1,5 +1,6 @@
 // crates.mjs — the one list of the repo's Rust workspaces and their members, read from the tracked Cargo.toml files (docs/rust-builds.md).
-// `node scripts/agent/crates.mjs workspaces` prints their folders; `plan` prints how the browser's workspace is checked.
+// `node scripts/agent/crates.mjs workspaces` prints their folders; `plan [-p a -p b …]` prints how the browser's workspace is checked,
+// over the whole workspace or only the named members (mac-checks.sh --narrow passes affected-crates.mjs's list).
 // What a reader gets wrong: nothing lists a crate by hand; a new one is checked once a workspace names it as a member.
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
@@ -73,14 +74,15 @@ const packageName = (root, dir) =>
     /^name\s*=\s*"([^"]+)"/m,
   )?.[1];
 
-/** One run over the whole browser workspace for clippy and one for the tests, then what a member needs on its own. */
-export function plan(root = ROOT) {
+/** One run over the browser workspace (or the `only` members) for clippy and one for the tests, then what a member needs on its own. */
+export function plan(root = ROOT, only = null) {
   const lint = [];
   const test = [];
   const also = [];
   const wasm = [];
   for (const dir of members(BROWSER, root)) {
     const name = packageName(root, dir);
+    if (only && !only.has(name)) continue;
     const features = table(read(root, dir, "Cargo.toml"), "features");
     const x = EXTRA[dir] ?? {};
     if (/^ts\s*=/m.test(features)) lint.push(`${name}/ts`);
@@ -91,16 +93,26 @@ export function plan(root = ROOT) {
     if (x.also) also.push({ name, features: x.also });
     if (x.wasm) wasm.push({ name, flags: x.wasm, build: x.build === true });
   }
-  return { lint, test, also, wasm };
+  const select = only
+    ? [...only].sort().map((n) => `-p ${n}`)
+    : ["--workspace"];
+  return { select: select.join(" "), lint, test, also, wasm };
+}
+
+/** The member names of a `-p a -p b` list, or null for the whole workspace. */
+export function selection(args) {
+  if (!args.length || args.includes("--workspace")) return null;
+  return new Set(args.filter((_a, i) => args[i - 1] === "-p"));
 }
 
 /** The plan as the shell reads it: `kind|package|cargo flags|build`. */
 export function planLines(p = plan()) {
   const features = (list) =>
     list.length ? `--features ${list.join(",")}` : "";
+  const sel = p.select ?? "--workspace";
   return [
-    `lint||${features(p.lint)}|`,
-    `test||${features(p.test)}|`,
+    `lint||${`${sel} ${features(p.lint)}`.trim()}|`,
+    `test||${`${sel} ${features(p.test)}`.trim()}|`,
     ...p.also.map((a) => `also|${a.name}|--features ${a.features}|`),
     ...p.wasm.map((w) => `wasm|${w.name}|${w.flags}|${w.build ? "1" : ""}`),
   ];
@@ -109,7 +121,10 @@ export function planLines(p = plan()) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const what = process.argv[2];
   if (what === "workspaces") console.log(workspaces().join("\n"));
-  else if (what === "plan") console.log(planLines().join("\n"));
+  else if (what === "plan")
+    console.log(
+      planLines(plan(ROOT, selection(process.argv.slice(3)))).join("\n"),
+    );
   else {
     console.error("usage: crates.mjs workspaces|plan");
     process.exit(2);

@@ -30,5 +30,5 @@ fi
 [[ " $areas " == *" browser "* ]] || { echo "win-clippy: clean (no browser crate touched)"; exit 0; }
 lint="$(cd "$root" && node scripts/agent/crates.mjs plan | awk -F'|' '$1 == "lint" { print $3 }')"
 # shellcheck disable=SC2086 # the plan's flags are one word each
-(cd "$root/apps/k7-daw-wasm" && cargo clippy "${win[@]}" --workspace $lint -- -D warnings)
+(cd "$root/apps/k7-daw-wasm" && cargo clippy "${win[@]}" $lint -- -D warnings)
 echo "win-clippy: clean"

@@ -14,7 +14,9 @@ import {
   manifests,
   members,
   plan,
+  planLines,
   ROOT,
+  selection,
   workspaces,
 } from "./crates.mjs";
 
@@ -58,6 +60,22 @@ test("the plan lints every `ts` feature and checks the wasm builds", () => {
   assert.ok(lint.includes("song/ts"));
   assert.ok(lint.includes("waveform/encode"));
   assert.ok(wasm.some((w) => w.name === "song" && w.build));
+});
+
+test("a narrowed plan checks the named members alone, their own features and wasm builds with them", () => {
+  const only = selection(["-p", "git-rules", "-p", "song"]);
+  const p = plan(ROOT, only);
+  assert.equal(p.select, "-p git-rules -p song");
+  assert.ok(p.lint.includes("song/ts") && !p.lint.includes("verbs/ts"));
+  assert.deepEqual(
+    p.wasm.map((w) => w.name),
+    ["song"],
+  );
+  assert.deepEqual(p.also, []);
+  assert.match(planLines(p)[0], /^lint\|\|-p git-rules -p song --features /);
+  assert.equal(selection([]), null);
+  assert.equal(selection(["--workspace"]), null);
+  assert.match(planLines()[1], /^test\|\|--workspace/);
 });
 
 test("a change to any browser crate runs the browser area", () => {

@@ -1,5 +1,6 @@
-// affected-crates.mjs — the backend workspace's crates a branch's own commits touched, plus every member that depends on them.
-// Prints `-p a -p b …` for cargo, nothing when no backend crate is touched, or `--workspace` when it cannot narrow.
+// affected-crates.mjs — a workspace's crates a branch's own commits touched, plus every member that depends on them.
+// `node affected-crates.mjs [backend|browser]` (backend by default) prints `-p a -p b …` for cargo, nothing when none is
+// touched, or `--workspace` when it cannot narrow.
 // The base is K7_CRATES_BASE (gate.sh --milestone passes the last milestone that passed on this branch), else main's merge-base.
 // What a reader gets wrong: a doubt (a workspace file, git or cargo failing) prints `--workspace`; a guess would skip a test.
 import { homedir } from "node:os";
@@ -7,17 +8,28 @@ import { dirname, join, relative, resolve } from "node:path";
 import { branchFiles, run, wideFiles } from "./branch-files.mjs";
 
 const WIDE = "--workspace";
+// Each workspace's folder, and the files beyond branch-files.mjs's WIDE that change every one of its crates.
+const WORKSPACES = {
+  backend: { dir: "apps/k7-daw-backend", wide: [] },
+  browser: {
+    dir: "apps/k7-daw-wasm",
+    wide: ["apps/k7-daw-wasm/Cargo.toml", "apps/k7-daw-wasm/Cargo.lock"],
+  },
+};
 // A crate's own tests, benches and generators: a change there is the crate's alone, no dependent reads them.
 const testOnly = (name, rest) =>
   rest.startsWith("tests/") ||
   rest.startsWith("benches/") ||
   (name === "k7-file-service" && rest.startsWith("js/"));
 
-function main() {
+function main(which) {
   const root = run("git", ["rev-parse", "--show-toplevel"]).trim();
-  const ws = resolve(root, "apps/k7-daw-backend");
+  const { dir, wide } = WORKSPACES[which];
+  const ws = resolve(root, dir);
   const files = branchFiles(root);
   if (wideFiles(files).length > 0) return WIDE;
+  if (files.some((f) => wide.some((w) => f === w || f.startsWith(w))))
+    return WIDE;
   // cargo metadata writes target/.rustc_info.json; keep it out of the tree (gate.sh refuses one).
   const meta = JSON.parse(
     run("cargo", ["metadata", "--format-version", "1", "--no-deps"], ws, {
@@ -67,7 +79,9 @@ function main() {
 
 let out;
 try {
-  out = main();
+  const which = process.argv[2] ?? "backend";
+  if (!WORKSPACES[which]) throw new Error(`unknown workspace ${which}`);
+  out = main(which);
 } catch {
   out = WIDE;
 }
