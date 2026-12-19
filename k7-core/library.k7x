@@ -1,4 +1,4 @@
 name("k7-core")
-version(15)
+version(16)
 requires(3)
-notes("The reverb defaults to Dragonfly Hall, one of four Dragonfly reverbs built into the engine; needs level 3.")
+notes("Channel strips per instrument family under chains/strips/ (drums, bass, keys, pad, lead, vocals, guitar), loaded on a lane by `track strip`; the reverb defaults to Dragonfly Hall; needs level 3.")

@@ -1,0 +1,15 @@
+// Drums — a channel strip for a kit: the box taken out of the shells, the attack lifted, the hits held together and driven through an API-style channel.
+// Loaded on a lane by `track strip <track> @k7-core/strips/drums`: its modules are copied after the lane's own, ids and all fresh.
+
+steps([
+  id("1f6edd13-5467-4001-82cc-aebca21ab3c4").extends("@k7-core/audio/eq").engine("parametric").engines({
+    parametric: { params: { "Low Freq": 70, "Low Gain": 2, "Low Mid Freq": 400, "Low Mid Gain": -3, "High Mid Freq": 5000, "High Mid Gain": 2, "High Freq": 10000, "High Gain": 1.5 } },
+  }),
+  id("4adfb300-e878-4620-bb09-9b96159bdcd9").extends("@k7-core/audio/compressor").output_volume(3).engine("tracktion").engines({
+    tracktion: { params: { Threshold: 0.35, Ratio: 0.75, Attack: 10, Release: 80 } },
+  }),
+  id("e6964f76-3511-4cf5-ac77-e7173c28e71b").extends("@k7-core/audio/channel-saturator").engine("channel-7").engines({
+    "channel-7": { params: { "Console Type": 0.5, Drive: 0.2 } },
+  }),
+  to([chain("@out")]),
+])

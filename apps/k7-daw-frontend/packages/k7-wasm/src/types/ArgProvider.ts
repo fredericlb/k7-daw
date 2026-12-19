@@ -12,6 +12,7 @@ export type ArgProvider =
   | "moduleEngines"
   | "clipTargets"
   | "chains"
+  | "strips"
   | "curves"
   | "modules"
   | "nodes"

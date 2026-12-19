@@ -46,6 +46,10 @@ pub fn ask(name: &str, ctx: &mut Ctx) -> Answer {
         "pictureLanes" => picture_lanes(ctx),
         "clipTargets" => clip_targets(ctx),
         "chains" => chains(ctx),
+        "strips" => files::library_chains(ctx)
+            .into_iter()
+            .filter(|c| c.contains("/strips/"))
+            .collect(),
         "curves" => files::curves(ctx),
         "surfaceTypes" => crate::verbs::project_more::SURFACE_TYPES.map(str::to_owned).to_vec(),
         "sequenceFiles" => files::sequence_files(ctx),

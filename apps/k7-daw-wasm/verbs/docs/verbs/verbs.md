@@ -190,6 +190,20 @@ project is refused: the grouping IS a subchain, and a splice there would be `nod
 nothing is deleted. It is a chain project's verb, since the flag lives on a chain file. `track unhide`
 is typed rather than offered on a menu — a hidden lane is on no screen to right-click.
 
+## `track strip` loads a channel strip, copied
+
+`track strip <track> <chain>` copies a library chain's modules into the lane's chain file, after the
+lane's own modules and before its sends. The strips per instrument family are k7-core's
+`chains/strips/` (drums, bass, keys, pad, lead, vocals, guitar), and a bare family name finds one.
+
+| choice | why |
+|---|---|
+| the modules are copied under fresh ids, never referenced | a strip is a starting point the lane then tunes, and a referenced one would retune every lane that loaded it |
+| appended, never replacing what the lane holds | the lane's modules may be tuned by hand, and nothing marks which ones an earlier strip brought |
+| before the sends | a send carries the lane as it is heard, strip included, to the shared reverbs |
+| a lane chain with no `to` gets `to([chain("MIX")])` | where a chain names no destination, the compile puts its last module on a track of its own |
+| one chain file only, no subchain | a strip is one run in series, and a folder chain's graph has no single place to splice |
+
 ## `event comp` and `event take …` — an event's takes
 
 `event comp <track> <at> <take> <from> <to>` plays one take over a span, in SONG positions — not

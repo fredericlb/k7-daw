@@ -610,6 +610,15 @@
   surfaces: [cli]
   menu: [track]
   args: [{ name: track, complete: tracks }, { name: chain, complete: chains }]
+- command: "track strip"
+  sid: track.strip
+  readable:
+    en: "Load a channel strip on a track"
+    fr: "Charger une tranche sur une piste"
+  help: "copy a library chain's modules into a track's chain, after its own and before its sends (e.g. track strip bass @k7-core/strips/bass)"
+  surfaces: [cli]
+  menu: [track]
+  args: [{ name: track, complete: tracks }, { name: strip, complete: strips }]
 - command: "clip process"
   sid: clip.process
   readable:

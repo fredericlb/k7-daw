@@ -94,7 +94,7 @@ layout("split")
     ),
 ];
 
-/// The arrangement's chain files: the `hall` and `plate` buses, lanes `melody`, `pad`, `kit`, `live`, the synths of the first two, the master run; ids 1 to 9 are minted, the first one kept by no file.
+/// The arrangement's chain files: the `hall` and `plate` buses, lanes `melody`, `pad`, `kit`, `live`, the synths of the first two, each lane's strip, the master run; ids 1 to 17 are minted, the first one kept by no file.
 pub const ARRANGEMENT_CHAINS: &[(&str, &str)] = &[
     (
         "chains/hall.k7x",
@@ -119,7 +119,19 @@ pub const ARRANGEMENT_CHAINS: &[(&str, &str)] = &[
     (
         "chains/kit.k7x",
         r####"start(true)
-steps([id("<id4>").track("kit")])
+steps([
+  id("<id4>").track("kit"),
+  id("<id15>").extends("@k7-core/audio/eq").engine("parametric").engines({
+    parametric: { params: { "Low Freq": 70, "Low Gain": 2, "Low Mid Freq": 400, "Low Mid Gain": -3, "High Mid Freq": 5000, "High Mid Gain": 2, "High Freq": 10000, "High Gain": 1.5 } },
+  }),
+  id("<id16>").extends("@k7-core/audio/compressor").output_volume(3).engine("tracktion").engines({
+    tracktion: { params: { Threshold: 0.35, Ratio: 0.75, Attack: 10, Release: 80 } },
+  }),
+  id("<id17>").extends("@k7-core/audio/channel-saturator").engine("channel-7").engines({
+    "channel-7": { params: { "Console Type": 0.5, Drive: 0.2 } },
+  }),
+  to([chain("MIX")]),
+])
 "####,
     ),
     (
@@ -140,6 +152,15 @@ steps([to([chain("OUT")])])
 steps([
   id("<id2>").track("melody"),
   id("<id6>").extends("@workspace/instruments/synth"),
+  id("<id10>").extends("@k7-core/audio/eq").engine("parametric").engines({
+    parametric: { params: { "Low Freq": 150, "Low Gain": -5, "Low Mid Freq": 350, "Low Mid Gain": -2, "High Mid Freq": 3000, "High Mid Gain": 2.5 } },
+  }),
+  id("<id11>").extends("@k7-core/audio/compressor").output_volume(2).engine("tracktion").engines({
+    tracktion: { params: { Threshold: 0.45, Ratio: 0.667, Attack: 15, Release: 120 } },
+  }),
+  id("<id12>").extends("@k7-core/audio/channel-saturator").engine("channel-7").engines({
+    "channel-7": { params: { "Console Type": 1, Drive: 0.15 } },
+  }),
   to([chain("MIX").level(1), chain("plate").level(0.25), chain("hall").level(0.2)]),
 ])
 "####,
@@ -150,6 +171,12 @@ steps([
 steps([
   id("<id3>").track("pad"),
   id("<id7>").extends("@workspace/instruments/synth"),
+  id("<id13>").extends("@k7-core/audio/eq").engine("parametric").engines({
+    parametric: { params: { "Low Freq": 200, "Low Gain": -6, "Mid Freq": 1000, "Mid Gain": -1.5, "High Mid Freq": 3500, "High Mid Gain": -2 } },
+  }),
+  id("<id14>").extends("@k7-core/audio/compressor").output_volume(2).engine("tracktion").engines({
+    tracktion: { params: { Threshold: 0.4, Ratio: 0.5, Attack: 50, Release: 300 } },
+  }),
   to([chain("MIX").level(1), chain("hall").level(0.35)]),
 ])
 "####,
@@ -197,7 +224,7 @@ events([ref("sample").start(0).length(6).from(0)])
     ),
 ];
 
-/// The video archetype's chain files: the arrangement's, one id later, with the `main` lane and the picture's run; ids 1 to 11 are minted, the first two kept by no file.
+/// The video archetype's chain files: the arrangement's, two ids later, with the `main` lane and the picture's run; ids 1 to 19 are minted, the first two kept by no file.
 pub const VIDEO_CHAINS: &[(&str, &str)] = &[
     (
         "chains/hall.k7x",
@@ -222,7 +249,19 @@ pub const VIDEO_CHAINS: &[(&str, &str)] = &[
     (
         "chains/kit.k7x",
         r####"start(true)
-steps([id("<id5>").track("kit")])
+steps([
+  id("<id5>").track("kit"),
+  id("<id17>").extends("@k7-core/audio/eq").engine("parametric").engines({
+    parametric: { params: { "Low Freq": 70, "Low Gain": 2, "Low Mid Freq": 400, "Low Mid Gain": -3, "High Mid Freq": 5000, "High Mid Gain": 2, "High Freq": 10000, "High Gain": 1.5 } },
+  }),
+  id("<id18>").extends("@k7-core/audio/compressor").output_volume(3).engine("tracktion").engines({
+    tracktion: { params: { Threshold: 0.35, Ratio: 0.75, Attack: 10, Release: 80 } },
+  }),
+  id("<id19>").extends("@k7-core/audio/channel-saturator").engine("channel-7").engines({
+    "channel-7": { params: { "Console Type": 0.5, Drive: 0.2 } },
+  }),
+  to([chain("MIX")]),
+])
 "####,
     ),
     (
@@ -249,6 +288,15 @@ steps([to([chain("OUT").level(1), chain("RENDER").port("audio").level(1)])])
 steps([
   id("<id3>").track("melody"),
   id("<id8>").extends("@workspace/instruments/synth"),
+  id("<id12>").extends("@k7-core/audio/eq").engine("parametric").engines({
+    parametric: { params: { "Low Freq": 150, "Low Gain": -5, "Low Mid Freq": 350, "Low Mid Gain": -2, "High Mid Freq": 3000, "High Mid Gain": 2.5 } },
+  }),
+  id("<id13>").extends("@k7-core/audio/compressor").output_volume(2).engine("tracktion").engines({
+    tracktion: { params: { Threshold: 0.45, Ratio: 0.667, Attack: 15, Release: 120 } },
+  }),
+  id("<id14>").extends("@k7-core/audio/channel-saturator").engine("channel-7").engines({
+    "channel-7": { params: { "Console Type": 1, Drive: 0.15 } },
+  }),
   to([chain("MIX").level(1), chain("plate").level(0.25), chain("hall").level(0.2)]),
 ])
 "####,
@@ -259,6 +307,12 @@ steps([
 steps([
   id("<id4>").track("pad"),
   id("<id9>").extends("@workspace/instruments/synth"),
+  id("<id15>").extends("@k7-core/audio/eq").engine("parametric").engines({
+    parametric: { params: { "Low Freq": 200, "Low Gain": -6, "Mid Freq": 1000, "Mid Gain": -1.5, "High Mid Freq": 3500, "High Mid Gain": -2 } },
+  }),
+  id("<id16>").extends("@k7-core/audio/compressor").output_volume(2).engine("tracktion").engines({
+    tracktion: { params: { Threshold: 0.4, Ratio: 0.5, Attack: 50, Release: 300 } },
+  }),
   to([chain("MIX").level(1), chain("hall").level(0.35)]),
 ])
 "####,

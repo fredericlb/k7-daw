@@ -1,0 +1,15 @@
+// Bass — a channel strip for a bass: the mud under the notes cut, the growl that lets it read on small speakers lifted, its level held steady and warmed through a Neve-style channel.
+// Loaded on a lane by `track strip <track> @k7-core/strips/bass`: its modules are copied after the lane's own, ids and all fresh.
+
+steps([
+  id("c3787ccd-f198-4a9a-89fe-426472a5c50a").extends("@k7-core/audio/eq").engine("parametric").engines({
+    parametric: { params: { "Low Freq": 35, "Low Gain": -4, "Low Mid Freq": 250, "Low Mid Gain": -2, "High Mid Freq": 800, "High Mid Gain": 2, "High Freq": 5000, "High Gain": -3 } },
+  }),
+  id("63c4e90f-e67a-4fd6-8c08-c3e898d2d376").extends("@k7-core/audio/compressor").output_volume(3).engine("tracktion").engines({
+    tracktion: { params: { Threshold: 0.3, Ratio: 0.75, Attack: 20, Release: 120 } },
+  }),
+  id("4db800ef-4a22-4c28-80a7-fdff2a6f9eac").extends("@k7-core/audio/channel-saturator").engine("channel-7").engines({
+    "channel-7": { params: { "Console Type": 0, Drive: 0.3 } },
+  }),
+  to([chain("@out")]),
+])

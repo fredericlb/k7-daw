@@ -65,6 +65,7 @@ mod track_chain_copy;
 mod track_dup;
 mod track_group;
 mod track_lane;
+mod track_strip;
 mod transcribe;
 mod transport;
 mod words;
@@ -107,6 +108,7 @@ const TABLE: &[(&str, Handler)] = &[
     ("event.process", event_process::event_process),
     ("clip.process", event_render::clip_process),
     ("track.process", event_render::track_process),
+    ("track.strip", track_strip::track_strip),
     ("selection.consolidate", event_render::selection_consolidate),
     ("clip.warp", clip::clip_warp),
     ("clip.warpRemove", clip::clip_warp_remove),

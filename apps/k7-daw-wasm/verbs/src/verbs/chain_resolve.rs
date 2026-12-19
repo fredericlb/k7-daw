@@ -48,12 +48,12 @@ pub struct ResolvedChain {
 
 /// One chain of a library as the walk found it.
 #[derive(Clone, Debug)]
-struct LibraryChain {
-    ref_: String,
+pub(super) struct LibraryChain {
+    pub(super) ref_: String,
     library: String,
-    path: String,
-    at: String,
-    layout: Layout,
+    pub(super) path: String,
+    pub(super) at: String,
+    pub(super) layout: Layout,
     library_root: String,
 }
 
@@ -108,7 +108,7 @@ fn walk(h: &Host, library: &str, root: &str, out: &mut Vec<LibraryChain>) {
 }
 
 /// `libraryChainDirs`: every library's chains, each ref once (a file's over a folder's), by ref in code points.
-fn library_chains(h: &Host) -> Vec<LibraryChain> {
+pub(super) fn library_chains(h: &Host) -> Vec<LibraryChain> {
     let mut by_ref: BTreeMap<Vec<u16>, LibraryChain> = BTreeMap::new();
     let from = (!h.song_path.is_empty()).then_some(h.song_path.as_str());
     for l in library_family_roots(&*h.fs, &h.env, Family::Chains, from) {
@@ -262,7 +262,7 @@ fn library_chain(h: &mut Host, c: &LibraryChain) -> Result<Steps, String> {
 }
 
 /// `findLibraryChainBy`: by path, then by last segment, the default library first.
-fn find_by<'c>(chains: &'c [LibraryChain], library: Option<&str>, want: &str) -> Option<&'c LibraryChain> {
+pub(super) fn find_by<'c>(chains: &'c [LibraryChain], library: Option<&str>, want: &str) -> Option<&'c LibraryChain> {
     let mut order: Vec<&LibraryChain> = chains
         .iter()
         .filter(|c| library.is_none_or(|l| c.library == l))

@@ -1,0 +1,12 @@
+// Pad — a channel strip for a pad or a string bed: the low end and the presence band both pulled back, so it sits behind the lead, and a slow compressor that glues without pumping.
+// Loaded on a lane by `track strip <track> @k7-core/strips/pad`: its modules are copied after the lane's own, ids and all fresh.
+
+steps([
+  id("04398673-e6d0-42a1-92a1-8f462bd3c282").extends("@k7-core/audio/eq").engine("parametric").engines({
+    parametric: { params: { "Low Freq": 200, "Low Gain": -6, "Mid Freq": 1000, "Mid Gain": -1.5, "High Mid Freq": 3500, "High Mid Gain": -2 } },
+  }),
+  id("e9566552-72d5-48d9-a8cd-5a85d0ce0b0f").extends("@k7-core/audio/compressor").output_volume(2).engine("tracktion").engines({
+    tracktion: { params: { Threshold: 0.4, Ratio: 0.5, Attack: 50, Release: 300 } },
+  }),
+  to([chain("@out")]),
+])

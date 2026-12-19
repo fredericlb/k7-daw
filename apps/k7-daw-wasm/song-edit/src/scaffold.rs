@@ -89,7 +89,7 @@ fn statics(files: &[(&str, &str)]) -> Vec<(String, String)> {
 pub fn project_files(name: &str, new_id: NewId) -> Vec<(String, String)> {
     let mut out = vec![("project.k7x".to_owned(), project_text(name, false))];
     out.extend(statics(ARRANGEMENT));
-    out.extend(with_ids(ARRANGEMENT_CHAINS, 9, new_id));
+    out.extend(with_ids(ARRANGEMENT_CHAINS, 17, new_id));
     out
 }
 
@@ -99,7 +99,7 @@ pub fn video_project_files(name: &str, new_id: NewId) -> Vec<(String, String)> {
     let mut out = vec![("project.k7x".to_owned(), project_text(name, true))];
     out.extend(statics(ARRANGEMENT));
     out.extend(statics(VIDEO_EXTRA));
-    out.extend(with_ids(VIDEO_CHAINS, 11, new_id));
+    out.extend(with_ids(VIDEO_CHAINS, 19, new_id));
     out
 }
 

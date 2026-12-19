@@ -1,0 +1,12 @@
+// Vocals — a channel strip for a voice: the rumble and the boxiness cut, presence and air lifted, a fast 4:1 that keeps every word at the same distance.
+// Loaded on a lane by `track strip <track> @k7-core/strips/vocals`: its modules are copied after the lane's own, ids and all fresh.
+
+steps([
+  id("cb31648b-37cd-4f8f-b805-5b31531612d7").extends("@k7-core/audio/eq").engine("parametric").engines({
+    parametric: { params: { "Low Freq": 100, "Low Gain": -8, "Low Mid Freq": 300, "Low Mid Gain": -2.5, "Low Mid Q": 1.2, "High Mid Freq": 4000, "High Mid Gain": 2, "High Freq": 10000, "High Gain": 3 } },
+  }),
+  id("2fd5091e-68cd-4819-9a7b-85beeb66f1d4").extends("@k7-core/audio/compressor").output_volume(3).engine("tracktion").engines({
+    tracktion: { params: { Threshold: 0.35, Ratio: 0.75, Attack: 5, Release: 100 } },
+  }),
+  to([chain("@out")]),
+])

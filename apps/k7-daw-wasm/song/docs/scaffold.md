@@ -37,8 +37,8 @@ k7 out of the same loader, so "what kind of project is this" has no answers left
 what differs is the screen it declares ([surfaces.md](surfaces.md)).
 
 A scaffolded project is minimal, valid, and immediately playable: one MIDI track (a rising
-C-major scale) through a built-in 4OSC synth to OUT, plus a live Strudel pattern, with two
-shared reverbs the lanes send to (below). Every file
+C-major scale) through a built-in 4OSC synth to OUT, plus a live Strudel pattern, each lane with
+its family's channel strip and two shared reverbs the lanes send to (below). Every file
 carries its mandatory params, so the project loads and plays as-is and doubles as a worked
 example to edit.
 
@@ -58,6 +58,24 @@ send to them at a level rather than carrying a reverb of their own.
 
 `verbs/tests/scaffold_buses.rs` compiles a fresh project against the repository's `k7-core`, then
 against a library without Dragonfly, and pins what each bus plays.
+
+## A channel strip per lane, from its family
+
+Each lane of a timeline archetype carries its family's strip from k7-core's `chains/strips/`: the
+melody the `lead` strip, the pad the `pad` strip, the kit the `drums` strip. The modules are
+written out in the lane's chain file, after the instrument, as `track strip` would copy them
+(`apps/k7-daw-wasm/verbs/docs/verbs/verbs.md`).
+
+| choice | why |
+|---|---|
+| EQ, then compressor, then a console channel where the family wants colour | cleaning before the compressor keeps it from reacting to the boom it would otherwise hold down; the drive goes last so it shapes the levelled signal |
+| the parametric EQ's shelves and bells, no high-pass module | every value reads in Hz and dB, where the high-pass engines take a 0 to 1 knob that names no frequency |
+| the compressor's makeup is the node's `output_volume`, not its `Output gain` | the engine's stage owns a module's levels, and the compile refuses a param that would double them |
+| the strips are copies of the library's files, pinned equal by a test | a new project plays with the library's settings, and a library that retunes a strip leaves the existing projects as they were |
+| the kit's chain says `to([chain("MIX")])` | a chain with no destination has its last module split off onto a track of its own |
+
+`verbs/tests/scaffold_strips.rs` pins each lane's strip against the library file and what the
+engine is sent.
 
 ## `video` is `arrangement` plus picture, by construction
 

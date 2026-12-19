@@ -7,7 +7,7 @@ pub const ARG_CLASSES: [&str; 9] = [
 ];
 
 /// Each provider with its display class and its clue, in the order the catalogue documents them.
-const PROVIDERS: [(&str, &str, &str); 25] = [
+const PROVIDERS: [(&str, &str, &str); 26] = [
     ("tracks", "track", "a track of this project"),
     ("timelines", "file", "a timeline of this project (timelines/)"),
     ("laneTargets", "file", "a timeline of this project, or main"),
@@ -33,6 +33,11 @@ const PROVIDERS: [(&str, &str, &str); 25] = [
         "chains",
         "choice",
         "a chain of this project, or one the médiathèque holds (@k7-core/<path>)",
+    ),
+    (
+        "strips",
+        "choice",
+        "a channel strip the libraries hold, one per instrument family (@k7-core/strips/<family>)",
     ),
     (
         "curves",

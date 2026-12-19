@@ -1,0 +1,12 @@
+// Keys — a channel strip for a piano, an organ or an electric piano: the low end left to the bass, the boom thinned, a little air, a gentle 2:1.
+// Loaded on a lane by `track strip <track> @k7-core/strips/keys`: its modules are copied after the lane's own, ids and all fresh.
+
+steps([
+  id("d9b8d869-49ae-4d1a-8c2d-f1c28914f599").extends("@k7-core/audio/eq").engine("parametric").engines({
+    parametric: { params: { "Low Freq": 120, "Low Gain": -4, "Low Mid Freq": 300, "Low Mid Gain": -2, "High Freq": 8000, "High Gain": 1.5 } },
+  }),
+  id("288a850c-3259-43d8-8933-418b82b3efda").extends("@k7-core/audio/compressor").output_volume(1.5).engine("tracktion").engines({
+    tracktion: { params: { Threshold: 0.5, Ratio: 0.5, Attack: 30, Release: 150 } },
+  }),
+  to([chain("@out")]),
+])

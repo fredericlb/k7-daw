@@ -6,6 +6,13 @@ mod support;
 // A bus track is keyed by its first node, whose id the scaffold mints eighth for the plate and ninth for the hall.
 const PLATE: &str = "id-8";
 const HALL: &str = "id-9";
+/// The reverb the buses play, and the modules of the lanes' strips, without which the project does not compile.
+const LANE_MODULES: [&str; 4] = [
+    "modules/audio/reverb",
+    "modules/audio/eq",
+    "modules/audio/compressor",
+    "modules/audio/channel-saturator",
+];
 
 use song::doc::{PluginDoc, ProjectDoc};
 use support::{HOME, Project};
@@ -27,7 +34,7 @@ fn sends(d: &ProjectDoc, id: &str) -> Vec<(String, f64)> {
 
 #[test]
 fn a_new_project_sends_its_lanes_to_a_shared_plate_and_hall() {
-    let mut p = Project::scaffolded("song").with_core_parts(&["modules/audio/reverb"]);
+    let mut p = Project::scaffolded("song").with_core_parts(&LANE_MODULES);
     let d = p.doc();
     let plate = bus(&d, PLATE);
     assert_eq!(plate.plugin_type, "Dragonfly Plate");
@@ -45,7 +52,7 @@ fn a_new_project_sends_its_lanes_to_a_shared_plate_and_hall() {
 
 #[test]
 fn on_a_library_without_dragonfly_the_buses_play_the_default_reverb_untouched() {
-    let mut p = Project::scaffolded("song").with_core_parts(&["modules/audio/reverb"]);
+    let mut p = Project::scaffolded("song").with_core_parts(&LANE_MODULES);
     let lib = format!("{HOME}/libraries/k7-core/modules/audio/reverb");
     let gone: Vec<String> = p
         .files()

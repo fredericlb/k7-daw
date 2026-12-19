@@ -19,7 +19,7 @@ pub const META: &str = "/k7/meta";
 /// The studio home every line runs under.
 pub const HOME: &str = "/home-none";
 
-fn repo() -> PathBuf {
+pub fn repo() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..")
 }
 

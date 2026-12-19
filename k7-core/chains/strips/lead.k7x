@@ -1,0 +1,15 @@
+// Lead — a channel strip for a lead synth or a solo line: the low end cut, the presence band lifted so it reads over the mix, 3:1 to keep it in front, an SSL-style channel.
+// Loaded on a lane by `track strip <track> @k7-core/strips/lead`: its modules are copied after the lane's own, ids and all fresh.
+
+steps([
+  id("8cedf5b2-f058-4af8-b008-0a4643b06540").extends("@k7-core/audio/eq").engine("parametric").engines({
+    parametric: { params: { "Low Freq": 150, "Low Gain": -5, "Low Mid Freq": 350, "Low Mid Gain": -2, "High Mid Freq": 3000, "High Mid Gain": 2.5 } },
+  }),
+  id("860ea3b0-ea29-412f-819e-012a64d1aa5d").extends("@k7-core/audio/compressor").output_volume(2).engine("tracktion").engines({
+    tracktion: { params: { Threshold: 0.45, Ratio: 0.667, Attack: 15, Release: 120 } },
+  }),
+  id("33e0481c-2e6a-47e6-b881-5afd12e7aa2a").extends("@k7-core/audio/channel-saturator").engine("channel-7").engines({
+    "channel-7": { params: { "Console Type": 1, Drive: 0.15 } },
+  }),
+  to([chain("@out")]),
+])

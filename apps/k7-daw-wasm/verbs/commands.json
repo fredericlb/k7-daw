@@ -883,6 +883,31 @@
   ]
  },
  {
+  "command": "track strip",
+  "sid": "track.strip",
+  "help": "copy a library chain's modules into a track's chain, after its own and before its sends (e.g. track strip bass @k7-core/strips/bass)",
+  "readable": {
+   "en": "Load a channel strip on a track",
+   "fr": "Charger une tranche sur une piste"
+  },
+  "surfaces": [
+   "cli"
+  ],
+  "menu": [
+   "track"
+  ],
+  "args": [
+   {
+    "name": "track",
+    "complete": "tracks"
+   },
+   {
+    "name": "strip",
+    "complete": "strips"
+   }
+  ]
+ },
+ {
   "command": "clip process",
   "sid": "clip.process",
   "help": "bounce one clip's file through a chain and keep the result (e.g. clip process riff @k7-core/amp-room)",

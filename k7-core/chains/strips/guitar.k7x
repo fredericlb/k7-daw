@@ -1,0 +1,12 @@
+// Guitar — a channel strip for a guitar: the low end left to the bass, the mud cut, a little bite, the fizz above the speaker rolled off, a 3:1 that evens the picking.
+// Loaded on a lane by `track strip <track> @k7-core/strips/guitar`: its modules are copied after the lane's own, ids and all fresh.
+
+steps([
+  id("1694feeb-eee5-456a-9467-7faf74a089de").extends("@k7-core/audio/eq").engine("parametric").engines({
+    parametric: { params: { "Low Freq": 100, "Low Gain": -6, "Low Mid Freq": 400, "Low Mid Gain": -2, "High Mid Freq": 2500, "High Mid Gain": 1.5, "High Freq": 9000, "High Gain": -2 } },
+  }),
+  id("143ea6b4-8110-4834-a587-dca516e19d8f").extends("@k7-core/audio/compressor").output_volume(1.5).engine("tracktion").engines({
+    tracktion: { params: { Threshold: 0.5, Ratio: 0.667, Attack: 20, Release: 150 } },
+  }),
+  to([chain("@out")]),
+])
