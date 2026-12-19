@@ -1,0 +1,15 @@
+// dragonfly-plate — Dragonfly's plate: a dense, bright metal plate, three algorithms
+cols(10)
+rows(4)
+widgets({
+  plate: { type: "group", col: 0, row: 0, colSpan: 4, rowSpan: 2, label: "PLATE", color: "#ffffff1a" },
+  algorithm: { type: "dropdown", col: 0, row: 0, colSpan: 2, label: "Algorithm", bind: "Algorithm", options: [label("Simple").value(0), label("Nested").value(1), label("Tank").value(2)] },
+  space: { type: "group", col: 4, row: 0, colSpan: 6, rowSpan: 2, label: "SPACE", color: "#ff6a1a26" },
+  decay: { type: "knob", col: 4, row: 0, colSpan: 2, rowSpan: 2, label: "Decay", bind: "Decay", min: 0.1, max: 10 },
+  predelay: { type: "knob", col: 6, row: 0, colSpan: 2, rowSpan: 2, label: "Predelay", bind: "Predelay", min: 0, max: 100 },
+  width: { type: "knob", col: 8, row: 0, colSpan: 2, rowSpan: 2, label: "Width", bind: "Width", min: 50, max: 150 },
+  tone: { type: "group", col: 0, row: 2, colSpan: 10, rowSpan: 2, label: "TONE", color: "#3d7dff26" },
+  low_cut: { type: "knob", col: 0, row: 2, colSpan: 2, rowSpan: 2, label: "Low Cut", bind: "Low Cut", min: 0, max: 200 },
+  high_cut: { type: "knob", col: 2, row: 2, colSpan: 2, rowSpan: 2, label: "High Cut", bind: "High Cut", min: 1000, max: 16000 },
+  damp: { type: "knob", col: 4, row: 2, colSpan: 2, rowSpan: 2, label: "Damp", bind: "Dampen", min: 1000, max: 16000 },
+})

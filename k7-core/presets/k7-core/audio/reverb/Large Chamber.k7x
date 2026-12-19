@@ -1,0 +1,19 @@
+// preset for @k7-core/audio/reverb — Dragonfly's Large Chamber, from its Rooms bank
+engine("dragonfly-hall")
+params({
+  Size: 20,
+  Width: 80,
+  Predelay: 8,
+  Diffuse: 90,
+  "Low Cut": 4,
+  "Low Cross": 500,
+  "Low Mult": 1.3,
+  "High Cut": 7000,
+  "High Cross": 4900,
+  "High Mult": 0.25,
+  Spin: 1.8,
+  Wander: 12,
+  Decay: 1,
+  "Early Send": 20,
+  Modulation: 20,
+})

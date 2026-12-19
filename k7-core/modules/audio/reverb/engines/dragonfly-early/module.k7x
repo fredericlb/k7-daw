@@ -1,0 +1,3 @@
+// dragonfly-early — the face for Dragonfly Early, a plugin built into the engine (Dragonfly Reverb: apps/k7-daw-engine/k7-runtime/docs/dragonflyPlugin.md).
+// The plugin is Dragonfly's; what lives here is its panel and the levels a send-bus reverb starts at.
+extends("@engine/dragonfly-early")

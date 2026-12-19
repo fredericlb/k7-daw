@@ -20,6 +20,7 @@
 #include "SurgePlugin.h"
 #endif
 #include "QuickMasterPlugin.h"
+#include "DragonflyPlugin.h"
 #include "TurntablePlugin.h"
 #include "PatternPlugin.h"
 #include "eurorack/EurorackPlugins.h"  // the modules EurorackList.h names
@@ -269,6 +270,11 @@ std::vector<PluginInfo> builtInPlugins() {
         e("Recorder", studio::RecorderPlugin::xmlTypeName, "audioEffect", "utility"),
         // A master bus in one module: three bands compressed, a spreader, a limiter (docs/quickMaster.md).
         e("Quick Master", studio::QuickMasterPlugin::xmlTypeName, "audioEffect", "dynamics"),
+        // Dragonfly Reverb's four models, its DSP compiled in rather than a plugin to install (docs/dragonflyPlugin.md).
+        e(studio::DragonflyHallPlugin::getPluginName(), studio::DragonflyHallPlugin::xmlTypeName, "audioEffect", "reverb"),
+        e(studio::DragonflyRoomPlugin::getPluginName(), studio::DragonflyRoomPlugin::xmlTypeName, "audioEffect", "reverb"),
+        e(studio::DragonflyPlatePlugin::getPluginName(), studio::DragonflyPlatePlugin::xmlTypeName, "audioEffect", "reverb"),
+        e(studio::DragonflyEarlyPlugin::getPluginName(), studio::DragonflyEarlyPlugin::xmlTypeName, "audioEffect", "reverb"),
         // A deck's platter, a SOURCE named by `@meta/audio/turntable`, so it counts as a plugin this engine HAS (docs/turntable.md).
         e("Turntable", studio::TurntablePlugin::xmlTypeName, "instrument", "instrument"),
         // The eurorack modules, from their one list (docs/eurorack.md).
@@ -309,6 +315,10 @@ void registerBuiltInPlugins(te::Engine& engine) {
     pm.createBuiltInType<studio::MixerPlugin>();
     pm.createBuiltInType<studio::RecorderPlugin>();
     pm.createBuiltInType<studio::QuickMasterPlugin>();
+    pm.createBuiltInType<studio::DragonflyHallPlugin>();
+    pm.createBuiltInType<studio::DragonflyRoomPlugin>();
+    pm.createBuiltInType<studio::DragonflyPlatePlugin>();
+    pm.createBuiltInType<studio::DragonflyEarlyPlugin>();
    #define EURORACK(cls, role, category) pm.createBuiltInType<studio::eurorack::cls>();
    #include "eurorack/EurorackList.h"
    #undef EURORACK

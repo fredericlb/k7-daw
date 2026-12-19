@@ -1,0 +1,18 @@
+// preset for @k7-core/audio/reverb — Dragonfly's Echo Chamber, from its Effects bank
+engine("dragonfly-room")
+params({
+  "Early Send": 20,
+  Size: 12,
+  Width: 120,
+  Predelay: 10,
+  Decay: 4,
+  Diffuse: 24,
+  Spin: 2.3,
+  Wander: 80,
+  "High Cut": 16000,
+  "Early Damp": 12000,
+  "Late Damp": 9000,
+  "Low Boost": 20,
+  "Boost Freq": 500,
+  "Low Cut": 4,
+})

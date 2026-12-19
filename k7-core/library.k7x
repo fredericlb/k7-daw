@@ -1,4 +1,4 @@
 name("k7-core")
-version(14)
-requires(2)
-notes("The 21 DSP modules are written as data, a dsp.k7x each, decoded by the compiler; needs level 2.")
+version(15)
+requires(3)
+notes("The reverb defaults to Dragonfly Hall, one of four Dragonfly reverbs built into the engine; needs level 3.")

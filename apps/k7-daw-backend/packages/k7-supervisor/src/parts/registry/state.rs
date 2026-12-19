@@ -14,7 +14,7 @@ use crate::registry::{self, Beat, Credentials, Outcome};
 use crate::urls;
 
 /// The library level a heartbeat advertises.
-const LIBRARY_LEVEL: i64 = 2;
+const LIBRARY_LEVEL: i64 = 3;
 
 /// Per registry: how many heartbeats in a row it refused and why, what `.studio.log` says and when.
 #[derive(Debug, Clone, Default, PartialEq)]

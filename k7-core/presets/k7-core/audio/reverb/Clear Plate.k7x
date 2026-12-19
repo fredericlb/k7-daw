@@ -1,0 +1,11 @@
+// preset for @k7-core/audio/reverb — Dragonfly's Clear Plate
+engine("dragonfly-plate")
+params({
+  Algorithm: 1,
+  Width: 100,
+  Predelay: 0,
+  Decay: 0.6,
+  "Low Cut": 100,
+  "High Cut": 13000,
+  Dampen: 7000,
+})

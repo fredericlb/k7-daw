@@ -1,0 +1,18 @@
+// preset for @k7-core/audio/reverb — Dragonfly's Percussion Hall, from its Halls bank
+engine("dragonfly-room")
+params({
+  "Early Send": 20,
+  Size: 20,
+  Width: 100,
+  Predelay: 16,
+  Decay: 1.5,
+  Diffuse: 40,
+  Spin: 2.7,
+  Wander: 10,
+  "High Cut": 16000,
+  "Early Damp": 7000,
+  "Late Damp": 5000,
+  "Low Boost": 60,
+  "Boost Freq": 300,
+  "Low Cut": 4,
+})

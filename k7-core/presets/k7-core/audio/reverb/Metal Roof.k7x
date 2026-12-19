@@ -1,0 +1,11 @@
+// preset for @k7-core/audio/reverb — Dragonfly's Metal Roof
+engine("dragonfly-plate")
+params({
+  Algorithm: 0,
+  Width: 120,
+  Predelay: 20,
+  Decay: 0.5,
+  "Low Cut": 100,
+  "High Cut": 13000,
+  Dampen: 10000,
+})

@@ -1,0 +1,18 @@
+// preset for @k7-core/audio/reverb — Dragonfly's Medium Vocal Room, from its Medium bank
+engine("dragonfly-room")
+params({
+  "Early Send": 20,
+  Size: 12,
+  Width: 100,
+  Predelay: 2,
+  Decay: 0.6,
+  Diffuse: 92,
+  Spin: 2.7,
+  Wander: 12,
+  "High Cut": 16000,
+  "Early Damp": 8000,
+  "Late Damp": 6000,
+  "Low Boost": 25,
+  "Boost Freq": 400,
+  "Low Cut": 4,
+})

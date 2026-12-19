@@ -1,0 +1,11 @@
+// preset for @k7-core/audio/reverb — Dragonfly's Abrupt Plate
+engine("dragonfly-plate")
+params({
+  Algorithm: 1,
+  Width: 100,
+  Predelay: 20,
+  Decay: 0.2,
+  "Low Cut": 50,
+  "High Cut": 10000,
+  Dampen: 7000,
+})

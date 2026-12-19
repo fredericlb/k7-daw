@@ -1,0 +1,11 @@
+// preset for @k7-core/audio/reverb — Dragonfly's Narrow Tank
+engine("dragonfly-plate")
+params({
+  Algorithm: 2,
+  Width: 60,
+  Predelay: 10,
+  Decay: 0.6,
+  "Low Cut": 50,
+  "High Cut": 10000,
+  Dampen: 7000,
+})

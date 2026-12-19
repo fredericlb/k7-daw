@@ -122,6 +122,13 @@ fn a_scan_that_cannot_say_is_the_builtin_table() {
     assert!(Scan::read(&source, None).expect("a scan").is_empty());
     // The built-ins' roles file them: an instrument is under instruments/.
     assert_eq!(builtin["@engine/4osc"].category.as_deref(), Some("instruments"));
+    // Dragonfly's four reverbs are built-ins, filed as effects (dragonflyPlugin.md).
+    for m in ["hall", "room", "plate", "early"] {
+        assert_eq!(
+            builtin[format!("@engine/dragonfly-{m}").as_str()].category.as_deref(),
+            Some("audio")
+        );
+    }
 }
 
 // Hostile input: a scan of 30,000 plugins and one nested past serde_json's limit both read as "cannot say".

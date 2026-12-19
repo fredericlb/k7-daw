@@ -1,0 +1,11 @@
+// preset for @k7-core/audio/reverb — Dragonfly's Foil Tray
+engine("dragonfly-plate")
+params({
+  Algorithm: 0,
+  Width: 50,
+  Predelay: 0,
+  Decay: 0.3,
+  "Low Cut": 200,
+  "High Cut": 16000,
+  Dampen: 13000,
+})

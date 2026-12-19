@@ -1,0 +1,18 @@
+// preset for @k7-core/audio/reverb — Dragonfly's Dark Plate, from its Effects bank
+engine("dragonfly-room")
+params({
+  "Early Send": 20,
+  Size: 10,
+  Width: 100,
+  Predelay: 0,
+  Decay: 2,
+  Diffuse: 78,
+  Spin: 0.4,
+  Wander: 20,
+  "High Cut": 16000,
+  "Early Damp": 5200,
+  "Late Damp": 4000,
+  "Low Boost": 40,
+  "Boost Freq": 500,
+  "Low Cut": 4,
+})

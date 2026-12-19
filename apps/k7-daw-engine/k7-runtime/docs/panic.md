@@ -97,7 +97,7 @@ place is a data race on every stop: the arpeggiator zeroing its held count while
 divides by it is an integer division by zero, which is a crash.
 
 The eurorack modules were the first to do it; `ArpeggiatorPlugin`, `MidiGraphPlugin`,
-`GraphDspPlugin`, `TurntablePlugin`, `QuickMasterPlugin` and `MixerPlugin` do the
+`GraphDspPlugin`, `TurntablePlugin`, `QuickMasterPlugin`, `DragonflyPlugin` and `MixerPlugin` do the
 same, each with a private `clearState()` that only the audio thread calls, and `WaveformTapPlugin`
 for its half-filled bucket. `NamPlugin` is the one
 exception, and for a reason: its reset re-prepares the network, thousands of samples of inference

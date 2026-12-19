@@ -164,6 +164,12 @@ if(TARGET surge-common)
     target_compile_definitions(studio_engine PUBLIC STUDIO_SURGE=1)
 endif()
 
+# --- Dragonfly Reverb, for DragonflyPlugin: four reverbs as built-ins (docs/dragonflyPlugin.md) ---
+# Its own JUCE-free library: four DSPs that each declare the same class, kept apart by a namespace per model.
+add_subdirectory(dragonfly)
+target_sources(studio_engine PRIVATE DragonflyPlugin.cpp)
+target_link_libraries(studio_engine PRIVATE studio_dragonfly)
+
 # --- The eurorack modules' DSP, for the plugins under eurorack/ ---------------
 # Its own JUCE-free library, so the firmware's macros and its TEST define reach nothing else.
 add_subdirectory(eurorack)

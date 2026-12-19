@@ -1,0 +1,19 @@
+// preset for @k7-core/audio/reverb — Dragonfly's Bright Room, from its Rooms bank
+engine("dragonfly-hall")
+params({
+  Size: 10,
+  Width: 90,
+  Predelay: 4,
+  Diffuse: 90,
+  "Low Cut": 4,
+  "Low Cross": 500,
+  "Low Mult": 0.8,
+  "High Cut": 16000,
+  "High Cross": 7900,
+  "High Mult": 0.75,
+  Spin: 1,
+  Wander: 25,
+  Decay: 0.6,
+  "Early Send": 20,
+  Modulation: 30,
+})

@@ -1,0 +1,19 @@
+// preset for @k7-core/audio/reverb — Dragonfly's Vocal Studio, from its Studios bank
+engine("dragonfly-hall")
+params({
+  Size: 12,
+  Width: 90,
+  Predelay: 0,
+  Diffuse: 60,
+  "Low Cut": 4,
+  "Low Cross": 400,
+  "Low Mult": 1.2,
+  "High Cut": 5800,
+  "High Cross": 5200,
+  "High Mult": 0.4,
+  Spin: 2.5,
+  Wander: 7,
+  Decay: 0.8,
+  "Early Send": 20,
+  Modulation: 10,
+})

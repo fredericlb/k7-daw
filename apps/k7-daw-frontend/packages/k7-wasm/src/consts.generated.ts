@@ -735,7 +735,7 @@ export const ADSR_DEFAULT_LEVEL = 0.5;
 export const FORMAT_LEVEL = 6;
 
 /** What this k7 can run: a library whose `requires` is above it is refused. */
-export const LIBRARY_LEVEL = 2;
+export const LIBRARY_LEVEL = 3;
 
 /** The file a workspace keeps its library pins in, at its root. */
 export const LIBRARY_PINS_FILE = "_library-pins.k7x";

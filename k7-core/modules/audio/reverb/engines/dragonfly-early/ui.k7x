@@ -1,0 +1,13 @@
+// dragonfly-early — Dragonfly's early reflections alone: a sense of the room without a tail
+cols(8)
+rows(4)
+widgets({
+  program_grp: { type: "group", col: 0, row: 0, colSpan: 4, rowSpan: 2, label: "PROGRAM", color: "#ffffff1a" },
+  program: { type: "dropdown", col: 0, row: 0, colSpan: 2, label: "Program", bind: "Program", options: [label("Abrupt Echo").value(0), label("Backstage Pass").value(1), label("Concert Venue").value(2), label("Damaged Goods").value(3), label("Elevator Pitch").value(4), label("Floor Thirteen").value(5), label("Garage Band").value(6), label("Home Studio").value(7)] },
+  space: { type: "group", col: 4, row: 0, colSpan: 4, rowSpan: 2, label: "SPACE", color: "#ff6a1a26" },
+  size: { type: "knob", col: 4, row: 0, colSpan: 2, rowSpan: 2, label: "Size", bind: "Size", min: 10, max: 60 },
+  width: { type: "knob", col: 6, row: 0, colSpan: 2, rowSpan: 2, label: "Width", bind: "Width", min: 50, max: 150 },
+  tone: { type: "group", col: 0, row: 2, colSpan: 4, rowSpan: 2, label: "TONE", color: "#3d7dff26" },
+  low_cut: { type: "knob", col: 0, row: 2, colSpan: 2, rowSpan: 2, label: "Low Cut", bind: "Low Cut", min: 0, max: 200 },
+  high_cut: { type: "knob", col: 2, row: 2, colSpan: 2, rowSpan: 2, label: "High Cut", bind: "High Cut", min: 1000, max: 16000 },
+})

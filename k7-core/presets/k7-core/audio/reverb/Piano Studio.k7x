@@ -1,0 +1,19 @@
+// preset for @k7-core/audio/reverb — Dragonfly's Piano Studio, from its Studios bank
+engine("dragonfly-hall")
+params({
+  Size: 12,
+  Width: 80,
+  Predelay: 8,
+  Diffuse: 40,
+  "Low Cut": 20,
+  "Low Cross": 600,
+  "Low Mult": 1.5,
+  "High Cut": 8200,
+  "High Cross": 5800,
+  "High Mult": 0.5,
+  Spin: 2.8,
+  Wander: 10,
+  Decay: 0.7,
+  "Early Send": 20,
+  Modulation: 15,
+})

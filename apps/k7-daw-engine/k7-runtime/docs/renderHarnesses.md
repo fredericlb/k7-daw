@@ -1,8 +1,9 @@
 # The render-and-measure harnesses
 
-Three scripts under `apps/k7-daw-engine/k7-runtime/scripts/` prove something about the SOUND by rendering a
+Four scripts under `apps/k7-daw-engine/k7-runtime/scripts/` prove something about the SOUND by rendering a
 document and measuring the wav: `warp-points.ts` (a clip's interior warp map), `pad-effects.ts` (a
-sequencer pad's `repeat` and `skip`) and `quick-master.ts` (what `QuickMasterPlugin` claims). They
+sequencer pad's `repeat` and `skip`), `quick-master.ts` (what `QuickMasterPlugin` claims) and
+`dragonfly.ts` (that each Dragonfly model rings after its input stops, then dies away). They
 exist because the claim is a fact about a live `te::Edit`, which the four C++ suites build none of
 and which no TypeScript test can see.
 
@@ -13,6 +14,7 @@ They all cost a real render, so none of them is in `ctest` or in vitest, and no 
 npx tsx apps/k7-daw-engine/k7-runtime/scripts/warp-points.ts
 npx tsx apps/k7-daw-engine/k7-runtime/scripts/pad-effects.ts
 npx tsx apps/k7-daw-engine/k7-runtime/scripts/quick-master.ts
+npx tsx apps/k7-daw-engine/k7-runtime/scripts/dragonfly.ts
 ```
 
 What follows is the measurement method, which is the hard part. The subject matter itself lives

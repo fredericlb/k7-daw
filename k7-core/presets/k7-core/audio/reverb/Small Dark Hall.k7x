@@ -1,0 +1,19 @@
+// preset for @k7-core/audio/reverb — Dragonfly's Small Dark Hall, from its Small Halls bank
+engine("dragonfly-hall")
+params({
+  Size: 24,
+  Width: 100,
+  Predelay: 12,
+  Diffuse: 60,
+  "Low Cut": 4,
+  "Low Cross": 500,
+  "Low Mult": 1.5,
+  "High Cut": 5800,
+  "High Cross": 4000,
+  "High Mult": 0.35,
+  Spin: 2.5,
+  Wander: 10,
+  Decay: 1.5,
+  "Early Send": 20,
+  Modulation: 15,
+})

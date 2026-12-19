@@ -1,0 +1,18 @@
+// preset for @k7-core/audio/reverb — Dragonfly's Large Clear Room, from its Large bank
+engine("dragonfly-room")
+params({
+  "Early Send": 20,
+  Size: 15,
+  Width: 100,
+  Predelay: 12,
+  Decay: 0.7,
+  Diffuse: 80,
+  Spin: 0.4,
+  Wander: 40,
+  "High Cut": 16000,
+  "Early Damp": 9400,
+  "Late Damp": 8500,
+  "Low Boost": 60,
+  "Boost Freq": 600,
+  "Low Cut": 4,
+})

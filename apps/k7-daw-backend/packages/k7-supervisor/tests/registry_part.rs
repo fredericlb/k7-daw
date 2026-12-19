@@ -151,7 +151,7 @@ async fn flow(k7: u16) {
     );
     let beat: Value = serde_json::from_str(&server.to("/api/registry/heartbeat")[0].body).unwrap();
     assert_eq!(beat["id"], up["engineId"]);
-    assert_eq!(beat["libraryLevel"], 2);
+    assert_eq!(beat["libraryLevel"], 3);
     assert!(beat["performance"]["score"].as_i64().unwrap() > 0);
     assert_eq!(beat["addresses"]["port"], up["enginePort"]);
     assert!(beat["tunnelSecret"].as_str().unwrap().len() == 64 && beat.get("safeMode").is_none());

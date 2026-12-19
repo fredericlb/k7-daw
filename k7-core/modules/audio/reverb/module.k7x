@@ -1,3 +1,3 @@
 // reverb — one module, several DSPs: each folder under engines/ is one, with its own panel.
-// A node picks one with `engine:` and keeps its knobs per engine; Tracktion's is the default.
-engine("tracktion")
+// A node picks one with `engine:` and keeps its knobs per engine; Dragonfly's hall is the default.
+engine("dragonfly-hall")

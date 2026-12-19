@@ -96,6 +96,39 @@ fn an_effect_sends_its_blend_and_both_levels_defaulted() {
     );
 }
 
+// dragonflyPlugin.md: a Dragonfly reverb is a built-in, found by its name, sent with its own knobs and the engine's blend.
+#[test]
+fn a_dragonfly_reverb_is_a_builtin_with_the_engines_blend() {
+    let d = doc_with(
+        "gtr: [\"r\"], r: [\"MIX\"]",
+        &[(
+            "nodes/r.k7x",
+            "extends(\"@engine/dragonfly-hall\")\nparams({ \"Late Level\": 50, Decay: 2.5 })\n",
+        )],
+        &[],
+        &[],
+    );
+    let p = plugin(&d, "gtr", 0);
+    assert_eq!(p.plugin_type, "Dragonfly Hall");
+    assert_eq!(
+        (p.params["Late Level"], p.params["Decay"], p.params["@mix"]),
+        (50.0, 2.5, 1.0)
+    );
+}
+
+// Its own "Dry Level" is the engine's to hold, so a node stating it is refused like any blend.
+#[test]
+fn a_dragonfly_dry_level_is_refused() {
+    let c = project(
+        "gtr: [\"r\"], r: [\"MIX\"]",
+        &[(
+            "nodes/r.k7x",
+            "extends(\"@engine/dragonfly-plate\")\nparams({ \"Dry Level\": 80 })\n",
+        )],
+    );
+    assert_eq!(stopped(&c), ["nodes/r.k7x"]);
+}
+
 // 314, mixCompile.test.ts "refuses a module that states the engine's own blend": a Failure on the node's file, all of them.
 #[test]
 fn a_param_the_engines_stage_holds_is_refused_naming_its_node() {

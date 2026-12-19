@@ -79,6 +79,8 @@ engine/                 library — the audio host (JUCE/Tracktion state lives h
   SurgePlugin.{h,cpp}       Surge XT, the one full synthesizer: an .fxp patch, every parameter of it but the MIDI ones (docs/surgePlugin.md)
   surge/SurgeCore.{h,cpp}   …the synth behind a JUCE-free pimpl, `studio_surge`: surge-common exports MAC, WINDOWS
                             and UNICODE as definitions, which must reach no JUCE translation unit
+  DragonflyPlugin.{h,cpp}   Dragonfly Reverb's hall, room, plate and early reflections, four built-ins (docs/dragonflyPlugin.md)
+  dragonfly/                …their DSP, `studio_dragonfly`: each model's DSP.cpp in a namespace of its own, C++14, JUCE-free
   AmpModel.h                …the model behind it, whichever kind; JUCE-free, so tests/ runs the RTNeural half
   NamModel.cpp              …a .nam through NeuralAmpModelerCore, and the loader that picks the kind by file
   RtNeuralModel.cpp         …an AIDA-X or Proteus recurrent net through RTNeural, with its knob inputs

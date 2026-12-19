@@ -1,0 +1,26 @@
+// dragonfly-hall — Dragonfly's hall: early reflections into a long, modulated late tail, its lows and highs decaying apart
+cols(18)
+rows(4)
+widgets({
+  levels: { type: "group", col: 0, row: 0, colSpan: 6, rowSpan: 2, label: "LEVELS", color: "#ffffff1a" },
+  early: { type: "knob", col: 0, row: 0, colSpan: 2, rowSpan: 2, label: "Early", bind: "Early Level", min: 0, max: 100 },
+  late: { type: "knob", col: 2, row: 0, colSpan: 2, rowSpan: 2, label: "Late", bind: "Late Level", min: 0, max: 100 },
+  send: { type: "knob", col: 4, row: 0, colSpan: 2, rowSpan: 2, label: "E. Send", bind: "Early Send", min: 0, max: 100 },
+  space: { type: "group", col: 6, row: 0, colSpan: 10, rowSpan: 2, label: "SPACE", color: "#ff6a1a26" },
+  size: { type: "knob", col: 6, row: 0, colSpan: 2, rowSpan: 2, label: "Size", bind: "Size", min: 10, max: 60 },
+  decay: { type: "knob", col: 8, row: 0, colSpan: 2, rowSpan: 2, label: "Decay", bind: "Decay", min: 0.1, max: 10 },
+  predelay: { type: "knob", col: 10, row: 0, colSpan: 2, rowSpan: 2, label: "Predelay", bind: "Predelay", min: 0, max: 100 },
+  width: { type: "knob", col: 12, row: 0, colSpan: 2, rowSpan: 2, label: "Width", bind: "Width", min: 50, max: 150 },
+  diffuse: { type: "knob", col: 14, row: 0, colSpan: 2, rowSpan: 2, label: "Diffuse", bind: "Diffuse", min: 0, max: 100 },
+  tone: { type: "group", col: 0, row: 2, colSpan: 12, rowSpan: 2, label: "TONE", color: "#3d7dff26" },
+  low_cut: { type: "knob", col: 0, row: 2, colSpan: 2, rowSpan: 2, label: "Low Cut", bind: "Low Cut", min: 0, max: 200 },
+  low_xo: { type: "knob", col: 2, row: 2, colSpan: 2, rowSpan: 2, label: "Low X", bind: "Low Cross", min: 200, max: 1200 },
+  low_mult: { type: "knob", col: 4, row: 2, colSpan: 2, rowSpan: 2, label: "Low ×", bind: "Low Mult", min: 0.5, max: 2.5 },
+  high_cut: { type: "knob", col: 6, row: 2, colSpan: 2, rowSpan: 2, label: "High Cut", bind: "High Cut", min: 1000, max: 16000 },
+  high_xo: { type: "knob", col: 8, row: 2, colSpan: 2, rowSpan: 2, label: "High X", bind: "High Cross", min: 1000, max: 16000 },
+  high_mult: { type: "knob", col: 10, row: 2, colSpan: 2, rowSpan: 2, label: "High ×", bind: "High Mult", min: 0.2, max: 1.2 },
+  motion: { type: "group", col: 12, row: 2, colSpan: 6, rowSpan: 2, label: "MOTION", color: "#3dff8a26" },
+  spin: { type: "knob", col: 12, row: 2, colSpan: 2, rowSpan: 2, label: "Spin", bind: "Spin", min: 0, max: 10 },
+  wander: { type: "knob", col: 14, row: 2, colSpan: 2, rowSpan: 2, label: "Wander", bind: "Wander", min: 0, max: 40 },
+  modulation: { type: "knob", col: 16, row: 2, colSpan: 2, rowSpan: 2, label: "Mod", bind: "Modulation", min: 0, max: 100 },
+})

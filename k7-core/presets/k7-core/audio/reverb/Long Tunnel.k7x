@@ -1,0 +1,18 @@
+// preset for @k7-core/audio/reverb — Dragonfly's Long Tunnel, from its Effects bank
+engine("dragonfly-room")
+params({
+  "Early Send": 20,
+  Size: 25,
+  Width: 50,
+  Predelay: 0,
+  Decay: 8,
+  Diffuse: 90,
+  Spin: 0.4,
+  Wander: 10,
+  "High Cut": 16000,
+  "Early Damp": 8000,
+  "Late Damp": 6000,
+  "Low Boost": 50,
+  "Boost Freq": 500,
+  "Low Cut": 4,
+})

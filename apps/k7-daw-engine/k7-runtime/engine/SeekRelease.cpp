@@ -1,6 +1,7 @@
 #include "SeekRelease.h"
 
 #include "ArpeggiatorPlugin.h"
+#include "DragonflyPlugin.h"
 #include "GraphDspPlugin.h"
 #include "MidiGraphPlugin.h"
 #include "PatternPlugin.h"
@@ -32,7 +33,7 @@ bool holdsNotesOrTail(te::Plugin* p)
         || dynamic_cast<GraphDspPlugin*>(p) != nullptr
         || dynamic_cast<SfzPlugin*>(p) != nullptr || dynamic_cast<eurorack::EurorackPlugin*>(p) != nullptr
         || dynamic_cast<MidiGraphPlugin*>(p) != nullptr || dynamic_cast<ArpeggiatorPlugin*>(p) != nullptr
-        || dynamic_cast<PatternPlugin*>(p) != nullptr
+        || dynamic_cast<PatternPlugin*>(p) != nullptr || dynamic_cast<DragonflyPlugin*>(p) != nullptr
 #if STUDIO_SURGE
         || dynamic_cast<SurgePlugin*>(p) != nullptr
 #endif

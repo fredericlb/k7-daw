@@ -150,6 +150,16 @@ set(SFIZZ_BENCHMARKS OFF CACHE BOOL "" FORCE)
 # sfizz's own option, despite the generic name; LTO across a static library is the parent's call.
 set(ENABLE_LTO OFF CACHE BOOL "" FORCE)
 
+# --- Dragonfly Reverb : hall, room, plate and early reflections, for DragonflyPlugin --
+# GPLv3 like this engine. Only its DSP is compiled — each model's DSP.cpp and the Freeverb3 files they
+# use — never DPF, its UI or its plugin wrappers. Populated, not built: engine/dragonfly/ compiles it.
+# A commit of master, past 3.2.10, for the pink-noise fix that no longer allocates in one callback.
+# GitHub's archive of that commit carries no submodule, which is all it needs. Rationale: docs/dragonflyPlugin.md.
+FetchContent_Declare(dragonfly
+    URL      https://github.com/michaelwillis/dragonfly-reverb/archive/faf0322e8d3d44cdf998e19a037aacba25231dcc.tar.gz
+    URL_HASH SHA256=971745dbbaa8c4d570fbb1d2b25a18356410f663dedb745551b9575fab94e54f
+    SOURCE_SUBDIR studio-does-not-build-this)
+
 # --- Surge XT : a full synthesizer, for SurgePlugin -------------------------------
 # GPLv3 like this engine. Only its core is built — no JUCE, no plugin wrappers, no Lua, no MTS —
 # and only the submodules that core compiles. A commit of main rather than the 1.3.4 release:
@@ -333,7 +343,7 @@ if(WIN32)
 endif()
 
 FetchContent_MakeAvailable(nlohmann_json tracktion_engine nam_core eigen rtneural quickjs
-                           eurorack stmlib)
+                           eurorack stmlib dragonfly)
 # sfizz is C++14/17 code (its own pick on MSVC is 17), and ours is 20, under which std::result_of is gone and abseil
 # changes types: built at 17 everywhere, its public header — the only one we include — being plain std.
 set(CMAKE_CXX_STANDARD 17)

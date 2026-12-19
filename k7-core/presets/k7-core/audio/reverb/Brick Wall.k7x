@@ -1,0 +1,18 @@
+// preset for @k7-core/audio/reverb — Dragonfly's Brick Wall, from its Effects bank
+engine("dragonfly-room")
+params({
+  "Early Send": 20,
+  Size: 20,
+  Width: 80,
+  Predelay: 80,
+  Decay: 0.4,
+  Diffuse: 12,
+  Spin: 0.2,
+  Wander: 5,
+  "High Cut": 16000,
+  "Early Damp": 16000,
+  "Late Damp": 15000,
+  "Low Boost": 10,
+  "Boost Freq": 200,
+  "Low Cut": 4,
+})
