@@ -2,6 +2,7 @@
 // refusal that keeps its status, its code and what else the answer said, so a screen branches on the code.
 
 import { HttpError } from "@studio/http-client/call";
+import type { CloneJob } from "@studio/k7-wasm/types";
 import { m } from "../paraglide/messages.js";
 import type {
   ForgeAccount,
@@ -99,8 +100,12 @@ export const git = {
       json: { workspace, ...r },
     }),
   roam: (t: GitTransport) => call<RoamAnswer>(t, "roam"),
+  /** Starts the clone as the backend's job: answered once the remote let the device in, the clone still running. */
   clone: (t: GitTransport, name: string, r: Remote) =>
-    call<{ ok: boolean; name: string }>(t, "clone", { json: { name, ...r } }),
+    call<{ ok: boolean; name: string; job: CloneJob }>(t, "clone", {
+      json: { name, ...r, background: true },
+    }),
+  cloneJobs: (t: GitTransport) => call<{ jobs: CloneJob[] }>(t, "clone"),
   commit: (
     t: GitTransport,
     workspace: string,

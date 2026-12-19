@@ -243,6 +243,17 @@ impl Repo {
         out
     }
 
+    /// The bytes a pull of `files` downloads: each object the work tree and the store both lack, once.
+    pub(crate) fn lfs_owed_bytes(&self, files: &[(String, Pointer)]) -> u64 {
+        let store = self.lfs_store();
+        let mut seen = std::collections::HashSet::new();
+        self.lfs_wanting(files)
+            .iter()
+            .filter(|(_, p)| !store.has(&p.oid) && seen.insert(p.oid.clone()))
+            .map(|(_, p)| p.size)
+            .sum()
+    }
+
     /// Brings in the objects of `files` the store lacks, then lands each file whose bytes differ from its pointer.
     pub fn lfs_pull(
         &self,

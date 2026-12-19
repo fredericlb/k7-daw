@@ -51,14 +51,18 @@ async fn the_bytes_go_up_before_the_ref_and_come_down_with_a_clone() {
     );
     assert!(r.ref_moved(), "then the ref");
     let into = Dir::new("into");
+    let watch = std::sync::Arc::new(k7_git::Progress::default());
     r.net
-        .clone_into(r.to(), into.path().join("c"))
+        .clone_watched(r.to(), into.path().join("c"), Some(watch.clone()))
         .await
         .unwrap();
     assert_eq!(
         std::fs::read(into.path().join("c/take.wav")).unwrap(),
         b"RIFF-a-take-of-audio"
     );
+    let seen = watch.snapshot();
+    assert_eq!(seen.phase, k7_git::Phase::Files);
+    assert_eq!((seen.done, seen.total), (20, 20), "every byte counted");
     assert!(
         r.web
             .lfs

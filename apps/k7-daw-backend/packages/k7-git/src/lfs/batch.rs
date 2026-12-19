@@ -348,11 +348,12 @@ impl Http {
                     return Err(Error::Network(e.to_string()));
                 }
                 Ok(Some(Ok(f))) => {
-                    if let Ok(d) = f.into_data()
-                        && let Err(e) = dl.write(&d)
-                    {
-                        dl.abandon();
-                        return Err(e.into());
+                    if let Ok(d) = f.into_data() {
+                        if let Err(e) = dl.write(&d) {
+                            dl.abandon();
+                            return Err(e.into());
+                        }
+                        crate::progress::add(d.len() as u64);
                     }
                     if dl.written() > o.size {
                         dl.abandon();

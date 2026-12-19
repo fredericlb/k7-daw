@@ -54,6 +54,7 @@ impl Transfer for Local {
             }
             if !store.has(&o.oid) {
                 store.put_file(&self.remote.path(&o.oid))?;
+                crate::progress::add(o.size);
             }
         }
         Ok(())

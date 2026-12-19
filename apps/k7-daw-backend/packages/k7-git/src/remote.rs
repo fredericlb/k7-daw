@@ -10,6 +10,7 @@ use git2::{Direction, FetchOptions, FetchPrune, PushOptions, RemoteCallbacks};
 use url::Url;
 
 use crate::lfs::Direct;
+use crate::progress::{self, Phase, Progress};
 use crate::transport::{Op, Origin, scoped};
 use crate::{Error, Net, Repo, Result};
 
@@ -146,8 +147,14 @@ impl Repo {
     pub fn fetch_blocking(&self, net: &Arc<Net>, origin: &Origin) -> Result<()> {
         call(net, origin, || {
             let mut remote = self.origin(origin)?;
+            let mut cb = RemoteCallbacks::new();
+            cb.transfer_progress(|s| {
+                progress::set(s.received_objects() as u64, s.total_objects() as u64);
+                true
+            });
             let mut opts = FetchOptions::new();
             opts.prune(FetchPrune::On);
+            opts.remote_callbacks(cb);
             remote.fetch(&[FETCH_SPEC], Some(&mut opts), None)?;
             Ok(())
         })
@@ -233,6 +240,14 @@ impl Repo {
 
     /// A new workspace at `into`: made beside it under a dot name and renamed into place, so a failure leaves nothing.
     pub fn clone_blocking(net: &Arc<Net>, origin: &Origin, into: &Path) -> Result<Repo> {
+        let temp = Repo::clone_staging(into)?;
+        Repo::clone_attempt(net, origin, into, &temp).inspect_err(|_| {
+            let _ = std::fs::remove_dir_all(&temp);
+        })
+    }
+
+    /// The dot-named folder a clone of `into` is made in, beside it; refused when `into` is taken.
+    pub fn clone_staging(into: &Path) -> Result<PathBuf> {
         if into.exists() {
             return Err(Error::Exists(into.display().to_string()));
         }
@@ -246,27 +261,35 @@ impl Repo {
             .unwrap_or("workspace");
         let mut nonce = [0u8; 4];
         let _ = getrandom::fill(&mut nonce);
-        let temp: PathBuf = parent.join(format!(
+        Ok(parent.join(format!(
             ".{name}.k7-clone-{:08x}",
             u32::from_le_bytes(nonce)
-        ));
-        let made = (|| {
-            let repo = Repo::init_clone(&temp)?;
-            let branch = call(net, origin, || default_branch(&repo, net, origin))?;
-            repo.fetch_blocking(net, origin)?;
-            repo.check_out_default(branch.as_deref())?;
-            let files = repo.lfs_head()?;
-            repo.lfs_pull(net, origin, &files, &Direct(temp.clone()))?;
-            repo.lfs_prune(&files);
-            Ok::<_, Error>(())
-        })();
-        if let Err(e) = made {
-            let _ = std::fs::remove_dir_all(&temp);
-            return Err(e);
+        )))
+    }
+
+    /// One attempt at the clone in `temp`, renamed to `into` when whole; a failed one leaves `temp` for the next to resume.
+    pub fn clone_attempt(
+        net: &Arc<Net>,
+        origin: &Origin,
+        into: &Path,
+        temp: &Path,
+    ) -> Result<Repo> {
+        if into.exists() {
+            return Err(Error::Exists(into.display().to_string()));
         }
-        std::fs::rename(&temp, into).inspect_err(|_| {
-            let _ = std::fs::remove_dir_all(&temp);
-        })?;
+        let repo = Repo::init_clone(temp)?;
+        progress::enter(Phase::Connect, 0);
+        let branch = call(net, origin, || default_branch(&repo, net, origin))?;
+        progress::enter(Phase::Objects, 0);
+        repo.fetch_blocking(net, origin)?;
+        progress::enter(Phase::Checkout, 0);
+        repo.check_out_default(branch.as_deref())?;
+        let files = repo.lfs_head()?;
+        progress::enter(Phase::Files, repo.lfs_owed_bytes(&files));
+        repo.lfs_pull(net, origin, &files, &Direct(temp.to_path_buf()))?;
+        repo.lfs_prune(&files);
+        drop(repo);
+        std::fs::rename(temp, into)?;
         Repo::open(into, &into.join(".git"))
     }
 
@@ -277,7 +300,13 @@ impl Repo {
             .git
             .refname_to_id(&format!("refs/remotes/origin/{branch}"))?;
         let commit = self.git.find_commit(tip)?;
-        self.git.branch(branch, &commit, true)?;
+        // A reference, not `branch()`: a resumed clone already has HEAD on it, which `branch()` refuses to move.
+        self.git.reference(
+            &format!("refs/heads/{branch}"),
+            commit.id(),
+            true,
+            "k7: clone",
+        )?;
         self.git.set_head(&format!("refs/heads/{branch}"))?;
         let mut cfg = self.git.config()?;
         cfg.set_str(&format!("branch.{branch}.remote"), "origin")?;
@@ -287,6 +316,7 @@ impl Repo {
         )?;
         let mut co = CheckoutBuilder::new();
         co.force().disable_filters(true);
+        co.progress(|_, done, total| progress::set(done as u64, total as u64));
         self.git.checkout_head(Some(&mut co))?;
         Ok(())
     }
@@ -317,8 +347,39 @@ impl Net {
 
     /// A clone into `into`; the repository is opened again by whoever needs it.
     pub async fn clone_into(self: &Arc<Net>, origin: Origin, into: PathBuf) -> Result<()> {
+        self.clone_watched(origin, into, None).await
+    }
+
+    /// A clone into `into` whose steps are counted in `watch` as it goes.
+    pub async fn clone_watched(
+        self: &Arc<Net>,
+        origin: Origin,
+        into: PathBuf,
+        watch: Option<Arc<Progress>>,
+    ) -> Result<()> {
         let net = self.clone();
-        self.blocking(move || Repo::clone_blocking(&net, &origin, &into).map(drop))
-            .await
+        self.blocking(move || {
+            progress::scoped(watch, || {
+                Repo::clone_blocking(&net, &origin, &into).map(drop)
+            })
+        })
+        .await
+    }
+
+    /// One attempt of a clone that may be resumed in `temp`, counted in `watch`.
+    pub async fn clone_attempt(
+        self: &Arc<Net>,
+        origin: Origin,
+        into: PathBuf,
+        temp: PathBuf,
+        watch: Arc<Progress>,
+    ) -> Result<()> {
+        let net = self.clone();
+        self.blocking(move || {
+            progress::scoped(Some(watch), || {
+                Repo::clone_attempt(&net, &origin, &into, &temp).map(drop)
+            })
+        })
+        .await
     }
 }

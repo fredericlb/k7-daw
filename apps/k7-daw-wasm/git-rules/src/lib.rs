@@ -2,6 +2,7 @@
 // A reader would get wrong that the routes live elsewhere: k7-git and k7-front build these values, WebAssembly applies the rules.
 
 pub mod address;
+pub mod clone;
 pub mod files;
 pub mod forge;
 pub mod github;
@@ -13,6 +14,7 @@ pub mod state;
 pub use address::{
     PortAnswer, SshHost, clone_name, is_web_address, name_from_url, remote_name, short_version, ssh_host, ssh_port,
 };
+pub use clone::{CloneJob, ClonePhase, CloneState, clone_retry_after};
 pub use files::{Change, CommitView, Entry, LogEntry, commit_view};
 pub use forge::{DeviceCode, ForgeAccount, ForgeKind, ForgeProbe, ForgeStart, ForgeStatus, PollAnswer, PollState};
 pub use github::{Ago, AgoUnit, Arranged, GithubRepo, arrange, pushed_ago};

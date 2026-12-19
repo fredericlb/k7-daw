@@ -110,6 +110,7 @@ fn write_types(dir: &Path) -> Result<(), Box<dyn std::error::Error>> {
     git_rules::Ago::export_all_to(dir)?;
     git_rules::RoamAnswer::export_all_to(dir)?;
     git_rules::RoamState::export_all_to(dir)?;
+    git_rules::CloneJob::export_all_to(dir)?;
     TextRequest::export_all_to(dir)?;
     k7_wasm::ops::text::TextAnswer::export_all_to(dir)?;
     k7_wasm::ops::text_lane::VideoPlacement::export_all_to(dir)?;

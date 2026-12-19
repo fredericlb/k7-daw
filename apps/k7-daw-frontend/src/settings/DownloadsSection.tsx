@@ -45,6 +45,7 @@ function said(d: Download): string {
   if (d.phase === "failed") return d.error ?? m["downloads.failed"]();
   if (d.phase === "queued") return m["downloads.queued"]();
   if (d.phase === "done") return m["downloads.done"]();
+  if (d.detail) return d.detail;
   if (!d.received) return m["downloads.running"]();
   const got = (d.received / MB).toFixed(0);
   return d.total
@@ -70,8 +71,12 @@ function DownloadRow({ d }: { d: Download }) {
           <span className={d.phase === "failed" ? "text-error" : undefined}>
             {said(d)}
           </span>
-          {pct !== null && (
-            <Progress value={pct} label={d.label} className="mt-1.5" />
+          {(pct !== null || (d.phase === "running" && d.detail)) && (
+            <Progress
+              value={pct ?? undefined}
+              label={d.label}
+              className="mt-1.5"
+            />
           )}
         </>
       }

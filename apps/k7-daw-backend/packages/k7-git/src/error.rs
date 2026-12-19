@@ -84,6 +84,11 @@ pub enum Error {
 
 impl Error {
     /// The code the routes answer with (docs/git.md).
+    /// A failure a later attempt may not meet: the network, or a large file's host out of reach.
+    pub fn transient(&self) -> bool {
+        matches!(self, Error::Network(_) | Error::Offline { .. })
+    }
+
     pub fn code(&self) -> &'static str {
         match self {
             Error::Git(_) => "git",

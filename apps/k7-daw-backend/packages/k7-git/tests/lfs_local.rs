@@ -174,6 +174,83 @@ async fn a_clone_brings_the_bytes_of_the_checked_out_commit_before_it_ends() {
 }
 
 #[tokio::test]
+async fn a_watched_clone_counts_its_objects_then_the_bytes_of_its_large_files() {
+    let remote = Dir::new("remote");
+    bare(remote.path());
+    let (w, _repo) = workspace(&[
+        ("take.wav", b"RIFF-take"),
+        ("b.wav", b"RIFF-b"),
+        ("a.k7x", b"x\n"),
+    ]);
+    let n = net(true);
+    n.push(
+        w.path().to_path_buf(),
+        w.path().join(".git"),
+        origin(remote.path()),
+    )
+    .await
+    .unwrap();
+    let watch = std::sync::Arc::new(k7_git::Progress::default());
+    let into = Dir::new("into");
+    n.clone_watched(
+        origin(remote.path()),
+        into.path().join("c"),
+        Some(watch.clone()),
+    )
+    .await
+    .unwrap();
+    let seen = watch.snapshot();
+    assert_eq!(seen.phase, k7_git::Phase::Files);
+    assert_eq!((seen.done, seen.total), (15, 15), "the two files' bytes");
+}
+
+#[tokio::test]
+async fn a_clone_cut_off_leaves_its_folder_and_the_next_attempt_resumes_it() {
+    let remote = Dir::new("remote");
+    bare(remote.path());
+    let (w, repo) = workspace(&[("take.wav", b"RIFF-take"), ("b.wav", b"RIFF-b")]);
+    let n = net(true);
+    n.push(
+        w.path().to_path_buf(),
+        w.path().join(".git"),
+        origin(remote.path()),
+    )
+    .await
+    .unwrap();
+    let gone = repo.lfs_head().unwrap().remove(0).1;
+    let saved = Dir::new("saved");
+    let kept = saved.path().join("obj");
+    std::fs::copy(Store::in_gitdir(remote.path()).path(&gone.oid), &kept).unwrap();
+    Store::in_gitdir(remote.path()).remove(&gone.oid).unwrap();
+    let into = Dir::new("into");
+    let target = into.path().join("c");
+    let temp = Repo::clone_staging(&target).unwrap();
+    let watch = std::sync::Arc::new(k7_git::Progress::default());
+    let first = n
+        .clone_attempt(
+            origin(remote.path()),
+            target.clone(),
+            temp.clone(),
+            watch.clone(),
+        )
+        .await
+        .unwrap_err();
+    assert!(first.transient(), "{first:?}");
+    assert!(temp.join(".git").is_dir(), "the attempt's folder stays");
+    assert!(!target.exists());
+    Store::in_gitdir(remote.path()).put_file(&kept).unwrap();
+    n.clone_attempt(origin(remote.path()), target.clone(), temp.clone(), watch)
+        .await
+        .unwrap();
+    assert!(!temp.exists(), "renamed into place");
+    assert_eq!(
+        std::fs::read(target.join("take.wav")).unwrap(),
+        b"RIFF-take"
+    );
+    assert_eq!(std::fs::read(target.join("b.wav")).unwrap(), b"RIFF-b");
+}
+
+#[tokio::test]
 async fn a_clone_whose_object_is_not_on_the_host_is_offline_naming_the_file_and_leaves_nothing() {
     let remote = Dir::new("remote");
     bare(remote.path());

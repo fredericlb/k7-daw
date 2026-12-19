@@ -23,3 +23,6 @@ The page's toasts and a row that started a download read their state from it.
   had already let go of after its linger.
 - **Finished rows linger four seconds once nothing runs**, then go; a failure stays until Clear, since
   it is the one row that asks for something.
+- **A row may say its own line (`detail`).** A clone counts objects, then files, then bytes: the
+  bytes-and-megabytes line the manager writes would be wrong for the first two, so whoever mirrors the job
+  words the step, and the bar still reads `received / total`.

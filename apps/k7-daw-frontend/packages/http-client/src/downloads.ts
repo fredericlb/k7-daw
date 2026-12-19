@@ -15,6 +15,8 @@ export interface Download {
   /** Bytes, when whoever runs it counts them. */
   received?: number;
   total?: number;
+  /** The line a running row says instead of its bytes, when whoever runs it counts something else. */
+  detail?: string;
   error?: string;
 }
 
@@ -44,6 +46,7 @@ const sameRow = (a: Download, b: Download) =>
   a.label === b.label &&
   a.received === b.received &&
   a.total === b.total &&
+  a.detail === b.detail &&
   a.error === b.error;
 
 function commit(next: readonly Download[]): void {

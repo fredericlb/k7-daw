@@ -13,6 +13,7 @@ pub mod lfs;
 mod log;
 mod merge;
 pub mod paths;
+pub mod progress;
 mod remote;
 mod repo;
 mod transport;
@@ -24,6 +25,7 @@ pub use identity::{Identity, IdentityStore};
 pub use lfs::{Direct, Landing, Pointer};
 pub use log::LogEntry;
 pub use merge::{Begin, Choice, Conflict, Kind, Pending, Summary};
+pub use progress::{Phase, Progress, Snapshot};
 pub use repo::{Present, Repo};
 pub use transport::{Net, Origin, init, remote_host};
 

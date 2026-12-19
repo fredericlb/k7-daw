@@ -18,6 +18,7 @@ pub mod git;
 mod git_author;
 mod git_autosave;
 pub mod git_autosave_task;
+mod git_clone;
 pub mod git_connect;
 pub mod git_fetch;
 mod git_forge;
@@ -275,6 +276,8 @@ mod tests_git;
 mod tests_git_author;
 #[cfg(test)]
 mod tests_git_autosave;
+#[cfg(test)]
+mod tests_git_clone;
 #[cfg(test)]
 mod tests_git_forge;
 #[cfg(test)]

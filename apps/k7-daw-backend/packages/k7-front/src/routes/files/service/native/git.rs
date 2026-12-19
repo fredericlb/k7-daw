@@ -23,13 +23,13 @@ use k7_git::auth::{self, KnownHosts, Secrets};
 use k7_git::{Error, IdentityStore, Net, Origin, Repo};
 use serde_json::{Value, json};
 
+use super::git_clone;
 use super::git_connect;
 use super::git_fetch::Fetchers;
 use super::git_forge_routes::{self, Verb};
 use super::git_forgejo_flow;
 use super::git_forgejo_servers;
 use super::git_github;
-use super::git_key_retry::retrying;
 use super::git_keys;
 use super::git_lock;
 use super::git_roam;
@@ -45,6 +45,7 @@ pub enum Kind {
     Log,
     Connect,
     Clone,
+    CloneJobs,
     Commit,
     Push,
     Pull,
@@ -76,6 +77,7 @@ impl Kind {
             "/git/log" if get => Some(Kind::Log),
             "/git/connect" if post => Some(Kind::Connect),
             "/git/clone" if post => Some(Kind::Clone),
+            "/git/clone" if get => Some(Kind::CloneJobs),
             "/git/commit" if post => Some(Kind::Commit),
             "/git/push" if post => Some(Kind::Push),
             "/git/pull" if post => Some(Kind::Pull),
@@ -338,7 +340,8 @@ async fn dispatch(ctx: &Ctx, kind: Kind, b: Value, query: String) -> Response {
         Kind::Key => return git_keys::key(ctx),
         Kind::ForgetOldKey => return git_keys::forget_old_key(ctx),
         Kind::ForgetHost => return git_keys::forget_host(ctx, &b),
-        Kind::Clone => return clone(ctx, &b).await,
+        Kind::Clone => return git_clone::clone(ctx, &b).await,
+        Kind::CloneJobs => return git_clone::list(ctx),
         Kind::Roam => return git_roam::list(ctx).await,
         Kind::Forges => return git_forge_routes::list(ctx),
         Kind::ForgeAdd => return git_forgejo_servers::add(ctx, &b).await,
@@ -500,38 +503,4 @@ pub(super) fn origin_of(b: &Value) -> Result<Origin, Error> {
         url: url.to_string(),
         user: field(b, "user").map(str::to_string),
     })
-}
-
-async fn clone(ctx: &Ctx, b: &Value) -> Response {
-    let made = async {
-        let origin = origin_of(b)?;
-        let name = field(b, "name").ok_or_else(|| Error::BadPath("a name is required".into()))?;
-        if !workspace_name_ok(name) {
-            return Err(Error::BadPath(format!("invalid workspace name: {name}")));
-        }
-        let target = PathBuf::from(resolve(&format!("{}/{name}", ctx.workspaces), ""));
-        let _held = git_lock::try_take(&target.display().to_string()).ok_or(Error::Busy)?;
-        let staged = git_connect::keep_trust(ctx, &origin, b)?;
-        let cloned = retrying(ctx, &origin.url, || {
-            ctx.net.clone_into(origin.clone(), target.clone())
-        })
-        .await;
-        if let Err(e) = cloned {
-            staged.restore(ctx);
-            return Err(e);
-        }
-        if let Some(a) = &ctx.account
-            && let Err(e) = a.attach(&target.display().to_string(), name).await
-        {
-            return Err(Error::Io(e));
-        }
-        Ok(json!({ "ok": true, "name": name }))
-    };
-    match made.await {
-        Ok(v) => {
-            git_roam::sweep_later(ctx.workspaces.clone(), ctx.account_home.clone());
-            json_answer(200, &v)
-        }
-        Err(e) => answer_error(&e),
-    }
 }

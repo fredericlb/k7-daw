@@ -11,7 +11,8 @@ over `apps/k7-daw-backend/packages/k7-git` (`../git.md`). The choices of the rep
 | `GET /git/status?workspace=` | | `{ entries: [{ path, change, from?, size, binary, lfs, tooLarge }] }` |
 | `GET /git/log?workspace=&limit=&before=` | | `{ commits: [{ id, subject, author, time, device, files_changed }] }` |
 | `POST /git/connect` | `{ workspace, url, hostKey? }`; `url` is an ssh address, anything else is 400 `ssh-only` | `{ ok, remote, lfsWarning? }`; the repository is made when there is none, the device's key signs in and the sign-in is proved by a fetch through an anonymous remote before the workspace points at the address |
-| `POST /git/clone` | `{ url, name, ...the same }` | `{ ok, name }`, a new workspace |
+| `POST /git/clone` | `{ url, name, background?, ...the same }` | `{ ok, name }` once the new workspace is whole; with `background: true`, `{ ok, name, job }` once the remote let the device in, the clone going on as a job (see "Clone" below) |
+| `GET /git/clone` | | `{ jobs: [{ name, state: "running" \| "waiting" \| "done" \| "failed", phase: "connect" \| "objects" \| "checkout" \| "files", done, total, attempt, error }] }`: this account's clones, an ended one for 15 s more; `done` and `total` count the phase's own unit (objects, files, bytes), `total` 0 while unknown |
 | `POST /git/commit` | `{ workspace, message, exclude? }`; `exclude` names files over 2 GiB to leave out (any other path is `bad-path`), and an unexcluded one is `too-big` | `{ ok, id }` |
 | `POST /git/push` | `{ workspace }` | `{ ok }` |
 | `POST /git/pull` | `{ workspace, message? }` | `{ ok, state: "up-to-date" \| "fast-forward" \| "merged" \| "conflicts" \| "empty-remote", conflicts? }` |
@@ -112,6 +113,16 @@ A refusal is `{ error, code }` with the codes of `k7-git`'s errors (`ssh-only`, 
 | a commit names a checkpoint of the local history with its subject, and a pull's or a merge's landing is one history entry `pull <short id>` (best effort: a workspace the account does not capture has none) | undoing a pull is one step, not one per file |
 | pulled files land through the capture's landing when the account has one and the file is under 64 MiB | the ledger learns each file before the watcher sees it, so a pull is not a storm of edits; the landing takes bytes held in memory |
 | the fetch runs at open, every 5 minutes while the page reports it is in front, and when it comes back; after a failure no more than every 30 minutes, said once; the fetching task wakes at once when a fetch is wanted instead of waiting out its 20-s look | cheap, and a train journey must not fill the log; a user who opens a workspace sees what is behind within a state poll, not after the look |
+
+## Clone (`git_clone.rs`)
+
+| choice | why |
+|---|---|
+| a clone is a job of the front, not of its request: the page that started it may close or reload, and `GET /git/clone` gives it back | a band's repository carries its audio, often gigabytes; a spinner tied to one request lost everything to a closed tab or a phone put away |
+| with `background`, the request answers once the remote let the device in, and a refusal before that is the request's own | the host-key question, a refused key and a wrong address are answered in the form that asked, as before the job |
+| a failure of the network, after that, is tried again in the same staging folder, after 2, 5, 15, 30 and 60 s (`clone_retry_after`); any other failure ends the job and removes the folder | a resumed fetch asks only what is missing and the large files already in the store are not downloaded again; a full disk or a refused path would fail the same way each time |
+| each phase counts in its own unit, and the page says the phase with its count | objects, files and bytes have no common measure before the end: one bar for the whole would stand still, then jump |
+| the jobs are listed per account, keyed by the target folder | two accounts on one machine never see each other's clones, and one folder has one clone, which its lock already says |
 
 ## Auto-save (`git_autosave.rs`, `git_autosave_task.rs`)
 
