@@ -201,7 +201,6 @@ lane's own modules and before its sends. The strips per instrument family are k7
 | the modules are copied under fresh ids, never referenced | a strip is a starting point the lane then tunes, and a referenced one would retune every lane that loaded it |
 | appended, never replacing what the lane holds | the lane's modules may be tuned by hand, and nothing marks which ones an earlier strip brought |
 | before the sends | a send carries the lane as it is heard, strip included, to the shared reverbs |
-| a lane chain with no `to` gets `to([chain("MIX")])` | where a chain names no destination, the compile puts its last module on a track of its own |
 | one chain file only, no subchain | a strip is one run in series, and a folder chain's graph has no single place to splice |
 
 ## `event comp` and `event take …` — an event's takes

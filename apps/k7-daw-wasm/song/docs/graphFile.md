@@ -123,8 +123,10 @@ wires past the chain flow — a chain carries one signal, and a second input has
 so they land on the step as `in`, which `validate()` checks against the module's port list.
 
 So `absorbed(n)` holds only when all three do: exactly one thing feeds it (two would make it a meeting point, a
-bus), that one thing feeds nothing else (a split ends the run before it), and it has somewhere to go (a node the
-signal stops at is the run's DESTINATION, which is what `out` means). **A LANE is never absorbed, whatever feeds
+bus), that one thing feeds nothing else (a split ends the run before it), and it has somewhere to go or is a
+module the file declares (a node the signal stops at that no key declares is the run's DESTINATION, which is what
+`out` means; a declared module wired to nothing is the last step of a chain written with no `to`, and splitting it
+off would put it on an engine track of its own that the lane feeds). **A LANE is never absorbed, whatever feeds
 it**: a live interface channel routed into one
 satisfies all three, so without the guard the input's run would swallow the lane as its next step and the chain
 that OWNS the lane's material would cease to exist.

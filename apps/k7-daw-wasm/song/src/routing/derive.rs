@@ -87,8 +87,11 @@ pub fn derive_chains(segments: &Segments, is_lane: &dyn Fn(&str) -> bool) -> Ind
             }
         }
     }
-    let absorbed =
-        |n: &str| -> bool { !lane(n) && feeders.get(n).is_some_and(|f| f.len() == 1 && f[0] == 1) && degree(n) > 0 };
+    let absorbed = |n: &str| -> bool {
+        !lane(n)
+            && feeders.get(n).is_some_and(|f| f.len() == 1 && f[0] == 1)
+            && (degree(n) > 0 || modules.contains_key(n))
+    };
     let step = |module: &str| UseStep {
         module: module.to_owned(),
         inputs: named.get(module).filter(|e| !e.is_empty()).cloned(),

@@ -63,6 +63,18 @@ fn a_lane_with_no_modules_is_just_its_output_and_one_feeding_nothing_is_ignored(
 }
 
 #[test]
+fn a_declared_module_wired_to_nothing_ends_its_run_and_an_undeclared_end_is_the_destination() {
+    let g = chains(&[("a", &["synth"]), ("synth", &["eq"]), ("eq", &[])], &["a"]);
+    assert_eq!((used(&g["a"]), outs(&g["a"])), (vec!["synth", "eq"], vec![]));
+    assert_eq!(g.len(), 1, "the last module is no chain of its own");
+    let g = chains(
+        &[("a", &["eq"]), ("eq", &["verb"]), ("b", &["verb"]), ("verb", &[])],
+        &["a", "b"],
+    );
+    assert_eq!(outs(&g["a"]), ["verb"], "two feeders still meet");
+}
+
+#[test]
 fn a_run_breaks_where_two_signals_meet() {
     // chainsGraph.test.ts "breaks where two signals MEET".
     let g = chains(&[("a", &["verb"]), ("b", &["verb"]), ("verb", &["OUT"])], &["a", "b"]);

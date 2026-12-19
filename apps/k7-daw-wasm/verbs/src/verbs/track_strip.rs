@@ -7,7 +7,7 @@ use crate::host::{Host, Thrown};
 use k7x::edit::Value;
 use song::routing::split_port;
 use song::templates::Layout;
-use song_edit::chain_data::{Chain, Item, Link, Step};
+use song_edit::chain_data::{Chain, Item, Step};
 use song_edit::chain_item_edit::{chain_file_path, is_chain_project};
 use song_edit::chain_project::read_chain_project;
 use song_edit::format_chain::format_chain;
@@ -17,7 +17,6 @@ use song_edit::workspace_file::{k7x_data, ws_read};
 const VERB: &str = "track strip";
 /// The folder of a library's chains where the strips per instrument family live.
 const STRIPS: &str = "strips/";
-const MIX: &str = "MIX";
 
 /// An item with a fresh id, every other key kept.
 fn renamed(it: &Item, id: String) -> Item {
@@ -126,19 +125,11 @@ pub fn track_strip(a: &str, h: &mut Host) -> Done {
         .get(&at.chain)
         .cloned()
         .ok_or_else(|| Thrown(format!("no chain {}", at.chain)))?;
-    let end = match chain.steps.iter().position(|s| matches!(s, Step::End(_))) {
-        Some(i) => i,
-        None => {
-            // A lane chain with no `to` ends on MIX; said outright, since the compile splits off an End-less chain's last module.
-            chain.steps.push(Step::End(vec![Link {
-                chain: MIX.to_owned(),
-                level: None,
-                port: None,
-                port_first: false,
-            }]));
-            chain.steps.len() - 1
-        }
-    };
+    let end = chain
+        .steps
+        .iter()
+        .position(|s| matches!(s, Step::End(_)))
+        .unwrap_or(chain.steps.len());
     chain.steps.splice(end..end, steps);
     let file = chain_file_path(&dir, &at.chain);
     let prev = cp.texts.get(&at.chain).map_or("", String::as_str);

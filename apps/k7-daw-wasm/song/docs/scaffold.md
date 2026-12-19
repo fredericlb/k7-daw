@@ -72,7 +72,7 @@ written out in the lane's chain file, after the instrument, as `track strip` wou
 | the parametric EQ's shelves and bells, no high-pass module | every value reads in Hz and dB, where the high-pass engines take a 0 to 1 knob that names no frequency |
 | the compressor's makeup is the node's `output_volume`, not its `Output gain` | the engine's stage owns a module's levels, and the compile refuses a param that would double them |
 | the strips are copies of the library's files, pinned equal by a test | a new project plays with the library's settings, and a library that retunes a strip leaves the existing projects as they were |
-| the kit's chain says `to([chain("MIX")])` | a chain with no destination has its last module split off onto a track of its own |
+| the kit's chain says `to([chain("MIX")])` | it plays exactly as a chain with no `to`; said outright, the destination reads in the file like the other lanes' |
 
 `verbs/tests/scaffold_strips.rs` pins each lane's strip against the library file and what the
 engine is sent.
