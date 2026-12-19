@@ -119,11 +119,41 @@ impl Project {
         }
     }
 
-    /// k7-core's chains and cold modules as a library this machine cloned, with the separator's model in its models folder.
-    pub fn with_core(mut self) -> Project {
+    /// A project the `arrangement` scaffold writes into an empty workspace, with k7's `@meta`.
+    pub fn scaffolded(name: &str) -> Project {
+        let r = repo();
+        let mut found = Vec::new();
+        walk(&r.join("apps/k7-daw-wasm/song/meta"), "", &mut found);
+        let files = found.into_iter().map(|(rel, b)| (format!("{META}/{rel}"), b));
+        let mut fs = MemFs::from_tree("", files);
+        let dir = format!("{WS}/{name}");
+        let mut n = 0;
+        let mut mint = || {
+            n += 1;
+            format!("id-{n}")
+        };
+        song_edit::scaffold::scaffold(
+            &mut fs,
+            &dir,
+            name,
+            song_edit::scaffold::TimelineShape::Arrangement,
+            None,
+            &mut mint,
+        )
+        .expect("a scaffold");
+        Project {
+            fs,
+            dir,
+            ids: 0,
+            stamp: Some(STAMP.to_owned()),
+        }
+    }
+
+    /// The folders `subs` of k7-core, as a library this machine holds.
+    pub fn with_core_parts(mut self, subs: &[&str]) -> Project {
         let r = repo();
         let lib = format!("{HOME}/libraries/k7-core");
-        for sub in ["chains", "modules/cold"] {
+        for sub in subs {
             let mut found = Vec::new();
             walk(&r.join("k7-core"), sub, &mut found);
             for (rel, bytes) in found {
@@ -133,6 +163,17 @@ impl Project {
                 self.fs.write_atomic(&at, &bytes).expect("a write");
             }
         }
+        self.core_files()
+    }
+
+    /// k7-core's chains and cold modules as a library this machine cloned, with the separator's model in its models folder.
+    pub fn with_core(self) -> Project {
+        self.with_core_parts(&["chains", "modules/cold"])
+    }
+
+    fn core_files(mut self) -> Project {
+        let r = repo();
+        let lib = format!("{HOME}/libraries/k7-core");
         let library = std::fs::read(r.join("k7-core/library.k7x")).expect("k7-core's library file");
         self.fs
             .write_atomic(&format!("{lib}/library.k7x"), &library)

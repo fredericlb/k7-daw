@@ -94,8 +94,28 @@ layout("split")
     ),
 ];
 
-/// The arrangement's chain files: lanes `melody`, `pad`, `kit`, `live`, the synths of the first two, and the master run; ids 1 to 7 are minted, the first one kept by no file.
+/// The arrangement's chain files: the `hall` and `plate` buses, lanes `melody`, `pad`, `kit`, `live`, the synths of the first two, the master run; ids 1 to 9 are minted, the first one kept by no file.
 pub const ARRANGEMENT_CHAINS: &[(&str, &str)] = &[
+    (
+        "chains/hall.k7x",
+        r####"steps([
+  id("<id9>").extends("@k7-core/audio/reverb").engine("dragonfly-hall").engines({
+    "dragonfly-hall": { params: { Size: 30, Predelay: 8, Diffuse: 90, Decay: 1.7, "Low Cut": 150, "High Cut": 7600 } },
+  }),
+  to([chain("MIX")]),
+])
+"####,
+    ),
+    (
+        "chains/plate.k7x",
+        r####"steps([
+  id("<id8>").extends("@k7-core/audio/reverb").engine("dragonfly-plate").engines({
+    "dragonfly-plate": { params: { Algorithm: 1, Predelay: 0, Decay: 0.6, "Low Cut": 200, "High Cut": 13000, Dampen: 7000 } },
+  }),
+  to([chain("MIX")]),
+])
+"####,
+    ),
     (
         "chains/kit.k7x",
         r####"start(true)
@@ -120,7 +140,7 @@ steps([to([chain("OUT")])])
 steps([
   id("<id2>").track("melody"),
   id("<id6>").extends("@workspace/instruments/synth"),
-  to([chain("MIX")]),
+  to([chain("MIX").level(1), chain("plate").level(0.25), chain("hall").level(0.2)]),
 ])
 "####,
     ),
@@ -130,7 +150,7 @@ steps([
 steps([
   id("<id3>").track("pad"),
   id("<id7>").extends("@workspace/instruments/synth"),
-  to([chain("MIX")]),
+  to([chain("MIX").level(1), chain("hall").level(0.35)]),
 ])
 "####,
     ),
@@ -177,8 +197,28 @@ events([ref("sample").start(0).length(6).from(0)])
     ),
 ];
 
-/// The video archetype's chain files: the arrangement's, one id later, with the `main` lane and the picture's run; ids 1 to 9 are minted, the first two kept by no file.
+/// The video archetype's chain files: the arrangement's, one id later, with the `main` lane and the picture's run; ids 1 to 11 are minted, the first two kept by no file.
 pub const VIDEO_CHAINS: &[(&str, &str)] = &[
+    (
+        "chains/hall.k7x",
+        r####"steps([
+  id("<id11>").extends("@k7-core/audio/reverb").engine("dragonfly-hall").engines({
+    "dragonfly-hall": { params: { Size: 30, Predelay: 8, Diffuse: 90, Decay: 1.7, "Low Cut": 150, "High Cut": 7600 } },
+  }),
+  to([chain("MIX")]),
+])
+"####,
+    ),
+    (
+        "chains/plate.k7x",
+        r####"steps([
+  id("<id10>").extends("@k7-core/audio/reverb").engine("dragonfly-plate").engines({
+    "dragonfly-plate": { params: { Algorithm: 1, Predelay: 0, Decay: 0.6, "Low Cut": 200, "High Cut": 13000, Dampen: 7000 } },
+  }),
+  to([chain("MIX")]),
+])
+"####,
+    ),
     (
         "chains/kit.k7x",
         r####"start(true)
@@ -209,7 +249,7 @@ steps([to([chain("OUT").level(1), chain("RENDER").port("audio").level(1)])])
 steps([
   id("<id3>").track("melody"),
   id("<id8>").extends("@workspace/instruments/synth"),
-  to([chain("MIX")]),
+  to([chain("MIX").level(1), chain("plate").level(0.25), chain("hall").level(0.2)]),
 ])
 "####,
     ),
@@ -219,7 +259,7 @@ steps([
 steps([
   id("<id4>").track("pad"),
   id("<id9>").extends("@workspace/instruments/synth"),
-  to([chain("MIX")]),
+  to([chain("MIX").level(1), chain("hall").level(0.35)]),
 ])
 "####,
     ),

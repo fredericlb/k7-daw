@@ -37,9 +37,27 @@ k7 out of the same loader, so "what kind of project is this" has no answers left
 what differs is the screen it declares ([surfaces.md](surfaces.md)).
 
 A scaffolded project is minimal, valid, and immediately playable: one MIDI track (a rising
-C-major scale) through a built-in 4OSC synth to OUT, plus a live Strudel pattern. Every file
+C-major scale) through a built-in 4OSC synth to OUT, plus a live Strudel pattern, with two
+shared reverbs the lanes send to (below). Every file
 carries its mandatory params, so the project loads and plays as-is and doubles as a worked
 example to edit.
+
+## Two shared reverbs: a plate and a hall the lanes send to
+
+Both timeline archetypes carry a `plate` bus and a `hall` bus (`chains/plate.k7x`, `chains/hall.k7x`),
+each one node of `@k7-core/audio/reverb`, all wet (`@mix` 1, the default), and the melody and the pad
+send to them at a level rather than carrying a reverb of their own.
+
+| choice | why |
+|---|---|
+| sends into two shared buses, not an insert per lane | lanes in one space sit together; a reverb per lane is a space per lane, and the mix that comes out of it sounds sequenced |
+| a short bright plate (0.6 s) for presence and a long dark hall (1.7 s) for depth | the two returns a mix engineer opens first; one reverb has to choose between them |
+| each return cuts its own low end (Low Cut 200 Hz on the plate, 150 Hz on the hall) | low frequencies in a reverb make mud; the cut is Dragonfly's own filter, so the high-pass costs no node |
+| the Dragonfly settings sit in the node's `engines:` map under the engine they belong to | a workspace pinned to a `k7-core` older than 15 has no Dragonfly engine: the module then plays its default reverb with none of these settings, and the project still opens and plays |
+| the melody sends to both (0.25, 0.2), the pad to the hall (0.35), the kit to neither | a lead wants presence and depth, a pad depth alone; a kit's dry hits are what keep the groove tight |
+
+`verbs/tests/scaffold_buses.rs` compiles a fresh project against the repository's `k7-core`, then
+against a library without Dragonfly, and pins what each bus plays.
 
 ## `video` is `arrangement` plus picture, by construction
 
