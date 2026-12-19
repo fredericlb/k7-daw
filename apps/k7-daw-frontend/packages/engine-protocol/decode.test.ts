@@ -69,8 +69,14 @@ describe("decodeState", () => {
   // Absent from an engine with no tap, and a window not full yet is null, not zero (apps/k7-daw-frontend/docs/masterMeter.md).
   it("keeps the loudness only when the frame carries it, its empty windows null", () => {
     expect(decodeState({ playing: true }).loudness).toBeUndefined();
-    const s = decodeState({ loudness: { momentary: -12.5, shortTerm: null, integrated: -14.1 } });
-    expect(s.loudness).toEqual({ momentary: -12.5, shortTerm: null, integrated: -14.1 });
+    const s = decodeState({
+      loudness: { momentary: -12.5, shortTerm: null, integrated: -14.1 },
+    });
+    expect(s.loudness).toEqual({
+      momentary: -12.5,
+      shortTerm: null,
+      integrated: -14.1,
+    });
   });
 
   // Absent rather than empty: a store keeps the last `load`, and a loop that is not sent is not off.
