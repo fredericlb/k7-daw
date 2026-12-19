@@ -11,6 +11,7 @@
 #include "AudioInputs.h"       // findWaveInput / monitorModeOf / findTrackInput
 #include "NamPlugin.h"          // the neural amp modeller (a .nam model as a plugin)
 #include "BroadcastTapPlugin.h" // the transparent tap plugin for network broadcast
+#include "LoudnessTapPlugin.h"  // the master's K-weighting tap
 #include "WaveformTapPlugin.h" // the transparent tap plugin for waveform display
 #include "RecorderPlugin.h"    // a removed recorder lets go of its ring
 #include "TurntablePlugin.h"   // the platter, which carries a clock of its own
@@ -318,6 +319,16 @@ void attachConsoleMeter(Session& s) {
     s.consoleMeter = meter;
 }
 
+// The loudness tap appended to the master list, pointed at its session's ring before an audio callback can reach it.
+void attachLoudnessTap(Session& s) {
+    auto tap = s.edit->getPluginCache().createNewPlugin(studio::LoudnessTapPlugin::xmlTypeName, {});
+    auto* lt = dynamic_cast<studio::LoudnessTapPlugin*>(tap.get());
+    if (lt == nullptr) return;
+    lt->setRing(&s.loudnessRing);
+    s.edit->getMasterPluginList().insertPlugin(tap, -1, nullptr);
+    s.loudnessTap = tap;
+}
+
 // The hidden preview lane, gone: it sits LAST, and a lane added after it would take a document index it holds (apps/k7-daw-backend/packages/k7-runtime-server/docs/diff.md).
 void removePreviewLane(te::Edit& edit);
 }  // namespace
@@ -345,6 +356,9 @@ void EngineHost::buildLevelMeters(const std::string& session) {
 
     // …and one BEFORE the console's buss, whose input clips at full scale while the output meter reads it after the fader (docs/engineHost.md).
     attachConsoleMeter(impl_->session(session));
+
+    // …and the loudness tap after the output gain, before the broadcast tap that may silence the block (docs/loudness.md).
+    attachLoudnessTap(impl_->session(session));
 
     // The broadcast tap goes back on the same list: a rebuild drops every plugin, so the WISH is what survives — without this, saving a file silences every listener.
     if (impl_->session(session).broadcastWanted) {
@@ -1056,6 +1070,15 @@ void EngineHost::silenceOutput(const std::string& session, bool on) {
     impl_->session(session).outputSilenced.store(true, std::memory_order_relaxed);
 }
 
+std::vector<float> EngineHost::drainLoudness(const std::string& session) {
+    std::vector<float> out;
+    auto* s = impl_->find(session);
+    if (s == nullptr) return out;
+    float v = 0.0f;
+    while (s->loudnessRing.pop(v)) out.push_back(v);
+    return out;
+}
+
 EngineHost::BroadcastChunk EngineHost::drainBroadcast(const std::string& session, size_t maxFrames) {
     // SENDER THREAD, so it takes the registry lock (docs/sessions.md): the ring needs none, but finding it in a map the message thread writes does.
     BroadcastChunk chunk;
@@ -1244,6 +1267,8 @@ private:
         s.masterLevelDb = master.dB;
         s.masterOverload = master.overload;
         s.consoleOverload = master.consoleOverload;
+        // Drained on every tick, idle or not, so a session waking up sends no stale blocks (docs/loudness.md).
+        s.loudnessBlocks = host_.drainLoudness(session);
 
         /** Nothing is happening here, so most of these frames are not sent; the levels are in the test because an AUDITION sounds with the transport stopped. docs/engineHost.md. */
         const bool idle = !s.playing && !s.recordEnabled && s.armedTracks.empty() &&

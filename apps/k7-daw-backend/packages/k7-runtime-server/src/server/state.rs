@@ -6,13 +6,14 @@
 
 use super::ctx::{Ctx, Request};
 use super::handlers::HandlerTable;
+use super::loudness::Meters;
 use super::msg::Malformed;
 use super::state_frame;
 use crate::engine::state::{Recorded, StateSinks};
 use crate::engine::{Mt, Warning};
 use crate::wire::json;
 use serde_json::{Map, Value, json};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 /// The engine's state timer, in ms: ~20 frames a second for a session in use (a quiet one is slowed by the engine).
 pub const STATE_INTERVAL_MS: i32 = 50;
@@ -42,13 +43,18 @@ pub fn joined(ctx: &Ctx, session: &str) {
 }
 
 /// The state frame to the sockets that asked about its session, droppable: the next frame supersedes it.
-fn send_state(ctx: &Ctx, s: &crate::engine::state::StateFrame<'_>) {
+fn send_state(ctx: &Ctx, meters: &Mutex<Meters>, s: &crate::engine::state::StateFrame<'_>) {
+    // Fed before anyone is asked, so an integrated reading covers the whole run even while no page looks.
+    let reading = meters
+        .lock()
+        .ok()
+        .and_then(|mut m| m.feed(&s.session(), s.loudness_blocks(), s.playing()));
     let targets = ctx.state_targets(&s.session());
     // Nobody asked about this session, so the frame is not even built.
     if targets.is_empty() {
         return;
     }
-    let payload: Arc<str> = Arc::from(json::dump(&state_frame::frame(s)));
+    let payload: Arc<str> = Arc::from(json::dump(&state_frame::frame(s, reading)));
     for client in targets {
         client.send_text(&payload, true);
     }
@@ -112,10 +118,11 @@ pub fn install(ctx: &Arc<Ctx>) {
         Arc::downgrade(ctx),
         Arc::downgrade(ctx),
     );
+    let meters = Mutex::new(Meters::default());
     let sinks = StateSinks {
         state: Box::new(move |s| {
             if let Some(ctx) = a.upgrade() {
-                send_state(&ctx, s);
+                send_state(&ctx, &meters, s);
             }
         }),
         recorded: Box::new(move |take| {

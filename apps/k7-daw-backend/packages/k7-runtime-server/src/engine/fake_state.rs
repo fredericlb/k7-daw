@@ -130,6 +130,7 @@ pub struct FrameSpec {
     pub master_db: f32,
     pub master_clipped: bool,
     pub console_clipped: bool,
+    pub loudness_blocks: Vec<f32>,
     pub waveforms: Vec<(String, Vec<(f32, f32)>)>,
     pub platters: Vec<(String, f64)>,
     pub recorders: Vec<RecorderSpec>,
@@ -246,6 +247,8 @@ impl FrameSpec {
             load_count: loads.len(),
             process_bytes,
             console_clipped: i32::from(self.console_clipped),
+            loudness_blocks: self.loudness_blocks.as_ptr(),
+            loudness_block_count: self.loudness_blocks.len(),
         };
         f(&raw)
     }

@@ -3,6 +3,7 @@
 //! What a reader gets wrong: `master` is a float in the engine, widened to a double and printed whole, as
 //! nlohmann did, so a frame holds a 17-digit master level beside its rounded `levels`.
 
+use super::loudness::Reading;
 use crate::engine::state::{K7Envelope, StateFrame};
 use crate::wire::frames::tagged;
 #[cfg(feature = "ts")]
@@ -87,6 +88,22 @@ pub struct LoopRegion {
     pub end: f64,
 }
 
+/// The master's loudness in LUFS (EBU R128); null where the window is not full yet or holds silence.
+#[derive(Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct MasterLoudness {
+    pub momentary: Option<f64>,
+    pub short_term: Option<f64>,
+    /// Since playback last started, both gates applied.
+    pub integrated: Option<f64>,
+}
+
+/// A tenth of a LU: a meter shows no finer, and the frame stays short.
+fn tenth(v: Option<f64>) -> Option<f64> {
+    v.map(|x| (x * 10.0).round() / 10.0)
+}
+
 /// A live engine state frame — the ~20 Hz meter/transport push.
 #[derive(Serialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
@@ -118,6 +135,10 @@ pub struct EngineStateFrame {
     pub master_clipped: bool,
     /// Whether the sum went over full scale INTO the console's buss since the last frame; always false with no console.
     pub console_clipped: bool,
+    /// The master's loudness in LUFS; absent from an engine with no loudness tap.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub loudness: Option<MasterLoudness>,
     /// Per-module waveform envelopes keyed "chain:module:side", sampled at the state-frame rate; empty with no taps.
     #[cfg_attr(feature = "ts", ts(as = "Rec<Vec<WaveformEnvelope>>"))]
     pub waveform: BTreeMap<String, Vec<WaveformEnvelope>>,
@@ -169,8 +190,8 @@ fn load_of(s: &StateFrame<'_>) -> Option<EngineLoad> {
     })
 }
 
-/// The frame of one session, ready to print.
-pub fn frame(s: &StateFrame<'_>) -> Value {
+/// The frame of one session, ready to print; `loudness` is the session meter's reading after this frame's blocks.
+pub fn frame(s: &StateFrame<'_>, loudness: Option<Reading>) -> Value {
     let recorders = s
         .recorders()
         .into_iter()
@@ -212,6 +233,11 @@ pub fn frame(s: &StateFrame<'_>) -> Value {
             master: f64::from(s.master_db()),
             master_clipped: s.master_clipped(),
             console_clipped: s.console_clipped(),
+            loudness: loudness.map(|r| MasterLoudness {
+                momentary: tenth(r.momentary),
+                short_term: tenth(r.short_term),
+                integrated: tenth(r.integrated),
+            }),
             waveform: s
                 .waveforms()
                 .into_iter()

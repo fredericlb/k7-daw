@@ -82,6 +82,8 @@ pub struct K7StateFrame {
     pub load_count: usize,
     pub process_bytes: i64,
     pub console_clipped: i32,
+    pub loudness_blocks: *const f32,
+    pub loudness_block_count: usize,
 }
 
 #[repr(C)]
@@ -250,6 +252,10 @@ impl<'a> StateFrame<'a> {
     }
     pub fn console_clipped(&self) -> bool {
         self.0.console_clipped != 0
+    }
+    /// The master's K-weighted mean square per 100 ms block since the last frame, oldest first.
+    pub fn loudness_blocks(&self) -> &'a [f32] {
+        unsafe { lent(self.0.loudness_blocks, self.0.loudness_block_count) }
     }
     pub fn waveforms(&self) -> Vec<(String, &'a [K7Envelope])> {
         unsafe { lent(self.0.waveforms, self.0.waveform_count) }

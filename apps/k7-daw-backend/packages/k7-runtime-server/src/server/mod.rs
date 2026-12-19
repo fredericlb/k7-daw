@@ -11,6 +11,7 @@ pub mod ctx;
 pub mod dispatch;
 pub mod handlers;
 pub mod held_notes;
+pub mod loudness;
 pub mod machine;
 pub mod msg;
 pub mod outbox;

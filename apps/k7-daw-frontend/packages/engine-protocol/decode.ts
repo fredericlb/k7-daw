@@ -53,6 +53,16 @@ export function decodeState(m: StateFrame): EngineState {
     recorders: m.recorders ?? {},
     // Left absent when the frame carries none: a store keeps the last one.
     ...(m.load ? { load: m.load } : {}),
+    // Absent from an engine with no loudness tap, and the meter then draws no reading.
+    ...(m.loudness
+      ? {
+          loudness: {
+            momentary: m.loudness.momentary ?? null,
+            shortTerm: m.loudness.shortTerm ?? null,
+            integrated: m.loudness.integrated ?? null,
+          },
+        }
+      : {}),
   };
 }
 

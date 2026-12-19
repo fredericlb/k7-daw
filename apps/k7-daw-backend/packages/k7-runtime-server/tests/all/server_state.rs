@@ -44,6 +44,7 @@ fn spec(input: &Value) -> FrameSpec {
     s.master_db = input.get("master").map_or(-100.0, f);
     s.master_clipped = input["clipped"].as_bool().unwrap_or(false);
     s.console_clipped = input["consoleClipped"].as_bool().unwrap_or(false);
+    s.loudness_blocks = list(&input["loudness"]);
     if let Some(w) = input["waveform"].as_object() {
         s.waveforms = w.iter().map(|(k, v)| (k.clone(), points(v))).collect();
     }

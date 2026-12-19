@@ -87,6 +87,9 @@ typedef struct K7StateFrame {
     int64_t process_bytes;
     /* Nonzero when the sum went over full scale INTO the console's buss since the last frame; LAST so the fields above keep their offsets. */
     int32_t console_clipped;
+    /* The master's K-weighted mean square per 100 ms block since the last frame, oldest first (docs/loudness.md). */
+    const float* loudness_blocks;
+    size_t loudness_block_count;
 } K7StateFrame;
 
 /* One parameter of a watched plugin with its value. */

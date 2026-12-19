@@ -89,6 +89,12 @@ target_include_directories(studio_dither_tests PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/../engine)
 add_test(NAME studio_dither_tests COMMAND studio_dither_tests)
 
+# The master's K-weighting, header-only and JUCE-free like the dither (../docs/loudness.md).
+add_executable(studio_kweighting_tests KWeighting_test.cpp)
+target_include_directories(studio_kweighting_tests PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/../engine)
+add_test(NAME studio_kweighting_tests COMMAND studio_kweighting_tests)
+
 # …and its HF limit, To Vinyl 4's acceleration limiter: header-only and JUCE-free for the same reason.
 add_executable(studio_hflimit_tests AccelerationLimiter_test.cpp)
 target_include_directories(studio_hflimit_tests PRIVATE

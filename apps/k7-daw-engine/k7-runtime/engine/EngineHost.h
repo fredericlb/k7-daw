@@ -176,6 +176,9 @@ public:
     };
     MasterLevel masterState(const std::string& session) const;
 
+    // The master's K-weighted 100 ms mean squares since the last call, oldest first (docs/loudness.md).
+    std::vector<float> drainLoudness(const std::string& session);
+
     // --- Waveform taps (message-thread only; call via post()) ---------------
 
     // Enable a module's waveform tap — `id` the PluginDoc id, `side` input or output; a no-op when already on, and the TRACK comes from the plugin, never the caller.
@@ -381,6 +384,8 @@ public:
         bool masterOverload = false;
         // The same latch read BEFORE the console's buss, false with no console: an over the output fader cannot fix.
         bool consoleOverload = false;
+        // The master's K-weighted 100 ms mean squares since the last frame; the server turns them into LUFS.
+        std::vector<float> loudnessBlocks;
         // Per-module waveform envelopes keyed "chain:module:side", each drained since the last poll; an empty map when no taps are active.
         std::map<std::string, std::vector<WaveformEnvelope>> waveformEnvelopes;
         // Each PLATTER's needle in seconds of its own record, by plugin id — its own clock, docs/turntable.md.

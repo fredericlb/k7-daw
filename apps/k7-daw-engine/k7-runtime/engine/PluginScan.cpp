@@ -25,6 +25,7 @@
 #include "PatternPlugin.h"
 #include "eurorack/EurorackPlugins.h"  // the modules EurorackList.h names
 #include "BroadcastTapPlugin.h"     // likewise, for the network broadcast tap
+#include "LoudnessTapPlugin.h"      // and the master's loudness tap
 #include "WaveformTapPlugin.h"      // its xmlTypeName, listed among the built-ins below
 #include "MixBlend.h"              // a module's @mix pair, registered and never listed
 #include "RecorderPlugin.h"         // …and the recorder NODE, which the document declares
@@ -302,6 +303,7 @@ void registerBuiltInPlugins(te::Engine& engine) {
     // Ours.
     pm.createBuiltInType<studio::WaveformTapPlugin>();
     pm.createBuiltInType<studio::BroadcastTapPlugin>();
+    pm.createBuiltInType<studio::LoudnessTapPlugin>();
     pm.createBuiltInType<studio::NamPlugin>();
 #if STUDIO_SFZ
     pm.createBuiltInType<studio::SfzPlugin>();

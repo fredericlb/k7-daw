@@ -9,6 +9,7 @@
 #include "EngineHost.h"
 #include "EngineTypes.h"
 #include "BroadcastTap.h"
+#include "LoudnessTapPlugin.h"
 #include "CallbackWatchdog.h"
 #include "HangWatch.h"
 #include "RecorderNode.h"
@@ -80,6 +81,8 @@ struct Session {
     // Which life of this session's project it is: new for every session and every reset, so a baseline kept outside is told stale (apps/k7-daw-backend/packages/k7-runtime-server/docs/diff.md).
     std::uint64_t epoch = nextProjectEpoch();
     BroadcastTap broadcastRing;
+    // The master's K-weighted 100 ms blocks, declared early for the same reason as the broadcast ring (docs/loudness.md).
+    studio::LoudnessRing loudnessRing;
     // …and one ring per RECORDER node, by plugin id, for the same reason and one more: a rebuild
     // of the chain around a node must not end the take it is writing (docs/recorder.md).
     // Shared with the writer thread, which holds a node while it records (docs/recorder.md).
@@ -125,6 +128,8 @@ struct Session {
     // A meter just BEFORE the console's buss and its one reader, null with no console: that buss clips its input at full scale (docs/engineHost.md).
     te::Plugin::Ptr consoleMeter;
     std::unique_ptr<te::LevelMeasurer::Client> consoleClient;
+    // The master's loudness tap, writing into loudnessRing (docs/loudness.md).
+    te::Plugin::Ptr loudnessTap;
 
     // The network broadcast tap; `broadcastWanted` outlives the plugin so an apply can reassert it, otherwise a listener goes silent when somebody saves.
     te::Plugin::Ptr broadcastPlugin;
@@ -188,6 +193,7 @@ struct Session {
             if (consoleClient) lm->measurer.removeClient(*consoleClient);
         consoleMeter = nullptr;
         consoleClient.reset();
+        loudnessTap = nullptr;
         // The gain is FOUND in the edit rather than made, but held all the same — docs/engineHost.md.
         masterGain = nullptr;
     }

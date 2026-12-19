@@ -1,0 +1,14 @@
+// preset for @k7-core/audio/zz_utility/quick-master — a master for streaming: raise Drive until the meter reads -14 LUFS integrated
+params({
+  "Low Cut": 25,
+  "Low Freq": 180,
+  "High Freq": 3000,
+  "Low Amount": 25,
+  "Mid Amount": 20,
+  "High Amount": 15,
+  Width: 110,
+  "Bass Mono": 120,
+  Drive: 4,
+  Ceiling: -1,
+  Release: 120,
+})

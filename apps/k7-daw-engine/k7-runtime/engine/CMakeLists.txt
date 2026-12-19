@@ -25,6 +25,7 @@ add_library(studio_engine STATIC
     PathRoots.cpp
     WaveformTapPlugin.cpp
     BroadcastTapPlugin.cpp
+    LoudnessTapPlugin.cpp
     RecorderPlugin.cpp
     NamPlugin.cpp
     NamModel.cpp

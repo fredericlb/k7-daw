@@ -224,6 +224,20 @@ It offers no Fix, on purpose: Fix lowers the output, which sits after the clip. 
 says what does cure it, lowering the tracks. It is drawn only while lit, unlike the clip light: a
 project with no console would otherwise carry a tag that can never light.
 
+## Loudness in LUFS, beside the light
+
+The meter's peak says whether the mix clips, not how loud it sounds, and a song is played on
+streaming services at about −14 LUFS integrated whatever its peaks. `LoudnessReadout.tsx` shows the
+run's integrated loudness (short-term until a run has one), with the three readings in its tooltip;
+the engine and the server compute it (`apps/k7-daw-engine/k7-runtime/docs/loudness.md`).
+
+| choice | why |
+|---|---|
+| the integrated value is the one shown | it is the number a streaming service normalises by; the short-term one moves too much to read at a glance |
+| hot over −13 LUFS, never red | louder is not an error: a service turns the song down, peaks included, so the cost is lost dynamics, a warning and not a clip |
+| drawn only once a reading arrives | an engine without the loudness tap would otherwise carry a readout that never moves |
+| no Fix button | the cure is a limiter on the master chain or quieter tracks, a mixing decision the output level does not make |
+
 ## The engine's memory, beside its name
 
 `EngineLoad.tsx` shows the engine PROCESS's memory, and its tooltip adds the plugins' summed share

@@ -18,6 +18,7 @@ mod project_baseline;
 mod project_socket;
 mod render_socket;
 mod server_hardening;
+mod server_loudness;
 mod server_plugins;
 mod server_socket;
 mod server_state;

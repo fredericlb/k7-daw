@@ -33,6 +33,7 @@ import {
 } from "react";
 import { TARGET_DB } from "../gainTrim";
 import { m } from "../paraglide/messages.js";
+import { LoudnessReadout } from "./LoudnessReadout";
 
 /** The bottom of the FADER, which is not the bottom of the field: below -60 dB a fader spends its travel on inaudible (docs/masterMeter.md). */
 const FADER_MIN_DB = -60;
@@ -284,6 +285,7 @@ export function MasterMeter({
         )}
       />
       {consoleTag}
+      <LoudnessReadout />
       {/* …and unlike the light this one comes and goes: it is an offer to act, not a reading to be checked (docs/masterMeter.md). */}
       {clipped && !fixed && onFix && (
         <button
