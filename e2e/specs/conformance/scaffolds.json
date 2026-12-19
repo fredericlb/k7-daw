@@ -6,8 +6,8 @@
       "chains/kit.k7x": "251c9d2e1dafa4a7ee904fff6c4f1073d9cded7a1d140dbea8d7de74cd9c974d",
       "chains/live.k7x": "6f7379c786eaa5701dd1595f8ae488b465fe463be3b6c53b6fea15e9ff92b79a",
       "chains/master.k7x": "5cf1785d0b297bc5f567a324e311de682bc9d3ba33c3b74bfc06468ab9f6ad87",
-      "chains/melody.k7x": "f1191668974db9ca16e128a1a685f680df7296de02e5ec2040d7c2004f82874f",
-      "chains/pad.k7x": "8c9b195056da0e67a7f8111a52cbeeec4761d5cbcf1865eac3197bffbddf9c5c",
+      "chains/melody.k7x": "29c3ffc2eb1b2161cd79e727aa790682aa0bdc6acd0acb24c980c90e1d8fe98d",
+      "chains/pad.k7x": "b49020dbc46e8d1f77c53a7a24e9c9e4d4086631a76521edbbe789ea43de7f63",
       "chains/plate.k7x": "25514bc973878a05651bce25dace7a4e05be54e2c69309d9ac37fbcfcbe6998b",
       "curves/.gitignore": "cee01ddde6c6412a2373f7e7174c1059959bcc0a78806fee4abc388f901b1968",
       "project.k7x": "a10232d005208cdc0b115e7518ff86ca9a3709f8c7331c166fbb575cd238e3ea",
@@ -19,9 +19,7 @@
       "tracks/melody.k7x": "cb4198629ef702cba60f472c9ee0c8c2b9410511c26f2b793f9549170e980624",
       "tracks/pad.k7x": "95d28afbf8c22dbfd4c723d5e4cc5e2cc190453b7001db61825082ad927f06a6"
     },
-    "workspace": [
-      "_modules/instruments/synth/module.k7x"
-    ]
+    "workspace": []
   },
   "mix": {
     "files": {
@@ -78,8 +76,8 @@
       "chains/live.k7x": "6f7379c786eaa5701dd1595f8ae488b465fe463be3b6c53b6fea15e9ff92b79a",
       "chains/main.k7x": "f8050088b4c1dfa348bf8f8acdf81695b2b94f6ac29cf60447fa06ce16808e9b",
       "chains/master.k7x": "b4f850aac3628a7b2f40df089c2ec58bc15bffc2fe2f866479e8f7e0dde47e91",
-      "chains/melody.k7x": "f1191668974db9ca16e128a1a685f680df7296de02e5ec2040d7c2004f82874f",
-      "chains/pad.k7x": "8c9b195056da0e67a7f8111a52cbeeec4761d5cbcf1865eac3197bffbddf9c5c",
+      "chains/melody.k7x": "29c3ffc2eb1b2161cd79e727aa790682aa0bdc6acd0acb24c980c90e1d8fe98d",
+      "chains/pad.k7x": "b49020dbc46e8d1f77c53a7a24e9c9e4d4086631a76521edbbe789ea43de7f63",
       "chains/picture.k7x": "c8c0c424c660ca971c04e7a3094a7377e644600d345426da5ad5430647d77eaa",
       "chains/plate.k7x": "25514bc973878a05651bce25dace7a4e05be54e2c69309d9ac37fbcfcbe6998b",
       "clips/sample.k7x": "5407d555d817c8b56624990e0191d5927f678d94ad54399d21b9cc5ef521ec3a",

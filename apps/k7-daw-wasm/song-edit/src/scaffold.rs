@@ -4,9 +4,8 @@
 use crate::error::{Res, fail, io_error};
 use crate::fs::Fs;
 use crate::ids::NewId;
-use crate::paths::{dirname, join, relative, resolve};
+use crate::paths::{dirname, join, relative};
 use crate::scaffold_files::{ARRANGEMENT, ARRANGEMENT_CHAINS, VIDEO_CHAINS, VIDEO_EXTRA};
-use crate::shared_folders::SHARED_MODULES_PATH;
 use crate::sugar::is_doc_file;
 use crate::workspace_doc::ws_write_text;
 use song::Kind;
@@ -122,30 +121,6 @@ pub fn write_project_files(fs: &mut dyn Fs, dir: &str, files: &[(String, String)
     Ok(files.iter().map(|(k, _)| k.clone()).collect())
 }
 
-/// The 4OSC every scaffolded lane extends, written once per WORKSPACE and never over its own edit.
-///
-/// # Errors
-/// The file system's.
-pub fn ensure_workspace_synth(fs: &mut dyn Fs, dir: &str) -> Res<()> {
-    let path = resolve(&format!("{dir}/{SHARED_MODULES_PATH}/instruments/synth/module.k7x"));
-    if fs.exists(&path) {
-        return Ok(());
-    }
-    let folder = dirname(&path);
-    fs.mkdir_all(&folder).map_err(|e| io_error(&e, "mkdir", &folder))?;
-    ws_write_text(
-        fs,
-        &path,
-        concat!(
-            "// \"synth\": Tracktion's built-in 4OSC. plugin.type is the FORMAT — \"internal\" for a\n",
-            "// built-in, its xmlTypeName in `name` (an external plugin uses type \"vst3\" etc. and\n",
-            "// its real name as `name`). Add params to tweak it.\n",
-            "plugin({ type: \"internal\", name: \"4osc\" })\n",
-        ),
-    )?;
-    Ok(())
-}
-
 /// Write a new project's files (the `video` shape copies `sample_video` in) and answer the files it holds.
 ///
 /// # Errors
@@ -165,7 +140,6 @@ pub fn scaffold(
         project_files(name, new_id)
     };
     write_project_files(fs, dir, &files)?;
-    ensure_workspace_synth(fs, dir)?;
     if picture {
         let Some(bytes) = sample_video else {
             return fail("bundled sample video missing — the @studio/song package is incomplete");

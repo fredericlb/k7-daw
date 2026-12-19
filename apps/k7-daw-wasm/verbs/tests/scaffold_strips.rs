@@ -8,7 +8,8 @@ use song::doc::ProjectDoc;
 use song_edit::chain_data::{Chain, Step};
 use support::Project;
 
-const STRIP_MODULES: [&str; 4] = [
+const STRIP_MODULES: [&str; 5] = [
+    "modules/instruments/synth/surge-xt",
     "modules/audio/eq",
     "modules/audio/compressor",
     "modules/audio/channel-saturator",
@@ -34,7 +35,7 @@ fn param(d: &ProjectDoc, lane: &str, kind: &str, name: &str) -> f64 {
     p.params[name]
 }
 
-/// A chain's module items, each without its id, in the order they run.
+/// A chain's audio module items, each without its id, in the order they run.
 fn modules_of(text: &str) -> Vec<Value> {
     let c = Chain::from_value(&k7x::edit::parse(text).expect("a chain"));
     c.steps
@@ -42,7 +43,7 @@ fn modules_of(text: &str) -> Vec<Value> {
         .flat_map(Step::items)
         .filter(|i| {
             i.get("extends")
-                .is_some_and(|e| matches!(e, Value::Str(s) if s.starts_with("@k7-core/")))
+                .is_some_and(|e| matches!(e, Value::Str(s) if s.starts_with("@k7-core/audio/")))
         })
         .map(|i| match i {
             Value::Map(m) => Value::Map(m.iter().filter(|(k, _)| k != "id").cloned().collect()),
@@ -76,6 +77,25 @@ fn the_strips_play_after_the_instrument_with_their_settings() {
     assert_eq!(param(&d, "melody", "Compressor", "Ratio"), 0.667);
     assert_eq!(param(&d, "pad", "Compressor", "Release"), 300.0);
     assert_eq!(param(&d, "kit", "Channel 7", "Console Type"), 0.5);
+}
+
+#[test]
+fn a_new_project_s_synth_lanes_play_surge_xt_on_a_patch_of_their_family() {
+    let mut p = Project::scaffolded("song").with_core_parts(&STRIP_MODULES);
+    let d = p.doc();
+    for (lane, patch) in [
+        ("melody", "/base/Leads/Classic Lead 1.fxp"),
+        ("pad", "/base/Pads/MKS-70 Warm Pad.fxp"),
+    ] {
+        let t = d.tracks.iter().find(|t| t.id == lane).expect("a lane");
+        let synth = t
+            .plugins
+            .iter()
+            .find(|p| p.plugin_type == "Surge XT")
+            .expect("Surge XT");
+        let at = synth.surge_patch.as_deref().unwrap_or_default();
+        assert!(at.ends_with(patch), "{lane}: {at}");
+    }
 }
 
 #[test]
@@ -115,7 +135,7 @@ fn track_strip_on_a_lane_with_no_sends_keeps_the_strip_on_the_lane() {
         .with_core_parts(&STRIP_MODULES)
         .with_core_parts(&["chains"]);
     let f = format!("{}/chains/melody.k7x", p.dir);
-    let bare = "start(true)\nsteps([id(\"id-2\").track(\"melody\"), id(\"id-6\").extends(\"@workspace/instruments/synth\")])\n";
+    let bare = "start(true)\nsteps([id(\"id-2\").track(\"melody\"), id(\"id-6\").extends(\"@k7-core/instruments/synth/surge-xt\")])\n";
     song_edit::Fs::write_atomic(&mut p.fs, &f, bare.as_bytes()).expect("a write");
     p.ok("track strip melody lead");
     let d = p.doc();

@@ -225,7 +225,7 @@ fn replay(name: &str) -> (usize, Tally) {
     (file.vectors.len(), t)
 }
 
-const LANE_REPLAYED: usize = 1047;
+const LANE_REPLAYED: usize = 1046;
 
 #[test]
 fn the_lane_and_module_side_replays_its_vectors() {

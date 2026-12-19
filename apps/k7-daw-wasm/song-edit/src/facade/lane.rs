@@ -1,11 +1,9 @@
 // lane.rs — the lane and module side's arms: the base preset, chains, the timelines, the scaffolds, the module fork.
-// A reader would get wrong `scaffoldSynth`: it writes into an empty memory folder and answers the file's text, not the caller's folder.
+// A reader would get wrong `scaffold`: it writes the caller's folder and answers every file the project then holds.
 
 use super::args::{at, catalogue_of, done, fnum, opt_json, s, val_lax};
 use super::{Ctx, Out};
-use crate::{
-    Fs, MemFs, base_preset, chain_create, chain_stack, module_fork, scaffold, timeline_from_range, timeline_rename,
-};
+use crate::{base_preset, chain_create, chain_stack, module_fork, scaffold, timeline_from_range, timeline_rename};
 use serde_json::{Value as Json, json};
 
 pub const NAMES: &[(&str, &[&str])] = &[
@@ -18,7 +16,7 @@ pub const NAMES: &[(&str, &[&str])] = &[
     ("song/chainStack", &["stackChainNode"]),
     ("song-edit/timelineFromRange", &["timelineFromRange"]),
     ("song-edit/trackMix", &["timelineFromRange"]),
-    ("song/scaffold", &["writeProjectFiles", "scaffoldSynth", "scaffold"]),
+    ("song/scaffold", &["writeProjectFiles", "scaffold"]),
     (
         "song/moduleFork",
         &[
@@ -109,20 +107,6 @@ pub fn run(cx: &mut Ctx, module: &str, f: &str, a: &[Json]) -> Option<Out> {
                 })
                 .unwrap_or_default();
             done(scaffold::write_project_files(fs, &s(a, 0), &files), |k| json!(k))
-        }
-        ("song/scaffold", "scaffoldSynth") => {
-            let dir = s(a, 0);
-            let mut empty = MemFs::new();
-            let _ = Fs::mkdir_all(&mut empty, &dir);
-            done(scaffold::ensure_workspace_synth(&mut empty, &dir), |()| {
-                let path = format!("{dir}/../_modules/instruments/synth/module.k7x");
-                json!(String::from_utf8_lossy(
-                    empty
-                        .files()
-                        .find(|(p, _)| *p == crate::paths::resolve(&path))
-                        .map_or(&[][..], |(_, b)| b)
-                ))
-            })
         }
         ("song/scaffold", "scaffold") => {
             let shape = if s(a, 2) == "video" {

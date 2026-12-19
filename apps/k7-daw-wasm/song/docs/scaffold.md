@@ -37,10 +37,21 @@ k7 out of the same loader, so "what kind of project is this" has no answers left
 what differs is the screen it declares ([surfaces.md](surfaces.md)).
 
 A scaffolded project is minimal, valid, and immediately playable: one MIDI track (a rising
-C-major scale) through a built-in 4OSC synth to OUT, plus a live Strudel pattern, each lane with
+C-major scale) through Surge XT to OUT, plus a live Strudel pattern, each lane with
 its family's channel strip and two shared reverbs the lanes send to (below). Every file
 carries its mandatory params, so the project loads and plays as-is and doubles as a worked
 example to edit.
+
+## Surge XT on a patch per lane
+
+The melody and the pad play the library's Surge XT, each on a factory patch of its family: a lead
+(*Classic Lead 1*) and a warm pad (*MKS-70 Warm Pad*).
+
+| choice | why |
+|---|---|
+| the library's module, `@k7-core/instruments/synth/surge-xt`, and no module written into the workspace | a workspace's own `_modules` is the musician's and is never overwritten, so a module written there once would keep whatever an older k7 put in it |
+| a patch per lane, named by `base(...)` on the node | the two lanes play different roles, and a patch is the whole sound: its routing and wavetables are no parameter |
+| Surge XT rather than Tracktion's 4OSC | 4OSC is a bare subtractive synth that aliases in the highs; Surge is built into the engine, so every machine has it |
 
 ## Two shared reverbs: a plate and a hall the lanes send to
 

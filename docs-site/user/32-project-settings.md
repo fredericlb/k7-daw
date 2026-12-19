@@ -93,5 +93,5 @@ files are then yours to change.
 | `live` | A rig you play through | An input `IN`, a `fader` (the shared mixer strip), a recorder `rec` on the master run, `settings`. No lane, no timeline. Chain layout. |
 | `live-video` | A rig with a camera | `live` plus a camera node `CAM`, the picture run, `viewport: [1280, 720, 30]` in `project`, and `surfaces/viewport`. |
 
-The new project also creates the workspace module `_modules/instruments/synth` (Tracktion's
-built-in 4OSC) the first time, which the `arrangement` and `video` lanes extend.
+The `arrangement` and `video` lanes play the library's Surge XT (`@k7-core/instruments/synth/surge-xt`),
+each on a factory patch: the new project writes nothing into the workspace's `_modules`.

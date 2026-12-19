@@ -6,7 +6,6 @@
   "c00dbbc9dadf": "old",
   "3a60c52d62bc": "# x\n",
   "fdbed0d2eff5": "// note\ny(2)\n",
-  "90273ce7e9d1": "// \"synth\": Tracktion's built-in 4OSC. plugin.type is the FORMAT — \"internal\" for a\n// built-in, its xmlTypeName in `name` (an external plugin uses type \"vst3\" etc. and\n// its real name as `name`). Add params to tweak it.\nplugin({ type: \"internal\", name: \"4osc\" })\n",
   "cf6b79c8e47d": "// A live Strudel (TidalCycles-in-JS) pattern, linked by the \"pad\" and \"kit\"\n// tracks. While the transport plays it streams onto them, locked to the beat —\n// edit + save to hear it change live.\n//\n// `.label(...)` names the lane a part plays on. A label matching a strudel\n// lane's name lands there — \"Pad\" on the \"pad\" lane, so it plays through that\n// lane's chain and mixer strip. A label no lane declares still plays, on a\n// live track named after it; so does an unlabelled part, bucketed by orbit.\n//\n// What `s(...)` means depends on WHICH lane module the lane extends: a waveform\n// on \"pad\" (a sequence lane — its chain brings the instrument), a sample name on\n// \"kit\" (an audio lane) — the bundled kit, your project `samples/` folder, or\n// $DIRT_SAMPLES.\nstack(\n  note(\"c e g c5\").s(\"sawtooth\").slow(2).label(\"Pad\"),\n  sound(\"bd hh sn hh\").label(\"Kit\"),\n)\n",
   "e5ff2aeabd52": "start(true)\nsteps([id(\"$UUID5\").track(\"live\")])\n",
   "d259775c182f": "start(\"MIX\")\nsteps([to([chain(\"OUT\")])])\n",
@@ -31,12 +30,12 @@
   "1d087b3afc27": "steps([\n  id(\"$UUID8\").extends(\"@k7-core/audio/reverb\").engine(\"dragonfly-plate\").engines({\n    \"dragonfly-plate\": { params: { Algorithm: 1, Predelay: 0, Decay: 0.6, \"Low Cut\": 200, \"High Cut\": 13000, Dampen: 7000 } },\n  }),\n  to([chain(\"MIX\")]),\n])\n",
   "5eea0f304e14": "steps([\n  id(\"$UUID11\").extends(\"@k7-core/audio/reverb\").engine(\"dragonfly-hall\").engines({\n    \"dragonfly-hall\": { params: { Size: 30, Predelay: 8, Diffuse: 90, Decay: 1.7, \"Low Cut\": 150, \"High Cut\": 7600 } },\n  }),\n  to([chain(\"MIX\")]),\n])\n",
   "d7e7e62cbae9": "steps([\n  id(\"$UUID10\").extends(\"@k7-core/audio/reverb\").engine(\"dragonfly-plate\").engines({\n    \"dragonfly-plate\": { params: { Algorithm: 1, Predelay: 0, Decay: 0.6, \"Low Cut\": 200, \"High Cut\": 13000, Dampen: 7000 } },\n  }),\n  to([chain(\"MIX\")]),\n])\n",
-  "3dc096f82034": "start(true)\nsteps([\n  id(\"$UUID2\").track(\"melody\"),\n  id(\"$UUID6\").extends(\"@workspace/instruments/synth\"),\n  id(\"$UUID10\").extends(\"@k7-core/audio/eq\").engine(\"parametric\").engines({\n    parametric: { params: { \"Low Freq\": 150, \"Low Gain\": -5, \"Low Mid Freq\": 350, \"Low Mid Gain\": -2, \"High Mid Freq\": 3000, \"High Mid Gain\": 2.5 } },\n  }),\n  id(\"$UUID11\").extends(\"@k7-core/audio/compressor\").output_volume(2).engine(\"tracktion\").engines({\n    tracktion: { params: { Threshold: 0.45, Ratio: 0.667, Attack: 15, Release: 120 } },\n  }),\n  id(\"$UUID12\").extends(\"@k7-core/audio/channel-saturator\").engine(\"channel-7\").engines({\n    \"channel-7\": { params: { \"Console Type\": 1, Drive: 0.15 } },\n  }),\n  to([chain(\"MIX\").level(1), chain(\"plate\").level(0.25), chain(\"hall\").level(0.2)]),\n])\n",
-  "0a478c0330b1": "start(true)\nsteps([\n  id(\"$UUID3\").track(\"pad\"),\n  id(\"$UUID7\").extends(\"@workspace/instruments/synth\"),\n  id(\"$UUID13\").extends(\"@k7-core/audio/eq\").engine(\"parametric\").engines({\n    parametric: { params: { \"Low Freq\": 200, \"Low Gain\": -6, \"Mid Freq\": 1000, \"Mid Gain\": -1.5, \"High Mid Freq\": 3500, \"High Mid Gain\": -2 } },\n  }),\n  id(\"$UUID14\").extends(\"@k7-core/audio/compressor\").output_volume(2).engine(\"tracktion\").engines({\n    tracktion: { params: { Threshold: 0.4, Ratio: 0.5, Attack: 50, Release: 300 } },\n  }),\n  to([chain(\"MIX\").level(1), chain(\"hall\").level(0.35)]),\n])\n",
   "9ae22108dafc": "start(true)\nsteps([\n  id(\"$UUID4\").track(\"kit\"),\n  id(\"$UUID15\").extends(\"@k7-core/audio/eq\").engine(\"parametric\").engines({\n    parametric: { params: { \"Low Freq\": 70, \"Low Gain\": 2, \"Low Mid Freq\": 400, \"Low Mid Gain\": -3, \"High Mid Freq\": 5000, \"High Mid Gain\": 2, \"High Freq\": 10000, \"High Gain\": 1.5 } },\n  }),\n  id(\"$UUID16\").extends(\"@k7-core/audio/compressor\").output_volume(3).engine(\"tracktion\").engines({\n    tracktion: { params: { Threshold: 0.35, Ratio: 0.75, Attack: 10, Release: 80 } },\n  }),\n  id(\"$UUID17\").extends(\"@k7-core/audio/channel-saturator\").engine(\"channel-7\").engines({\n    \"channel-7\": { params: { \"Console Type\": 0.5, Drive: 0.2 } },\n  }),\n  to([chain(\"MIX\")]),\n])\n",
-  "c0c75c19a1e0": "start(true)\nsteps([\n  id(\"$UUID3\").track(\"melody\"),\n  id(\"$UUID8\").extends(\"@workspace/instruments/synth\"),\n  id(\"$UUID12\").extends(\"@k7-core/audio/eq\").engine(\"parametric\").engines({\n    parametric: { params: { \"Low Freq\": 150, \"Low Gain\": -5, \"Low Mid Freq\": 350, \"Low Mid Gain\": -2, \"High Mid Freq\": 3000, \"High Mid Gain\": 2.5 } },\n  }),\n  id(\"$UUID13\").extends(\"@k7-core/audio/compressor\").output_volume(2).engine(\"tracktion\").engines({\n    tracktion: { params: { Threshold: 0.45, Ratio: 0.667, Attack: 15, Release: 120 } },\n  }),\n  id(\"$UUID14\").extends(\"@k7-core/audio/channel-saturator\").engine(\"channel-7\").engines({\n    \"channel-7\": { params: { \"Console Type\": 1, Drive: 0.15 } },\n  }),\n  to([chain(\"MIX\").level(1), chain(\"plate\").level(0.25), chain(\"hall\").level(0.2)]),\n])\n",
-  "290352b84646": "start(true)\nsteps([\n  id(\"$UUID4\").track(\"pad\"),\n  id(\"$UUID9\").extends(\"@workspace/instruments/synth\"),\n  id(\"$UUID15\").extends(\"@k7-core/audio/eq\").engine(\"parametric\").engines({\n    parametric: { params: { \"Low Freq\": 200, \"Low Gain\": -6, \"Mid Freq\": 1000, \"Mid Gain\": -1.5, \"High Mid Freq\": 3500, \"High Mid Gain\": -2 } },\n  }),\n  id(\"$UUID16\").extends(\"@k7-core/audio/compressor\").output_volume(2).engine(\"tracktion\").engines({\n    tracktion: { params: { Threshold: 0.4, Ratio: 0.5, Attack: 50, Release: 300 } },\n  }),\n  to([chain(\"MIX\").level(1), chain(\"hall\").level(0.35)]),\n])\n",
-  "141918b47358": "start(true)\nsteps([\n  id(\"$UUID5\").track(\"kit\"),\n  id(\"$UUID17\").extends(\"@k7-core/audio/eq\").engine(\"parametric\").engines({\n    parametric: { params: { \"Low Freq\": 70, \"Low Gain\": 2, \"Low Mid Freq\": 400, \"Low Mid Gain\": -3, \"High Mid Freq\": 5000, \"High Mid Gain\": 2, \"High Freq\": 10000, \"High Gain\": 1.5 } },\n  }),\n  id(\"$UUID18\").extends(\"@k7-core/audio/compressor\").output_volume(3).engine(\"tracktion\").engines({\n    tracktion: { params: { Threshold: 0.35, Ratio: 0.75, Attack: 10, Release: 80 } },\n  }),\n  id(\"$UUID19\").extends(\"@k7-core/audio/channel-saturator\").engine(\"channel-7\").engines({\n    \"channel-7\": { params: { \"Console Type\": 0.5, Drive: 0.2 } },\n  }),\n  to([chain(\"MIX\")]),\n])\n"
+  "141918b47358": "start(true)\nsteps([\n  id(\"$UUID5\").track(\"kit\"),\n  id(\"$UUID17\").extends(\"@k7-core/audio/eq\").engine(\"parametric\").engines({\n    parametric: { params: { \"Low Freq\": 70, \"Low Gain\": 2, \"Low Mid Freq\": 400, \"Low Mid Gain\": -3, \"High Mid Freq\": 5000, \"High Mid Gain\": 2, \"High Freq\": 10000, \"High Gain\": 1.5 } },\n  }),\n  id(\"$UUID18\").extends(\"@k7-core/audio/compressor\").output_volume(3).engine(\"tracktion\").engines({\n    tracktion: { params: { Threshold: 0.35, Ratio: 0.75, Attack: 10, Release: 80 } },\n  }),\n  id(\"$UUID19\").extends(\"@k7-core/audio/channel-saturator\").engine(\"channel-7\").engines({\n    \"channel-7\": { params: { \"Console Type\": 0.5, Drive: 0.2 } },\n  }),\n  to([chain(\"MIX\")]),\n])\n",
+  "23956e00997b": "start(true)\nsteps([\n  id(\"$UUID2\").track(\"melody\"),\n  id(\"$UUID6\").extends(\"@k7-core/instruments/synth/surge-xt\").base(\"Leads/Classic Lead 1\"),\n  id(\"$UUID10\").extends(\"@k7-core/audio/eq\").engine(\"parametric\").engines({\n    parametric: { params: { \"Low Freq\": 150, \"Low Gain\": -5, \"Low Mid Freq\": 350, \"Low Mid Gain\": -2, \"High Mid Freq\": 3000, \"High Mid Gain\": 2.5 } },\n  }),\n  id(\"$UUID11\").extends(\"@k7-core/audio/compressor\").output_volume(2).engine(\"tracktion\").engines({\n    tracktion: { params: { Threshold: 0.45, Ratio: 0.667, Attack: 15, Release: 120 } },\n  }),\n  id(\"$UUID12\").extends(\"@k7-core/audio/channel-saturator\").engine(\"channel-7\").engines({\n    \"channel-7\": { params: { \"Console Type\": 1, Drive: 0.15 } },\n  }),\n  to([chain(\"MIX\").level(1), chain(\"plate\").level(0.25), chain(\"hall\").level(0.2)]),\n])\n",
+  "0d400a9cac23": "start(true)\nsteps([\n  id(\"$UUID3\").track(\"pad\"),\n  id(\"$UUID7\").extends(\"@k7-core/instruments/synth/surge-xt\").base(\"Pads/MKS-70 Warm Pad\"),\n  id(\"$UUID13\").extends(\"@k7-core/audio/eq\").engine(\"parametric\").engines({\n    parametric: { params: { \"Low Freq\": 200, \"Low Gain\": -6, \"Mid Freq\": 1000, \"Mid Gain\": -1.5, \"High Mid Freq\": 3500, \"High Mid Gain\": -2 } },\n  }),\n  id(\"$UUID14\").extends(\"@k7-core/audio/compressor\").output_volume(2).engine(\"tracktion\").engines({\n    tracktion: { params: { Threshold: 0.4, Ratio: 0.5, Attack: 50, Release: 300 } },\n  }),\n  to([chain(\"MIX\").level(1), chain(\"hall\").level(0.35)]),\n])\n",
+  "21fd1d4af6ed": "start(true)\nsteps([\n  id(\"$UUID3\").track(\"melody\"),\n  id(\"$UUID8\").extends(\"@k7-core/instruments/synth/surge-xt\").base(\"Leads/Classic Lead 1\"),\n  id(\"$UUID12\").extends(\"@k7-core/audio/eq\").engine(\"parametric\").engines({\n    parametric: { params: { \"Low Freq\": 150, \"Low Gain\": -5, \"Low Mid Freq\": 350, \"Low Mid Gain\": -2, \"High Mid Freq\": 3000, \"High Mid Gain\": 2.5 } },\n  }),\n  id(\"$UUID13\").extends(\"@k7-core/audio/compressor\").output_volume(2).engine(\"tracktion\").engines({\n    tracktion: { params: { Threshold: 0.45, Ratio: 0.667, Attack: 15, Release: 120 } },\n  }),\n  id(\"$UUID14\").extends(\"@k7-core/audio/channel-saturator\").engine(\"channel-7\").engines({\n    \"channel-7\": { params: { \"Console Type\": 1, Drive: 0.15 } },\n  }),\n  to([chain(\"MIX\").level(1), chain(\"plate\").level(0.25), chain(\"hall\").level(0.2)]),\n])\n",
+  "d032d7e30d4a": "start(true)\nsteps([\n  id(\"$UUID4\").track(\"pad\"),\n  id(\"$UUID9\").extends(\"@k7-core/instruments/synth/surge-xt\").base(\"Pads/MKS-70 Warm Pad\"),\n  id(\"$UUID15\").extends(\"@k7-core/audio/eq\").engine(\"parametric\").engines({\n    parametric: { params: { \"Low Freq\": 200, \"Low Gain\": -6, \"Mid Freq\": 1000, \"Mid Gain\": -1.5, \"High Mid Freq\": 3500, \"High Mid Gain\": -2 } },\n  }),\n  id(\"$UUID16\").extends(\"@k7-core/audio/compressor\").output_volume(2).engine(\"tracktion\").engines({\n    tracktion: { params: { Threshold: 0.4, Ratio: 0.5, Attack: 50, Release: 300 } },\n  }),\n  to([chain(\"MIX\").level(1), chain(\"hall\").level(0.35)]),\n])\n"
  },
  "trees": {
   "bf21a9e8fbc5": {},
@@ -150,14 +149,13 @@
     "tracks/pad.k7x"
    ],
    "changed": {
-    "ws/_modules/instruments/synth/module.k7x": "90273ce7e9d1",
     "ws/proj/algo/pattern.strudel": "cf6b79c8e47d",
     "ws/proj/chains/hall.k7x": "5225332bc59e",
     "ws/proj/chains/kit.k7x": "9ae22108dafc",
     "ws/proj/chains/live.k7x": "e5ff2aeabd52",
     "ws/proj/chains/master.k7x": "d259775c182f",
-    "ws/proj/chains/melody.k7x": "3dc096f82034",
-    "ws/proj/chains/pad.k7x": "0a478c0330b1",
+    "ws/proj/chains/melody.k7x": "23956e00997b",
+    "ws/proj/chains/pad.k7x": "0d400a9cac23",
     "ws/proj/chains/plate.k7x": "1d087b3afc27",
     "ws/proj/curves/.gitignore": "2c0c6a6ae4bb",
     "ws/proj/project.k7x": "4bbcd66f27a9",
@@ -206,15 +204,14 @@
     "tracks/pad.k7x"
    ],
    "changed": {
-    "ws/_modules/instruments/synth/module.k7x": "90273ce7e9d1",
     "ws/proj/algo/pattern.strudel": "cf6b79c8e47d",
     "ws/proj/chains/hall.k7x": "5eea0f304e14",
     "ws/proj/chains/kit.k7x": "141918b47358",
     "ws/proj/chains/live.k7x": "e2e7435a18ae",
     "ws/proj/chains/main.k7x": "c43083302de9",
     "ws/proj/chains/master.k7x": "52eb7a9ba604",
-    "ws/proj/chains/melody.k7x": "c0c75c19a1e0",
-    "ws/proj/chains/pad.k7x": "290352b84646",
+    "ws/proj/chains/melody.k7x": "21fd1d4af6ed",
+    "ws/proj/chains/pad.k7x": "d032d7e30d4a",
     "ws/proj/chains/picture.k7x": "419f723afe9d",
     "ws/proj/chains/plate.k7x": "d7e7e62cbae9",
     "ws/proj/clips/sample.k7x": "596b8ac6b180",
@@ -230,16 +227,6 @@
     "ws/proj/tracks/melody.k7x": "6bbeb3718857",
     "ws/proj/tracks/pad.k7x": "25fb9537a3d2"
    },
-   "tree": "bf21a9e8fbc5"
-  },
-  {
-   "fn": "scaffoldSynth",
-   "args": [
-    "$DIR/ws/proj"
-   ],
-   "replay": true,
-   "from": "makeLaneGoldens.mts",
-   "ret": "// \"synth\": Tracktion's built-in 4OSC. plugin.type is the FORMAT — \"internal\" for a\n// built-in, its xmlTypeName in `name` (an external plugin uses type \"vst3\" etc. and\n// its real name as `name`). Add params to tweak it.\nplugin({ type: \"internal\", name: \"4osc\" })\n",
    "tree": "bf21a9e8fbc5"
   }
  ]

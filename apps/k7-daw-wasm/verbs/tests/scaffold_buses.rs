@@ -7,7 +7,8 @@ mod support;
 const PLATE: &str = "id-8";
 const HALL: &str = "id-9";
 /// The reverb the buses play, and the modules of the lanes' strips, without which the project does not compile.
-const LANE_MODULES: [&str; 4] = [
+const LANE_MODULES: [&str; 5] = [
+    "modules/instruments/synth/surge-xt",
     "modules/audio/reverb",
     "modules/audio/eq",
     "modules/audio/compressor",

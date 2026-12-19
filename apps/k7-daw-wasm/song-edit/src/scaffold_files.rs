@@ -94,7 +94,7 @@ layout("split")
     ),
 ];
 
-/// The arrangement's chain files: the `hall` and `plate` buses, lanes `melody`, `pad`, `kit`, `live`, the synths of the first two, each lane's strip, the master run; ids 1 to 17 are minted, the first one kept by no file.
+/// The arrangement's chain files: the `hall` and `plate` buses, lanes `melody`, `pad`, `kit`, `live`, the Surge XT synths of the first two, each lane's strip, the master run; ids 1 to 17 are minted, the first one kept by no file.
 pub const ARRANGEMENT_CHAINS: &[(&str, &str)] = &[
     (
         "chains/hall.k7x",
@@ -151,7 +151,7 @@ steps([to([chain("OUT")])])
         r####"start(true)
 steps([
   id("<id2>").track("melody"),
-  id("<id6>").extends("@workspace/instruments/synth"),
+  id("<id6>").extends("@k7-core/instruments/synth/surge-xt").base("Leads/Classic Lead 1"),
   id("<id10>").extends("@k7-core/audio/eq").engine("parametric").engines({
     parametric: { params: { "Low Freq": 150, "Low Gain": -5, "Low Mid Freq": 350, "Low Mid Gain": -2, "High Mid Freq": 3000, "High Mid Gain": 2.5 } },
   }),
@@ -170,7 +170,7 @@ steps([
         r####"start(true)
 steps([
   id("<id3>").track("pad"),
-  id("<id7>").extends("@workspace/instruments/synth"),
+  id("<id7>").extends("@k7-core/instruments/synth/surge-xt").base("Pads/MKS-70 Warm Pad"),
   id("<id13>").extends("@k7-core/audio/eq").engine("parametric").engines({
     parametric: { params: { "Low Freq": 200, "Low Gain": -6, "Mid Freq": 1000, "Mid Gain": -1.5, "High Mid Freq": 3500, "High Mid Gain": -2 } },
   }),
@@ -287,7 +287,7 @@ steps([to([chain("OUT").level(1), chain("RENDER").port("audio").level(1)])])
         r####"start(true)
 steps([
   id("<id3>").track("melody"),
-  id("<id8>").extends("@workspace/instruments/synth"),
+  id("<id8>").extends("@k7-core/instruments/synth/surge-xt").base("Leads/Classic Lead 1"),
   id("<id12>").extends("@k7-core/audio/eq").engine("parametric").engines({
     parametric: { params: { "Low Freq": 150, "Low Gain": -5, "Low Mid Freq": 350, "Low Mid Gain": -2, "High Mid Freq": 3000, "High Mid Gain": 2.5 } },
   }),
@@ -306,7 +306,7 @@ steps([
         r####"start(true)
 steps([
   id("<id4>").track("pad"),
-  id("<id9>").extends("@workspace/instruments/synth"),
+  id("<id9>").extends("@k7-core/instruments/synth/surge-xt").base("Pads/MKS-70 Warm Pad"),
   id("<id15>").extends("@k7-core/audio/eq").engine("parametric").engines({
     parametric: { params: { "Low Freq": 200, "Low Gain": -6, "Mid Freq": 1000, "Mid Gain": -1.5, "High Mid Freq": 3500, "High Mid Gain": -2 } },
   }),
