@@ -162,6 +162,21 @@
       "vendor": ["repo:apps/k7-daw-engine/k7-runtime/LICENSE#L12-L38"]
     },
     {
+      "name": "Dragonfly Reverb",
+      "version": "faf0322e8d3d44cdf998e19a037aacba25231dcc",
+      "source": "apps/k7-daw-engine/k7-runtime/CMakeLists.txt",
+      "license": "GPL-3.0-or-later",
+      "url": "https://github.com/michaelwillis/dragonfly-reverb",
+      "where": ["engine"],
+      "fetchContent": ["dragonfly"],
+      "text": "dragonfly.txt",
+      "note": "Its reverbs are built on Freeverb3 (Teru Kamogashira, GPL-2.0-or-later), carried under the GPL 3.",
+      "vendor": [
+        "runtime:dragonfly-src/LICENSE",
+        "runtime:dragonfly-src/common/freeverb/allpass.hpp#L1-L20"
+      ]
+    },
+    {
       "name": "JSON for Modern C++",
       "version": "3.11.3",
       "source": "apps/k7-daw-engine/k7-runtime/CMakeLists.txt",
