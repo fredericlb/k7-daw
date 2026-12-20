@@ -1098,7 +1098,6 @@
   "save.error": "échec de l'enregistrement : réessayez, ou ouvrez les Journaux",
   "cmds.placeholder": "que voulez-vous faire ?",
   "extsrf.commandPlaceholder": "commande…",
-  "module.menu": "Modules",
   "module.searchLabel": "Chercher un module",
   "preset.menu": "Presets",
   "preset.searchLabel": "Chercher un preset",

@@ -1098,7 +1098,6 @@
   "save.error": "save failed: try again, or open Logs",
   "cmds.placeholder": "what do you want to do?",
   "extsrf.commandPlaceholder": "command…",
-  "module.menu": "Modules",
   "module.searchLabel": "Search modules",
   "preset.menu": "Presets",
   "preset.searchLabel": "Search presets",
