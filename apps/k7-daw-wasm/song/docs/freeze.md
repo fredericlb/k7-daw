@@ -106,7 +106,9 @@ it in too applied it twice. The automatic VST freeze renders the same cut
 ([autoFreeze.md](autoFreeze.md)).
 
 A **strudel** lane inside the set is refused: its pattern is endless, and the engine makes its
-notes as the transport rolls, so there is no length a render of it could stop at.
+notes as the transport rolls, so there is no length a render of it could stop at. The cut still
+keeps a kept lane's pattern plugin, as it keeps its clips: a pattern is that lane's material, and
+a caller that gives the render a length of its own (`track gainstage`) hears it.
 
 ## On screen
 

@@ -2,7 +2,7 @@
 // A reader would get wrong that the cut is OUTPUT: it is cloned, so every part of it is charged before the copy (decision 342).
 
 use super::{FreezePlan, plugin_module};
-use crate::clips::{Budget, ClipDoc, TimelineLaneDoc};
+use crate::clips::{Budget, ClipDoc, PATTERN_PLUGIN_TYPE, TimelineLaneDoc};
 use crate::doc::{ProjectDoc, TrackDoc, text_weight};
 use std::collections::HashSet;
 
@@ -90,7 +90,10 @@ pub fn freeze_cut(doc: &ProjectDoc, plan: &FreezePlan, budget: &mut Budget) -> O
     let ids: HashSet<&str> = kept.iter().map(|t| t.id.as_str()).collect();
     for t in &mut tracks {
         t.solo = false;
-        t.plugins.retain(in_plan);
+        // A lane's pattern is its material, as its clips are: it stays with the lane.
+        let lane = plan.lanes.contains(&t.id);
+        t.plugins
+            .retain(|p| in_plan(p) || (lane && p.plugin_type == PATTERN_PLUGIN_TYPE));
         t.sends.retain(|s| ids.contains(s.to.as_str()));
     }
     Some(ProjectDoc {
