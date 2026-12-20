@@ -63,6 +63,10 @@ impl Source for DiskFs {
         true
     }
 
+    fn fixed_versions(&self) -> bool {
+        self.disk.fixed_versions()
+    }
+
     fn stat(&self, path: &str) -> Result<Stat, SourceError> {
         self.disk.stat(path)
     }

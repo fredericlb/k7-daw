@@ -65,6 +65,10 @@ impl Source for Edge {
         true
     }
 
+    fn fixed_versions(&self) -> bool {
+        self.0.fixed_versions()
+    }
+
     fn folder_id(&self, path: &str) -> Option<String> {
         self.0.folder_id(&disk(path))
     }

@@ -4,6 +4,7 @@
 use crate::source::path::normalize;
 use crate::source::{Entry, Kind, Source, SourceError, Span, Stamp, Stat};
 use indexmap::{IndexMap, IndexSet};
+use std::collections::HashMap;
 use std::sync::{Arc, Mutex, PoisonError};
 
 /// Why a path was refused, which a re-check must see again.
@@ -16,6 +17,47 @@ enum Refusal {
 /// A dot name is no module's: the walk skips it, so the read set never looks at one.
 fn is_dot(e: &Entry) -> bool {
     e.name.starts_with('.')
+}
+
+/// The published library versions one re-check met, each confirmed once by its manifest (`docs/rustCompilerHost.md`).
+struct Versions<'a> {
+    source: &'a dyn Source,
+    seen: HashMap<String, bool>,
+}
+
+impl<'a> Versions<'a> {
+    fn new(source: &'a dyn Source) -> Versions<'a> {
+        Versions {
+            source,
+            seen: HashMap::new(),
+        }
+    }
+
+    /// Whether `path` lies strictly inside a published version still there: nothing in one is ever rewritten.
+    fn holds(&mut self, path: &str) -> bool {
+        if !self.source.fixed_versions() {
+            return false;
+        }
+        let mut at = 0;
+        while let Some(slash) = path[at..].find('/').map(|i| at + i) {
+            let name = path[..slash].rsplit('/').next().unwrap_or("");
+            if !name.is_empty() && name.bytes().all(|b| b.is_ascii_digit()) {
+                let folder = &path[..slash];
+                let source = self.source;
+                let here = *self.seen.entry(folder.to_owned()).or_insert_with(|| {
+                    matches!(
+                        source.stat(&format!("{folder}/library.k7x")),
+                        Ok(Stat { kind: Kind::File, .. })
+                    )
+                });
+                if here {
+                    return true;
+                }
+            }
+            at = slash + 1;
+        }
+        false
+    }
 }
 
 /// Everything a read asked of a Source, and what it was answered.
@@ -54,7 +96,11 @@ impl ReadSet {
     /// Whether `source` still answers as it did: files by stamp, listings by entries, absent paths still absent.
     /// A path the source cannot answer (`Missing`) is a change: the rebuild decides what that means.
     pub fn valid(&self, source: &dyn Source) -> bool {
+        let mut versions = Versions::new(source);
         for (path, stamp) in &self.files {
+            if versions.holds(path) {
+                continue;
+            }
             match source.stat(path) {
                 Ok(Stat {
                     kind: Kind::File,
@@ -65,17 +111,26 @@ impl ReadSet {
             }
         }
         for path in &self.dirs {
+            if versions.holds(path) {
+                continue;
+            }
             if !matches!(source.stat(path), Ok(Stat { kind: Kind::Dir, .. })) {
                 return false;
             }
         }
         for (dir, entries) in &self.lists {
+            if versions.holds(dir) {
+                continue;
+            }
             match source.list(dir) {
                 Ok(now) if now.iter().filter(|e| !is_dot(e)).eq(entries.iter()) => {}
                 _ => return false,
             }
         }
         for path in &self.absent {
+            if versions.holds(path) {
+                continue;
+            }
             if !matches!(source.stat(path), Err(SourceError::NotFound)) {
                 return false;
             }
@@ -168,6 +223,10 @@ impl<'a> Watch<'a> {
 impl Source for Watch<'_> {
     fn stamps_are_times(&self) -> bool {
         self.inner.stamps_are_times()
+    }
+
+    fn fixed_versions(&self) -> bool {
+        self.inner.fixed_versions()
     }
 
     fn folder_id(&self, path: &str) -> Option<String> {

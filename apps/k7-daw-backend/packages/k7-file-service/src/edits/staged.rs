@@ -32,6 +32,15 @@ pub struct StagedFs {
     tick: u64,
 }
 
+/// Whether some folder above `path` is named by an integer, as a library version's is.
+fn under_number(path: &str) -> bool {
+    let mut parts: Vec<&str> = path.split('/').collect();
+    parts.pop();
+    parts
+        .iter()
+        .any(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()))
+}
+
 fn io(op: &str, path: &str) -> SourceError {
     SourceError::Io(format!("ENOENT: no such file or directory, {op} '{path}'"))
 }
@@ -204,6 +213,11 @@ impl StagedFs {
 impl Source for StagedFs {
     fn stamps_are_times(&self) -> bool {
         false
+    }
+
+    // A staged path under any number-named folder may be inside a version: the disk's word is not taken then.
+    fn fixed_versions(&self) -> bool {
+        self.disk.fixed_versions() && !self.slots.keys().any(|k| under_number(k))
     }
 
     fn stat(&self, path: &str) -> Result<Stat, SourceError> {
