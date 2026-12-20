@@ -1,5 +1,5 @@
 // gainstage.rs — `track gainstage` on a new project: each source rendered alone, measured, and the module after it given its input volume.
-// A reader would get wrong what answers the routes: a closure standing in for the backend, the measure given per test.
+// A reader would get wrong what answers the routes: a closure standing in for the backend, the measure given per test; strudel lanes render too.
 
 mod support;
 
@@ -31,7 +31,7 @@ fn staged(p: &mut Project, line: &str, peak: f64, rms: Json, renders: &mut Vec<u
             json!({ "job": "j1", "dir": JOB, "manifest": { "mix": "mix.wav", "stems": [] }, "files": [{ "out": "mix.wav", "len": 100 }] })
         }
         Some("POST /verb-host/peak") => {
-            assert!(c["args"]["file"].as_str().is_some_and(|f| f.ends_with("renders/gainstage-melody.wav")));
+            assert!(c["args"]["file"].as_str().is_some_and(|f| f.contains("renders/gainstage-")));
             json!({ "db": peak, "rms": rms })
         }
         r => panic!("unexpected {r:?}"),
@@ -60,7 +60,7 @@ fn a_lane_s_processing_takes_its_source_at_the_target() {
     let mut p = project();
     let mut renders = Vec::new();
     let ran = staged(&mut p, "track gainstage all", -14.0, json!(-24.0), &mut renders);
-    assert_eq!(renders, [1], "the one lane with notes renders, alone");
+    assert_eq!(renders, [1, 1, 1], "each lane renders alone");
     assert!(eq_line(&p).contains("input_volume(6)"), "{}", eq_line(&p));
     let synth = line_of(&p.text("chains/melody.k7x"), "@k7-core/instruments/synth/surge-xt");
     assert!(!synth.contains("volume"), "the source is untouched: {synth}");
@@ -73,9 +73,9 @@ fn a_lane_s_processing_takes_its_source_at_the_target() {
     assert_eq!(
         log,
         [
-            "kit: a strudel lane only sounds while it plays — left as it is",
+            "kit: -24 dB RMS, peak -14 dB — eq input +6 dB",
             "melody: -24 dB RMS, peak -14 dB — eq input +6 dB",
-            "pad: a strudel lane only sounds while it plays — left as it is",
+            "pad: -24 dB RMS, peak -14 dB — eq input +6 dB",
         ]
     );
     p.undo(&ran);
@@ -128,10 +128,6 @@ fn a_bad_line_is_refused() {
         "track gainstage live",
         "gainstage: \"live\" is a group, with no source of its own — stage its members",
     );
-    p.refused(
-        "track gainstage pad",
-        "pad: a strudel lane only sounds while it plays — left as it is",
-    );
 }
 
 #[test]
@@ -158,4 +154,35 @@ fn an_audio_lane_is_its_own_source_and_its_first_module_takes_the_trim() {
         "{}",
         p.text("nodes/norm.k7x")
     );
+}
+
+#[test]
+fn a_strudel_lane_renders_its_pattern_over_a_span_of_bars() {
+    let mut p = project();
+    let mut doc = Json::Null;
+    let ran = p.answered("track gainstage pad", |c| match c["route"].as_str() {
+        Some("POST /verb-host/render") => {
+            doc = c["args"]["doc"].clone();
+            json!({ "job": "j1", "dir": JOB, "manifest": { "mix": "mix.wav", "stems": [] }, "files": [{ "out": "mix.wav", "len": 100 }] })
+        }
+        Some("POST /verb-host/peak") => json!({ "db": -8.0, "rms": -21.0 }),
+        _ => json!({}),
+    });
+    let pad = &doc["tracks"][0];
+    let types: Vec<&str> = pad["plugins"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|p| p["type"].as_str())
+        .collect();
+    assert_eq!(types, ["studio_pattern", "Surge XT"], "the pattern stays with its lane");
+    let clips = pad["clips"].as_array().unwrap();
+    assert_eq!(clips.len(), 1);
+    assert_eq!(
+        (clips[0]["type"].as_str(), clips[0]["length"].as_f64()),
+        (Some("midi"), Some(32.0)),
+        "eight bars of 4/4"
+    );
+    assert!(clips[0]["notes"].as_array().unwrap().is_empty());
+    assert_eq!(ran.answer.log, ["pad: -21 dB RMS, peak -8 dB — eq input +2 dB"]);
 }

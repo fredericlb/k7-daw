@@ -46,8 +46,8 @@ after it. `track gainstage bass -20` does one lane, to another level. The peak i
 so a spiky source is brought to that rather than to its average. Each lane says what it measured
 and what it set; the faders are not touched. Run it again after changing a sound.
 
-Strudel lanes are left as they are: their notes only exist while the song plays, so there is
-nothing to render. A lane with nothing after its instrument has only its fader, and is skipped too.
+A Strudel lane is measured over 8 bars of its pattern. A lane with nothing after its instrument
+has only its fader, and is skipped.
 
 ### The summing console
 
