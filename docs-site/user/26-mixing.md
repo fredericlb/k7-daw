@@ -34,6 +34,21 @@ The wheel never changes a value.
 
 Mute, solo and arm are on the lane headers of the timeline — see [Tracks and lanes](./21-tracks.md).
 
+### Gain staging
+
+A lane's processing — its EQ, compressor and channel — is tuned for a signal that averages about
+−18 dB RMS, as an analogue desk is. An instrument or a recording that comes in much hotter or
+quieter pushes the compressor too hard or not at all, and no fader setting fixes that.
+
+`track gainstage all` sets that level for every lane: it renders each lane's instrument (or its
+clips, for an audio lane) on its own, measures it, and sets the **input volume** of the first module
+after it. `track gainstage bass -20` does one lane, to another level. The peak is kept under −6 dB,
+so a spiky source is brought to that rather than to its average. Each lane says what it measured
+and what it set; the faders are not touched. Run it again after changing a sound.
+
+Strudel lanes are left as they are: their notes only exist while the song plays, so there is
+nothing to render. A lane with nothing after its instrument has only its fader, and is skipped too.
+
 ### The summing console
 
 A console from your libraries can colour the whole mix: its channel half is placed after every

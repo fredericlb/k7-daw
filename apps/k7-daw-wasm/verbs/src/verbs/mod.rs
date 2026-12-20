@@ -63,6 +63,7 @@ mod timeline_picture_copy;
 mod track;
 mod track_chain_copy;
 mod track_dup;
+mod track_gainstage;
 mod track_group;
 mod track_lane;
 mod track_strip;
@@ -109,6 +110,7 @@ const TABLE: &[(&str, Handler)] = &[
     ("clip.process", event_render::clip_process),
     ("track.process", event_render::track_process),
     ("track.strip", track_strip::track_strip),
+    ("track.gainstage", track_gainstage::track_gainstage),
     ("selection.consolidate", event_render::selection_consolidate),
     ("clip.warp", clip::clip_warp),
     ("clip.warpRemove", clip::clip_warp_remove),

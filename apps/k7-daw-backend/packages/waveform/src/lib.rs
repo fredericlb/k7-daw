@@ -11,6 +11,7 @@ pub mod edit;
 pub mod encode;
 #[cfg(feature = "encode")]
 pub mod loudness;
+pub mod level;
 pub mod measure;
 #[cfg(feature = "decode")]
 pub mod opus;

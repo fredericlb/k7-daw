@@ -908,6 +908,27 @@
   ]
  },
  {
+  "command": "track gainstage",
+  "sid": "track.gainstage",
+  "help": "render a track's source alone, measure it and set the input of the module after it so it averages -18 dB RMS, peaks under -6 (e.g. track gainstage all, track gainstage bass -20)",
+  "readable": {
+   "en": "Set the level a track's processing takes in",
+   "fr": "Régler le niveau d'entrée du traitement d'une piste"
+  },
+  "surfaces": [
+   "cli"
+  ],
+  "menu": [
+   "track"
+  ],
+  "args": [
+   {
+    "name": "track",
+    "complete": "tracks"
+   }
+  ]
+ },
+ {
   "command": "clip process",
   "sid": "clip.process",
   "help": "bounce one clip's file through a chain and keep the result (e.g. clip process riff @k7-core/amp-room)",

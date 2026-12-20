@@ -203,6 +203,21 @@ lane's own modules and before its sends. The strips per instrument family are k7
 | before the sends | a send carries the lane as it is heard, strip included, to the shared reverbs |
 | one chain file only, no subchain | a strip is one run in series, and a folder chain's graph has no single place to splice |
 
+## `track gainstage` sets the level a lane's processing takes in
+
+`track gainstage <track>|all [<dB>]` renders each lane's source alone, asks `POST /verb-host/peak`
+for its peak and its sounding RMS, and writes `input_volume` on the module after the source.
+
+| choice | why |
+|---|---|
+| the source is the lane's last module that makes audio from no audio, or the lane itself | an instrument after a pattern module is still the source; an audio lane's clips are |
+| the trim lands on the input volume of the module after the source | it is the level the strip's compressor and channel are tuned for, and it leaves the fader to the mix and the instrument's own patch alone |
+| −18 dB RMS, the peak held under −6 dB | 0 VU on the usual analogue alignment, which the strips' thresholds assume; a spiky source is ruled by its peak, not its average |
+| the RMS counts only the blocks that sound (above −60 dB and within 20 dB of the average) | a song's silences and reverb tails would lower the average and the trim would boost the part |
+| rendered offline through the freeze cut, the render deleted once measured | a measure needs the whole part, and a freeze already knows how to cut a lane's upstream out of the song |
+| a strudel lane is skipped, said so | its notes exist only while the transport rolls, as `node freeze` says too |
+| an absolute value written, not a step | run again, it lands at the same place, since it measures upstream of what it sets |
+
 ## `event comp` and `event take …` — an event's takes
 
 `event comp <track> <at> <take> <from> <to>` plays one take over a span, in SONG positions — not

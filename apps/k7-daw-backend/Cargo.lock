@@ -1950,6 +1950,7 @@ dependencies = [
  "tower-http",
  "ts-rs",
  "url",
+ "waveform",
  "webpki-roots",
  "zip",
 ]

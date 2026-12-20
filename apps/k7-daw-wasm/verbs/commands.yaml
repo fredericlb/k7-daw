@@ -619,6 +619,15 @@
   surfaces: [cli]
   menu: [track]
   args: [{ name: track, complete: tracks }, { name: strip, complete: strips }]
+- command: "track gainstage"
+  sid: track.gainstage
+  readable:
+    en: "Set the level a track's processing takes in"
+    fr: "Régler le niveau d'entrée du traitement d'une piste"
+  help: "render a track's source alone, measure it and set the input of the module after it so it averages -18 dB RMS, peaks under -6 (e.g. track gainstage all, track gainstage bass -20)"
+  surfaces: [cli]
+  menu: [track]
+  args: [{ name: track, complete: tracks }]
 - command: "clip process"
   sid: clip.process
   readable:

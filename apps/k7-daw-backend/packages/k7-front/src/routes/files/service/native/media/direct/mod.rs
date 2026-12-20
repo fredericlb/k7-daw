@@ -166,7 +166,8 @@ fn extract(source: &Path, dest: &Path, engine: Option<&Path>, stop: &dyn Fn() ->
 /// `measureFilePeak`: the largest magnitude on any channel, one block in memory, through the engine where one is named.
 fn peak(source: &Path, engine: Option<&Path>, stop: &dyn Fn() -> bool) -> Value {
     let mut peak = 0f32;
-    let mut on = |samples: &[f32], _channels: i32| -> Result<(), AnalyseError> {
+    let mut level = waveform::level::Level::new();
+    let mut on = |samples: &[f32], channels: i32| -> Result<(), AnalyseError> {
         if stop() {
             return Err(AnalyseError::Failed(format!(
                 "decoding {} was aborted",
@@ -174,6 +175,7 @@ fn peak(source: &Path, engine: Option<&Path>, stop: &dyn Fn() -> bool) -> Value 
             )));
         }
         peak = samples.iter().fold(peak, |m, x| m.max(x.abs()));
+        level.push(samples, usize::try_from(channels).unwrap_or(1));
         Ok(())
     };
     let facts = match engine {
@@ -187,7 +189,8 @@ fn peak(source: &Path, engine: Option<&Path>, stop: &dyn Fn() -> bool) -> Value 
     };
     match facts {
         Ok(f) => {
-            json!({ "facts": { "sampleRate": f.sample_rate, "channels": f.channels, "frames": f.frames, "peak": f64::from(peak) } })
+            let rms = level.mean_square().map(f64::sqrt);
+            json!({ "facts": { "sampleRate": f.sample_rate, "channels": f.channels, "frames": f.frames, "peak": f64::from(peak), "rms": rms } })
         }
         Err(AnalyseError::Open(m)) => fail("WasmOpenError", m),
         Err(e) => fail("Error", e.message()),
@@ -386,3 +389,6 @@ mod tests {
         );
     }
 }
+
+#[cfg(test)]
+mod tests_peak;

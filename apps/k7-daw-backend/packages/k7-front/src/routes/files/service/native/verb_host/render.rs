@@ -121,7 +121,7 @@ fn to_db(linear: f64) -> f64 {
     }
 }
 
-/// `POST /verb-host/peak {file}`: the loudest sample on any channel, in dBFS.
+/// `POST /verb-host/peak {file}`: the loudest sample on any channel and the sounding average (null if silent), in dBFS.
 pub async fn peak(req: &Checked) -> Response {
     let shown = match req.text("file") {
         Ok(f) => f.to_string(),
@@ -158,10 +158,13 @@ pub async fn peak(req: &Checked) -> Response {
         Some(m) => Err(m.to_string()),
         None => v["facts"]["peak"]
             .as_f64()
+            .map(|p| (p, v["facts"]["rms"].as_f64()))
             .ok_or_else(|| "no peak was measured".to_string()),
     });
     match measured {
-        Ok(linear) => json_answer(200, &json!({ "db": to_db(linear) })),
+        Ok((linear, rms)) => {
+            json_answer(200, &json!({ "db": to_db(linear), "rms": rms.map(to_db) }))
+        }
         Err(m) => failure(&Error::new(
             500,
             format!("could not measure the peak of {shown}: {m}"),
