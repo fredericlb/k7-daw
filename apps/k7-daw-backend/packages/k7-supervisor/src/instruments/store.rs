@@ -43,6 +43,7 @@ pub fn remove(root: &Path, i: &Instrument) -> Result<(), String> {
         folder,
         beside(root, i, ".unpack"),
         beside(root, i, ".zip.part"),
+        beside(root, i, ".files"),
     ] {
         let gone = if p.is_dir() {
             fs::remove_dir_all(&p)
@@ -56,6 +57,14 @@ pub fn remove(root: &Path, i: &Instrument) -> Result<(), String> {
         }
     }
     Ok(())
+}
+
+/// The hex SHA-256 of bytes held in memory: a manifest's pin.
+pub fn sha256_of_bytes(bytes: &[u8]) -> String {
+    Sha256::digest(bytes)
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect()
 }
 
 /// The hex SHA-256 of a file, empty when it cannot be read.
@@ -76,7 +85,7 @@ pub fn sha256_of(file: &Path) -> String {
 }
 
 /// A name that would land outside the folder: absolute, or climbing out with `..`.
-fn escapes(name: &str) -> bool {
+pub(super) fn escapes(name: &str) -> bool {
     let rel = Path::new(&name.replace('\\', "/")).to_path_buf();
     rel.is_absolute()
         || rel.components().any(|c| {

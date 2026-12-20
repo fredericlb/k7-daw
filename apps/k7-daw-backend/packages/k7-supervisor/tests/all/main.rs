@@ -15,6 +15,7 @@ mod files;
 #[path = "../support/hub.rs"]
 mod hub;
 mod instruments;
+mod instruments_files;
 mod instruments_part;
 mod machine;
 mod onnx_model;

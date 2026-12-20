@@ -40,6 +40,7 @@ fn instrument(name: &str, url: String, archive: &[u8]) -> Instrument {
         url,
         sha256: hex(archive),
         bytes: archive.len() as u64,
+        files: Vec::new(),
     }
 }
 

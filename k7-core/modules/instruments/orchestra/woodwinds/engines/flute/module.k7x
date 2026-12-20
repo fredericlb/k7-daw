@@ -1,0 +1,6 @@
+// flute — a flute, sustained with vibrato, from VSCO 2 CE (Versilian Studios, CC0): an engine of @k7-core/instruments/orchestra/woodwinds.
+// The program is VSCO's own `FluteSusVib.sfz`; the other articulations of the same family sit beside it in `vsco-woodwinds`,
+// and a node can name one of them under `sfz:` instead.
+extends("@engine/sfz-player")
+params({ sfz: "@instruments/vsco-woodwinds/FluteSusVib.sfz" })
+// A flute playing long notes with vibrato, sampled — VSCO 2 CE by Versilian Studios (CC0). Its samples, ~335 MB for the whole family, download from the Downloads section.

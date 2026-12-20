@@ -77,8 +77,17 @@ Some modules use large sampled instruments, such as a grand piano or a drum kit.
 | `naked-drums` | Naked Drums | about 1.3 GB |
 | `big-rusty-drums` | Big Rusty Drums | about 620 MB |
 | `retro-drums` | Retro Drums | about 2 MB |
+| `meatbass` | Meatbass (double bass) | about 255 MB |
+| `swagbass` | Swagbass (electric bass) | about 145 MB |
+| `emily-guitar` | Emily (electric guitar) | about 105 MB |
+| `vsco-strings` | VSCO Strings | about 755 MB |
+| `vsco-brass` | VSCO Brass | about 330 MB |
+| `vsco-woodwinds` | VSCO Woodwinds | about 335 MB |
+| `vsco-percussion` | VSCO Orchestral Percussion | about 270 MB |
 
-Each download is checked against a fixed checksum before it is unpacked. Downloads run one at a time.
+Each download is checked against a fixed checksum before it is used: an archive as a whole before it is unpacked, a VSCO family file by file. Downloads run one at a time, and one that is cut short picks up where it stopped.
+
+Each module's panel credits its instrument and names its licence. VSCO 2 CE (Versilian Studios) and the Karoryfer instruments are CC0: free to use in any music, commercial releases included, with no condition at all.
 
 ## Where to go next
 

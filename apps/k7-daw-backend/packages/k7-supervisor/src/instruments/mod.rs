@@ -5,9 +5,12 @@
 //! once its marker is written last (`docs/instruments.md`); the queue and the commands are `parts/instruments`.
 
 mod catalogue;
+mod files;
 mod install;
+pub mod sfz;
 mod store;
 
 pub use catalogue::{Instrument, all, find};
+pub use files::{File, Manifest, file_url, git_blob_sha1, instrument_of, parse_manifest};
 pub use install::{Phase, Progress, install};
-pub use store::{installed, present, remove, sha256_of, unpack_zip};
+pub use store::{installed, present, remove, sha256_of, sha256_of_bytes, unpack_zip};

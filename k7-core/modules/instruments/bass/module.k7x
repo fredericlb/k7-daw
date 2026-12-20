@@ -1,0 +1,6 @@
+// bass — sampled basses from Karoryfer Samples (CC0), one module with an engine per instrument under engines/:
+// `upright` (Meatbass, a 1958 double bass, plucked), `upright-bowed` (the same bass, bowed) and `electric` (Swagbass,
+// a bass guitar played with the fingers). Each is played by the engine's SFZ player (sfizz).
+// The samples are downloads the engine's machine keeps (`meatbass` ~255 MB, `swagbass` ~145 MB), chosen in the
+// Downloads section (apps/k7-daw-backend/packages/k7-supervisor/docs/instruments.md).
+engine("upright")

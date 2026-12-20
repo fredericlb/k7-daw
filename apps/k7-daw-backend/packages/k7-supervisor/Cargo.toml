@@ -55,6 +55,8 @@ url.workspace = true
 sha2.workspace = true
 # The instruments' archives unpacked.
 zip.workspace = true
+# A manifest instrument's files checked against their git blob SHA-1 (`src/instruments/files.rs`).
+sha1.workspace = true
 # The engine's WebSocket (`engine_client`): one connection, a reader task, the frames typed by hand.
 futures-util.workspace = true
 tokio-tungstenite.workspace = true

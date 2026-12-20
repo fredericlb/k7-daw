@@ -1,0 +1,6 @@
+// timpani — timpani, single hits, from VSCO 2 CE (Versilian Studios, CC0): an engine of @k7-core/instruments/orchestra/percussion.
+// The program is VSCO's own `Timpani.sfz`; the other articulations of the same family sit beside it in `vsco-percussion`,
+// and a node can name one of them under `sfz:` instead.
+extends("@engine/sfz-player")
+params({ sfz: "@instruments/vsco-percussion/Timpani.sfz" })
+// Timpani, single hits, sampled — VSCO 2 CE by Versilian Studios (CC0). Its samples, ~270 MB for the whole family, download from the Downloads section.

@@ -30,6 +30,9 @@ pub async fn install(
     timeout: Duration,
     mut report: impl FnMut(Progress) + Send,
 ) -> Result<(), String> {
+    if !i.files.is_empty() {
+        return super::files::install(root, i, timeout, report).await;
+    }
     let (root, i) = (root.to_path_buf(), i.clone());
     std::fs::create_dir_all(&root).map_err(|e| format!("cannot create {}: {e}", root.display()))?;
     let part = root.join(format!("{}.zip.part", i.name));

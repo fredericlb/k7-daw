@@ -1,0 +1,4 @@
+// electric — Swagbass, a bass guitar played with the fingers through its neck pickup: three velocity layers, four round robins, release noises. Karoryfer Samples, CC0: an engine of @k7-core/instruments/bass.
+extends("@engine/sfz-player")
+params({ sfz: "@instruments/swagbass/swagbass.sfz" })
+// An electric bass guitar played with the fingers, three velocity layers — Swagbass by Karoryfer Samples (CC0). Its samples, about 145 MB, download from the Downloads section.

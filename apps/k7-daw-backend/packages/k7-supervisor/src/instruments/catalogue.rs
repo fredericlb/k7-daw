@@ -1,5 +1,5 @@
-//! catalogue.rs — every instrument the engine can play, what an app's Downloads list shows. Each is pinned by
-//! the archive's hash: a GitHub commit's zip for the piano and the drums, plain files for the others.
+//! catalogue.rs — every instrument the engine can play, what an app's Downloads list shows. Each is pinned: an
+//! archive by its hash (a GitHub commit's zip, or a plain file), a family of VSCO 2 CE by its manifest's hash.
 
 use std::sync::OnceLock;
 
@@ -11,6 +11,8 @@ pub struct Instrument {
     pub url: String,
     pub sha256: String,
     pub bytes: u64,
+    /// Empty for an archive; for a subset of a repository, every file the manifest lists (`files.rs`).
+    pub files: Vec<super::File>,
 }
 
 const ROWS: &[(&str, &str, &str, &str, u64)] = &[
@@ -66,6 +68,52 @@ const ROWS: &[(&str, &str, &str, &str, u64)] = &[
         "84a1743ce653fdcc6b8f7dda03248882f632087d57b9990f58d9496c450d56e7",
         1916192,
     ),
+    // A double bass, an electric bass and an electric guitar, Karoryfer's (CC0), at one commit of sfzinstruments' ports.
+    (
+        "meatbass",
+        "Meatbass (double bass)",
+        "https://codeload.github.com/sfzinstruments/karoryfer.meatbass/zip/ac9e859564bda286ab5ec672d00ff1aa2fef2895",
+        "d65218770d786535812ddabff7626e300c0159d2e48b0167ffbaaed41216ed32",
+        255476765,
+    ),
+    (
+        "swagbass",
+        "Swagbass (electric bass)",
+        "https://codeload.github.com/sfzinstruments/karoryfer.swagbass/zip/9d10fcae71af1975988ddecd5af1c95d372c7355",
+        "e09ca246b3328ad6e6e4ffde9824f5ed5c34e40f7d09537f01e43a1f94e26a3f",
+        144613909,
+    ),
+    (
+        "emily-guitar",
+        "Emily (electric guitar)",
+        "https://codeload.github.com/sfzinstruments/karoryfer.emilyguitar/zip/b4920dc662fd9cad6dcaccdeecffdd91c8725d8c",
+        "66d8bdf802842df23ee56edb265b8a1e5f8ac2686616b5d0a22eb5e85e5183f1",
+        103511075,
+    ),
+];
+
+/// VSCO 2 CE (Versilian Studios, CC0) one family at a time: name, label, the manifest `sfz.rs` wrote.
+const FAMILIES: &[(&str, &str, &str)] = &[
+    (
+        "vsco-strings",
+        "VSCO Strings",
+        include_str!("manifests/vsco-strings.tsv"),
+    ),
+    (
+        "vsco-brass",
+        "VSCO Brass",
+        include_str!("manifests/vsco-brass.tsv"),
+    ),
+    (
+        "vsco-woodwinds",
+        "VSCO Woodwinds",
+        include_str!("manifests/vsco-woodwinds.tsv"),
+    ),
+    (
+        "vsco-percussion",
+        "VSCO Orchestral Percussion",
+        include_str!("manifests/vsco-percussion.tsv"),
+    ),
 ];
 
 /// Every instrument the engine can play.
@@ -79,7 +127,9 @@ pub fn all() -> &'static [Instrument] {
                 url: r.2.into(),
                 sha256: r.3.into(),
                 bytes: r.4,
+                files: Vec::new(),
             })
+            .chain(FAMILIES.iter().map(|f| super::instrument_of(f.0, f.1, f.2)))
             .collect()
     })
 }

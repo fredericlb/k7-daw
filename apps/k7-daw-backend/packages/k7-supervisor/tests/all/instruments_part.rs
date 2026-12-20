@@ -47,6 +47,7 @@ fn instrument(name: &str, origin: &str, bytes: &[u8]) -> Instrument {
             .map(|b| format!("{b:02x}"))
             .collect(),
         bytes: bytes.len() as u64,
+        files: Vec::new(),
     }
 }
 

@@ -1,0 +1,4 @@
+// upright — Meatbass, a 1958 Otto Rubner double bass played pizzicato: four velocity layers and four round robins. Karoryfer Samples, CC0: an engine of @k7-core/instruments/bass.
+extends("@engine/sfz-player")
+params({ sfz: "@instruments/meatbass/Programs/04_pizz.sfz" })
+// A double bass played pizzicato, four velocity layers — Meatbass by Karoryfer Samples (CC0). Its samples, about 255 MB, download from the Downloads section.

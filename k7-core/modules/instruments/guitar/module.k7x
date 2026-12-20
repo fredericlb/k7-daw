@@ -1,0 +1,7 @@
+// guitar — Emily, an electric guitar (an Epiphone) recorded direct, both pickups, from Karoryfer Samples (CC0):
+// four velocity layers, three round robins and release noises, played by the engine's SFZ player (sfizz).
+// The samples (~105 MB) are the download `emily-guitar`, kept by the engine's machine once chosen in the Downloads
+// section (apps/k7-daw-backend/packages/k7-supervisor/docs/instruments.md).
+extends("@engine/sfz-player")
+params({ sfz: "@instruments/emily-guitar/emily_basic.sfz" })
+// A clean electric guitar recorded direct, four velocity layers — Emily by Karoryfer Samples (CC0). Its samples, about 105 MB, download from the Downloads section.

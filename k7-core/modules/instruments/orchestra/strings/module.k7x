@@ -1,0 +1,6 @@
+// strings — the orchestra's strings from VSCO 2 CE (Versilian Studios, CC0), one module with an engine per instrument
+// under engines/ (violins, violas, cellos, contrabass, solo-violin, pizzicato, tremolo, harp), each played by the engine's SFZ player (sfizz).
+// A node picks one with `engine:` and keeps its volume per engine; the default is named below.
+// The samples (~760 MB) are one download, `vsco-strings`, which the engine's machine keeps: chosen in the Downloads section,
+// fetched file by file by its supervisor (apps/k7-daw-backend/packages/k7-supervisor/docs/instruments.md).
+engine("violins")

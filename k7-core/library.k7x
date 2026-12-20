@@ -1,4 +1,4 @@
 name("k7-core")
-version(17)
+version(18)
 requires(3)
-notes("A Quick Master preset for streaming (-1 dB ceiling, a starting drive), read against the master meter's new LUFS readout; channel strips per instrument family under chains/strips/, loaded by `track strip`; the reverb defaults to Dragonfly Hall; needs level 3.")
+notes("Sampled instruments to download: an orchestra from VSCO 2 CE (instruments/orchestra: strings, brass, woodwinds, percussion), basses (instruments/bass: upright, upright-bowed, electric) and an electric guitar (instruments/guitar) from Karoryfer, all CC0; needs level 3.")

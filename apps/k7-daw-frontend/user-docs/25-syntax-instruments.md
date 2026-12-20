@@ -289,7 +289,7 @@ extends("@engine/sfz-player")
 params({ sfz: "@instruments/salamander-grand-piano/Salamander Grand Piano V3.sfz" })
 ```
 
-Seven ship today: `salamander-grand-piano` (the library's `@k7-core/instruments/keys/piano`), the
+Fourteen ship today: `salamander-grand-piano` (the library's `@k7-core/instruments/keys/piano`), the
 Rhodes, the Wurlitzer and the clavinet behind three engines of its `electric-keys`,
 `stereo-rhodes` (the default one), `wurt` and `clavinet`, and two acoustic drum kits, engines of
 `@k7-core/instruments/k7-rack`: `naked-drums` (the default, General MIDI notes, ~1.2 GB) and
@@ -302,6 +302,26 @@ per machine: `retro-casio-sk1`, `retro-casio-rz1`, `retro-drumtraks`, `retro-yam
 and each machine sits on its own octave of notes (the RZ-1 on 36–47, the CR-8000 on 72–83…), so a
 part written for one plays silent on another's notes. Each kit is drawn as a pad per piece: click
 one to hear it through the whole kit.
+
+**An orchestra, a bass and a guitar** come the same way. Four modules of
+`@k7-core/instruments/orchestra` play **VSCO 2 CE** (Versilian Studios, CC0), one engine per instrument:
+`strings` (`violins` by default, `violas`, `cellos`, `contrabass`, `solo-violin`, `pizzicato`, `tremolo`,
+`harp`), `brass` (`trumpet`, `horn`, `trombone`, `tuba`), `woodwinds` (`flute`, `oboe`, `clarinet`,
+`bassoon`, `piccolo`) and `percussion` (`timpani`, `glockenspiel`, `marimba`, `xylophone`, `tubular-bells`).
+Each family is one download, chosen in **Downloads** like the others — `vsco-strings` (~755 MB), `vsco-brass` (~330 MB), `vsco-woodwinds` (~335 MB),
+`vsco-percussion` (~270 MB) — fetched file by file, so the strings never cost the brass. Every program
+of the family lands, the keyswitched ones (`ViolinEns-KS.sfz`…) and the other articulations
+(`CelloEnsSpic.sfz`, `TrumpetStac.sfz`…) included: a node names one under `sfz:` to play it instead.
+`@k7-core/instruments/bass` holds Karoryfer's (CC0) `upright` (Meatbass, a double bass plucked — the
+default), `upright-bowed` (the same bass bowed) and `electric` (Swagbass), from the downloads `meatbass`
+(~255 MB) and `swagbass` (~145 MB); `@k7-core/instruments/guitar` is Karoryfer's Emily, a clean electric
+guitar (`emily-guitar`, ~105 MB).
+
+```k7x schema=Module
+// _modules/instruments/cello-pizz/module.k7x — VSCO's cello section, plucked
+extends("@engine/sfz-player")
+params({ sfz: "@instruments/vsco-strings/CelloEnsPizz.sfz" })
+```
 
 `k7-rack` is one module for every drum kit: each **kit is an engine** of it, so a node changes
 kit from its header's dropdown — and keeps its own values per kit — the way `electric-keys` changes

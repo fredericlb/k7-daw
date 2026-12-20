@@ -48,6 +48,28 @@ The piano is a GitHub commit's zip, which cannot change; the No Budget Orchestra
 (Musical Artifacts) are plain files on a web server, which could, and would then fail loudly until
 the list is updated.
 
+## A family of a repository, fetched file by file
+
+VSCO 2 CE is one repository of 3.2 GB: strings, brass, woodwinds, percussion and keys. Its only archive
+is the whole of it, and a musician who wants a violin section should not download a tuba. So
+`vsco-strings`, `vsco-brass`, `vsco-woodwinds` and `vsco-percussion` are each a **manifest**
+(`src/instruments/manifests/`): the URL of the repository at one commit, then every file the family
+needs with its size and its git blob SHA-1.
+
+| choice | why |
+|---|---|
+| the manifest is compiled into the supervisor, and ITS SHA-256 is the instrument's pin and marker | the pin then covers every file at once, and a manifest that lists another commit or another file is a new instrument the machine fetches again, as a newer archive is |
+| each file is checked against its git blob SHA-1 as it lands | the SHA-1 is what the repository's tree already records, so the manifest is written without downloading 3 GB once to hash it; the commit in the URL keeps the content fixed, the SHA-1 catches a server that serves something else |
+| a family is the programs whose samples all lie under its folder, and those samples | VSCO's `.sfz` sit at the repository's root and name their samples through `default_path`; a family keeps the root layout, so every program plays unchanged, the keyswitched and the other articulations included |
+| the files land in `<name>.files`, each as a `.part` renamed once verified; the folder is renamed into place whole and the marker written last | a file there is trusted without a second read, a cut download fetches only what is missing, and a half-fetched family never reads as installed |
+| `raw.githubusercontent.com`, one GET per file, through the same `download.rs` | the files are 100 KB to 7 MB, and a `.part` is resumed as an archive's is |
+
+**Writing a manifest.** `examples/instrument_manifest.rs` reads the repository's tree at one commit, as
+`gh api "repos/<owner>/<repo>/git/trees/<commit>?recursive=1" --jq '.tree[] | select(.type=="blob") | "\(.sha)\t\(.size)\t\(.path)"'`
+prints it, and a folder holding the root `.sfz` files, and prints the family's manifest; it refuses a
+program that names a sample the tree does not hold, and a program that uses `#include` or `#define`, which it
+does not follow. A test holds every k7-core module that names a family to a program its manifest lists.
+
 ## Installed only when whole
 
 The archive is downloaded beside the folder (`<name>.zip.part`), unpacked into a sibling, renamed

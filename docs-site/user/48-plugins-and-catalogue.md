@@ -104,6 +104,12 @@ purest-gain), `voice-of-the-starship`, `voice-trick`, `volume-pan`.
 | `keys/piano` | A sampled concert grand (Salamander Grand Piano), downloaded on demand from the engine settings' **Downloads**. |
 | `keys/electric-keys` | stereo-rhodes, clavinet, clavinet-v, stage-73-v2, wurli-v2, wurt. |
 | `keys/organ` | b-3-v2, farfisa-v, vox-continental-v2. |
+| `orchestra/strings` | Sampled strings from VSCO 2 CE, one engine per instrument: violins (default), violas, cellos, contrabass, solo-violin, pizzicato, tremolo, harp. Downloaded on demand (**VSCO Strings**). |
+| `orchestra/brass` | Sampled brass from VSCO 2 CE: trumpet (default), horn, trombone, tuba. Downloaded on demand (**VSCO Brass**). |
+| `orchestra/woodwinds` | Sampled woodwinds from VSCO 2 CE: flute (default), oboe, clarinet, bassoon, piccolo. Downloaded on demand (**VSCO Woodwinds**). |
+| `orchestra/percussion` | Sampled orchestral percussion from VSCO 2 CE: timpani (default), glockenspiel, marimba, xylophone, tubular-bells. Downloaded on demand (**VSCO Orchestral Percussion**). |
+| `bass` | Sampled basses from Karoryfer Samples: upright (a plucked double bass, default), upright-bowed, electric. Downloaded on demand (**Meatbass**, **Swagbass**). |
+| `guitar` | A sampled clean electric guitar, Karoryfer Samples' Emily. Downloaded on demand. |
 | `synth/surge-xt` | Surge XT with 608 factory patches. Engines on Windows, macOS and Linux only. |
 | `synth/mu-elements`, `mu-macro-osc` (plaits, braids), `mu-peaks`, `mu-rings`, `mu-tides` | Eurorack voices. |
 | `synth/art-*` | Faces for Arturia instruments (Analog Lab V, ARP 2600 V3, Augmented Strings, Augmented Voices, Buchla Easel V, CMI V, CS-80 V4, CZ V, DX7 V, Emulator II V, Jun-6 V, Jup-8 V4, MS-20 V, Matrix-12 V2, Mellotron V, Mini V3, Modular V3, OP-Xa V, Piano V3, Prophet-5 V, Prophet VS V, SEM V2, Solina V2, SQ80 V, Synclavier V, Synthi V, Vocoder V). These need the plugin installed on the engine's machine. |

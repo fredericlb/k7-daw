@@ -1,0 +1,4 @@
+// upright-bowed — Meatbass bowed (arco): three velocity layers, two round robins. Karoryfer Samples, CC0: an engine of @k7-core/instruments/bass.
+extends("@engine/sfz-player")
+params({ sfz: "@instruments/meatbass/Programs/02_arco_3vel.sfz" })
+// A double bass bowed, three velocity layers — Meatbass by Karoryfer Samples (CC0). Its samples, about 255 MB, download from the Downloads section.
