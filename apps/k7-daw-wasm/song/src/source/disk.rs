@@ -166,6 +166,10 @@ impl Source for DiskSource {
         true
     }
 
+    fn fixed_versions(&self) -> bool {
+        true
+    }
+
     fn folder_id(&self, path: &str) -> Option<String> {
         real_path(&self.prepare(path).ok()?)
     }

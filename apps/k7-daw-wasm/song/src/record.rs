@@ -268,6 +268,10 @@ impl Source for Recorder<'_> {
         self.inner.stamps_are_times()
     }
 
+    fn fixed_versions(&self) -> bool {
+        self.inner.fixed_versions()
+    }
+
     fn folder_id(&self, path: &str) -> Option<String> {
         self.inner.folder_id(path)
     }

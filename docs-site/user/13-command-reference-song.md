@@ -27,7 +27,7 @@ The same list, generated from the running app, is on the help page (`?`).
 | `track automation add` | `<track> <param>` | Draws a curve against one of the track's parameters (e.g. `track automation add gtr Filter Freq`). |
 | `track automation remove` | `<track> <param>` | Stops automating a parameter; the curve file stays. |
 | `track process` | `<track> <chain>` | Bounces every file the track's clips play through a chain and keeps the result (e.g. `@k7-core/amp-room`). |
-| `track gainstage` | `<track>\|all [<dB>]` | Renders each track's instrument (or its clips) alone, measures it, and sets the input of the module after it so it averages −18 dB RMS (or the level given) with its peaks under −6 dB. Strudel tracks are skipped. |
+| `track gainstage` | `<track>\|all [<dB>]` | Renders each track's instrument (or its clips) alone, measures it, and sets the input of the module after it so it averages −18 dB RMS (or the level given) with its peaks under −6 dB. A Strudel track is measured over 8 bars of its pattern. |
 | `track transcribe` | `<track_in> <track_out>` | Listens to the video a picture lane places with whisper and writes the transcript as subtitles on the picture lane `track_out` (created if new, its subtitles replaced if not). |
 
 ## Sequences and notes

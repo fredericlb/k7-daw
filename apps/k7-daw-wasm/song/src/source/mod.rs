@@ -99,6 +99,11 @@ pub trait Source {
         false
     }
 
+    /// Whether a published library version here (a folder named by an integer, holding `library.k7x`) is never rewritten.
+    fn fixed_versions(&self) -> bool {
+        false
+    }
+
     /// What names a folder whatever path leads to it (its real path on a disk), or None when this source cannot say.
     fn folder_id(&self, _path: &str) -> Option<String> {
         None

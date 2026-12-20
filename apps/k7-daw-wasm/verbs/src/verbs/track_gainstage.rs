@@ -8,6 +8,8 @@ use k7x::edit::js_number;
 use serde_json::{Value as Json, json};
 use song::Cache;
 use song::clips::Budget;
+use song::clips::{ClipDoc, ClipKind};
+use song::doc::ProjectDoc;
 use song::freeze::{BUDGET, Edges, FreezePlan, freeze_cut, freeze_plans};
 use song::graph::{GraphDoc, TrackType, load_graph};
 use song::lanes::inputs::load_inputs;
@@ -26,6 +28,8 @@ const CEILING: f64 = -6.0;
 const RANGE: (f64, f64) = (-60.0, 12.0);
 /// Where a measured render waits, deleted once read.
 const SCRATCH: &str = "renders";
+/// How long a strudel lane's pattern is rendered for, in bars.
+const PATTERN_BARS: f64 = 8.0;
 
 /// One lane to stage: its source, the module the trim lands on, and the plan that renders the source alone.
 struct Stage {
@@ -34,6 +38,8 @@ struct Stage {
     into: String,
     label: String,
     plan: FreezePlan,
+    /// A strudel lane has no clips, so its render is given a span to play its pattern over.
+    pattern: bool,
 }
 
 /// The lanes to stage and the lines saying why the others are left.
@@ -97,12 +103,6 @@ fn plan(h: &Host, which: &str) -> Result<Result<Planned, String>, Thrown> {
     let mut budget = Budget::new(BUDGET);
     let (mut stages, mut aside) = (Vec::new(), Vec::new());
     for lane in lanes {
-        if g.tracks[lane].kind == TrackType::Strudel {
-            aside.push(format!(
-                "{lane}: a strudel lane only sounds while it plays — left as it is"
-            ));
-            continue;
-        }
         let (source, into, label) = match stage_of(&g, lane) {
             Ok(s) => s,
             Err(why) => {
@@ -126,9 +126,42 @@ fn plan(h: &Host, which: &str) -> Result<Result<Planned, String>, Thrown> {
             into,
             label,
             plan,
+            pattern: g.tracks[lane].kind == TrackType::Strudel,
         });
     }
     Ok(Ok((stages, aside)))
+}
+
+/// An empty MIDI clip of `PATTERN_BARS` on the lane: an edit renders as long as its clips, and a pattern has none.
+fn span(doc: &mut ProjectDoc, lane: &str) {
+    let beats_per_bar = f64::from(doc.time_sig_numerator) * 4.0 / f64::from(doc.time_sig_denominator.max(1));
+    let Some(t) = doc.tracks.iter_mut().find(|t| t.id == lane) else {
+        return;
+    };
+    t.clips.push(ClipDoc {
+        id: "gainstage-span".to_owned(),
+        kind: ClipKind::Midi,
+        name: String::new(),
+        source: String::new(),
+        start: 0.0,
+        length: PATTERN_BARS * beats_per_bar,
+        offset: 0.0,
+        source_from: None,
+        source_to: None,
+        fade_in: 0.0,
+        fade_out: 0.0,
+        gain_db: None,
+        loop_start: 0.0,
+        loop_end: 0.0,
+        notes: Vec::new(),
+        warp: None,
+        warp_off: None,
+        disabled: None,
+        event: None,
+        comp: None,
+        crossfade: None,
+        nest: None,
+    });
 }
 
 /// The input volume that brings `rms` to `target` with the peak under the ceiling, to a tenth of a dB.
@@ -181,7 +214,10 @@ pub fn track_gainstage(a: &str, h: &mut Host) -> Done {
     let dir = h.song_path.clone();
     let mut changed = false;
     for s in stages {
-        let cut = freeze_cut(&p, &s.plan, &mut Budget::new(BUDGET)).ok_or_else(spent)?;
+        let mut cut = freeze_cut(&p, &s.plan, &mut Budget::new(BUDGET)).ok_or_else(spent)?;
+        if s.pattern {
+            span(&mut cut, &s.lane);
+        }
         let file = join(&dir, &s.plan.render);
         if let Err(e) = render_to(h, &cut, &file)? {
             lines.push(format!("{}: the render failed — {e}", s.lane));

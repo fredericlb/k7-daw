@@ -34,6 +34,11 @@ import {
   samePick,
 } from "./shared";
 
+// The name's own padding inside the block, in px; the time-drawn content steps out of it.
+const NAME_PAD = 8;
+// The time layer: the inset box grown back by EVENT_INSET on each side, so beat 0 is the event's start.
+const ON_TIME = { left: -EVENT_INSET, right: -EVENT_INSET };
+
 interface TrackClipDeps {
   beginClipDrag: (
     e: React.PointerEvent,
@@ -182,7 +187,7 @@ export function TrackClip(d: TrackClipDeps) {
       }}
       className={cn(
         // `isolate` keeps the activity layer's -z-10 inside this block; `group` is what the name reads.
-        "group absolute top-1 flex h-[calc(100%-8px)] cursor-grab overflow-hidden rounded-[4px] px-2 font-mono text-[11px] active:cursor-grabbing isolate select-none [-webkit-touch-callout:none]",
+        "group absolute top-1 flex h-[calc(100%-8px)] cursor-grab overflow-hidden rounded-[4px] font-mono text-[11px] active:cursor-grabbing isolate select-none [-webkit-touch-callout:none]",
         // Disabled: still placed, still readable, plainly off — an event you cannot see is a deleted one.
         c.disabled &&
           "opacity-40 saturate-0 outline-dashed outline-1 outline-fg-2",
@@ -211,54 +216,58 @@ export function TrackClip(d: TrackClipDeps) {
       style={{
         left: x(drawStart) + EVENT_INSET,
         width: Math.max(MIN_EVENT_PX, drawW) - 2 * EVENT_INSET,
+        paddingInline: NAME_PAD,
       }}
     >
-      {/* The fill, with the content's activity running through it: 50% opaque where quiet, 100% where loud (docs/timeline.md). */}
-      {/* A COMPED event is one block, its pieces' activity laid where each plays (song docs/takes.md). */}
-      {/* …and so is a TIMELINE event, its clips laid where each plays (song docs/timelines.md). */}
-      {c.pieces || c.timeline ? (
-        (c.pieces ?? c.timeline?.clips ?? []).map((p) => (
-          <div
-            key={p.id}
-            className="absolute inset-y-0 -z-10"
-            style={{
-              left: (p.start - c.start) * ppb,
-              width: Math.max(1, (p.length > 0 ? p.length : NATURAL) * ppb),
-            }}
-          >
-            <ClipActivity
-              clip={p}
-              spanBeats={p.length > 0 ? p.length : NATURAL}
-              color={t.color || undefined}
-              project={envProject}
-              pending={resizing}
-            />
-          </div>
-        ))
-      ) : (
-        <ClipActivity
-          clip={c}
-          spanBeats={c.length > 0 ? c.length : NATURAL}
-          color={t.color || undefined}
-          project={envProject}
-          pending={resizing}
-        />
-      )}
-      {/* Where the material STARTS OVER, one rule per pass: `placedRepeats`, since this axis begins at the event's left edge (clipLoop.ts). */}
-      {loopMarks
-        .filter((b) => b * ppb < drawW)
-        .map((b) => (
-          <div
-            key={b}
-            className="pointer-events-none absolute inset-y-0 w-px bg-white/30"
-            style={{ left: b * ppb }}
-          >
-            {/* Only when a pass is wide enough to hold it — below that the glyphs touch and read as a dotted smear. */}
-            {loopGlyphs && (
-              <Repeat className="-translate-x-1/2 -translate-y-1/2 absolute top-1/2 left-1/2 h-2 w-2 text-white/75" />
-            )}
-          </div>
-        ))}
+      {/* Everything drawn against TIME sits in this layer, which spans the event's true extent rather than its inset box. */}
+      <div className="pointer-events-none absolute inset-y-0" style={ON_TIME}>
+        {/* The fill, with the content's activity running through it: 50% opaque where quiet, 100% where loud (docs/timeline.md). */}
+        {/* A COMPED event is one block, its pieces' activity laid where each plays (song docs/takes.md). */}
+        {/* …and so is a TIMELINE event, its clips laid where each plays (song docs/timelines.md). */}
+        {c.pieces || c.timeline ? (
+          (c.pieces ?? c.timeline?.clips ?? []).map((p) => (
+            <div
+              key={p.id}
+              className="absolute inset-y-0 -z-10"
+              style={{
+                left: (p.start - c.start) * ppb,
+                width: Math.max(1, (p.length > 0 ? p.length : NATURAL) * ppb),
+              }}
+            >
+              <ClipActivity
+                clip={p}
+                spanBeats={p.length > 0 ? p.length : NATURAL}
+                color={t.color || undefined}
+                project={envProject}
+                pending={resizing}
+              />
+            </div>
+          ))
+        ) : (
+          <ClipActivity
+            clip={c}
+            spanBeats={c.length > 0 ? c.length : NATURAL}
+            color={t.color || undefined}
+            project={envProject}
+            pending={resizing}
+          />
+        )}
+        {/* Where the material STARTS OVER, one rule per pass: `placedRepeats`, since this axis begins at the event's left edge (clipLoop.ts). */}
+        {loopMarks
+          .filter((b) => b * ppb < drawW)
+          .map((b) => (
+            <div
+              key={b}
+              className="pointer-events-none absolute inset-y-0 w-px bg-white/30"
+              style={{ left: b * ppb }}
+            >
+              {/* Only when a pass is wide enough to hold it — below that the glyphs touch and read as a dotted smear. */}
+              {loopGlyphs && (
+                <Repeat className="-translate-x-1/2 -translate-y-1/2 absolute top-1/2 left-1/2 h-2 w-2 text-white/75" />
+              )}
+            </div>
+          ))}
+      </div>
       {/* The FADES as two wedges, `pointer-events-none` since the corner handle is what you grab; `fadeOf` keeps them live mid-drag (docs/timeline.md). */}
       {(["fadeIn", "fadeOut"] as const).map((which) => {
         const live =
@@ -429,7 +438,10 @@ export function TrackClip(d: TrackClipDeps) {
       </div>
       {/* The clip's waveform or mini piano-roll, only when there is room; `relative` anchors ClipContent's absolute fill. */}
       {expanded && (
-        <div className="relative mt-0.5 min-h-0 flex-1">
+        <div
+          className="relative mt-0.5 min-h-0 flex-1"
+          style={{ marginInline: -(NAME_PAD + EVENT_INSET) }}
+        >
           {c.pieces || c.timeline ? (
             (c.pieces ?? c.timeline?.clips ?? []).map((p) => (
               <div

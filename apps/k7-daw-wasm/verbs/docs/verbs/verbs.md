@@ -215,7 +215,7 @@ for its peak and its sounding RMS, and writes `input_volume` on the module after
 | −18 dB RMS, the peak held under −6 dB | 0 VU on the usual analogue alignment, which the strips' thresholds assume; a spiky source is ruled by its peak, not its average |
 | the RMS counts only the blocks that sound (above −60 dB and within 20 dB of the average) | a song's silences and reverb tails would lower the average and the trim would boost the part |
 | rendered offline through the freeze cut, the render deleted once measured | a measure needs the whole part, and a freeze already knows how to cut a lane's upstream out of the song |
-| a strudel lane is skipped, said so | its notes exist only while the transport rolls, as `node freeze` says too |
+| a strudel lane is rendered over 8 bars, an empty MIDI clip giving the render that length | an edit renders as long as its clips and a pattern has none; the engine plays a pattern in an offline render, and 8 bars hold most patterns' variations |
 | an absolute value written, not a step | run again, it lands at the same place, since it measures upstream of what it sets |
 
 ## `event comp` and `event take …` — an event's takes

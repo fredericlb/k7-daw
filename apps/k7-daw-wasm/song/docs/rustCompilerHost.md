@@ -126,6 +126,19 @@ Rows 790 to 797 are the host's own mechanics and change nothing the compile answ
 | 796 | `overflow` is the sentence of a `Recorder` that outgrew a limit; `into_bundle` sets it and `MemSource::from_bundle` refuses a bundle that carries it | a cut bundle replays a real file as `Missing` and a dangling link out as `NotFound`; the check travels with the bundle, so no caller can ship one by forgetting to ask |
 | 797 | A bundle is refused whole past: 4,096 mounts; a key of more than 8,192 bytes or 1,024 names; `MAX_BUNDLE` bytes of names (each weighs its length), text and listing entries (each weighs its name and 8); and `MAX_BUNDLE` bytes of the folders above its paths | the index of folders copies every ancestor of every key, so one key of 20,000 names builds 381 MB and 65,000 traps a browser at 4 GB; `mounts` is scanned on every call; 8,192 bytes is twice Linux's `PATH_MAX` and 1,024 names is far deeper than any project k7 reads: the staged corpus's bundles hold at most 19 names and 215 bytes in a key, 41 `absent` paths and 2.4 MB of the 128 MiB |
 
+### A published version is trusted by its manifest
+
+A re-check (`ReadSet::valid`) does not stat what lies inside a published library version, a
+folder named by an integer that holds `library.k7x`, on a source that says so (`fixed_versions`:
+the disk and its wrappers). It stats that `library.k7x` once per check instead, so a version taken
+away is still a change.
+
+| choice | why |
+|---|---|
+| a version is trusted, a draft and a project are not | an installed version is never rewritten (`docs/library-versions-plan.md`), and k7-core alone is over 2,600 files and folders: checking each was 125 ms per view on the iOS simulator after every edit, while a just-edited file keeps a view's answer from being reused for two seconds (706) |
+| a staged write under any number-named folder turns the trust off for that run | a verb's staged files are not on the disk yet, and the trust is lexical |
+| a source says nothing unless it serves the disk | a memory source or a bundle has no version folders to promise anything about |
+
 ## What the step's end decides (2m)
 
 Numbered from 900; a row marked DEPARTS differs from the spec's row or from the TypeScript, and says why. A decision is named by its number in the test or line that holds it.
