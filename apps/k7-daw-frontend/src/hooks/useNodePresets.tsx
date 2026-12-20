@@ -1,5 +1,5 @@
-// useNodePresets.tsx — the graph's one dropdown, host side: fetch a node's presets when it opens, run
-// the `node preset` verb a pick or a header button asks for — and `node engine` for its engine bar —
+// useNodePresets.tsx — a node header's second line, host side: fetch a node's presets when their list opens, run
+// the `node preset` verb a pick or a header button asks for — and `node engine` from the engine chooser —
 // and remember per node which preset was last loaded. That memory is SESSION state, like an open assembly: a node
 // file says what its values are, not which preset they came from. See apps/k7-daw-wasm/song/docs/userPresets.md.
 
@@ -9,6 +9,8 @@ import { shownNames } from "@studio/ui-chains/shownName";
 import type { NodeEngines } from "@studio/ui-chains-react";
 import { useCallback, useMemo, useState } from "react";
 import { api } from "../api";
+import { EngineChooser } from "../components/ModuleChooserHosts";
+import type { PickerModule } from "../components/ModulePicker";
 import { PresetPicker } from "../components/PresetPicker";
 import { presetsForPeople } from "../presetOrder";
 
@@ -25,34 +27,28 @@ export function useNodePresets(
     x: number;
     y: number;
     data: NodePresets;
-    engines?: NodeEngines;
+  } | null>(null);
+  // The engine button opens the chooser instead, the node's module fixed (ModuleChooserHosts.tsx).
+  const [engineOf, setEngineOf] = useState<{
+    node: string;
+    engines: NodeEngines;
   } | null>(null);
   const [loaded, setLoaded] = useState<Record<string, PresetEntry>>({});
 
   const openPresets = useCallback(
     (node: string, x: number, y: number, engines?: NodeEngines) => {
-      void api
-        .nodePresets(node)
-        .then((data) =>
-          setOpen({
-            node,
-            x,
-            y,
-            data: { ...data, presets: presetsForPeople(data.presets) },
-            engines,
-          }),
-        )
-        // A node with no presets to list still has its engines to offer.
-        .catch(() => {
-          if (engines)
-            setOpen({
-              node,
-              x,
-              y,
-              data: { ref: null, presets: [], scopes: [] },
-              engines,
-            });
-        });
+      if (engines) {
+        setEngineOf({ node, engines });
+        return;
+      }
+      void api.nodePresets(node).then((data) =>
+        setOpen({
+          node,
+          x,
+          y,
+          data: { ...data, presets: presetsForPeople(data.presets) },
+        }),
+      );
     },
     [],
   );
@@ -125,11 +121,22 @@ export function useNodePresets(
           `node preset update ${q(open.node)} ${q(p.scope)} ${q(p.name)}`,
         )
       }
-      engines={open.engines}
-      onEngine={(name) => void runCommand(`node engine ${open.node} ${name}`)}
       onClose={() => setOpen(null)}
     />
   ) : null;
 
-  return { presetNames, openPresets, stepPreset, picker };
+  // Drawn with the catalogue, which the graph's actions fetch: the engines' words and panels are its rows.
+  const engineChooser = (modules: PickerModule[]) =>
+    engineOf ? (
+      <EngineChooser
+        modules={modules}
+        engines={engineOf.engines}
+        onEngine={(name) =>
+          void runCommand(`node engine ${engineOf.node} ${name}`)
+        }
+        onClose={() => setEngineOf(null)}
+      />
+    ) : null;
+
+  return { presetNames, openPresets, stepPreset, picker, engineChooser };
 }

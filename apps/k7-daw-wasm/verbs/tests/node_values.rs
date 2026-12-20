@@ -183,3 +183,37 @@ fn an_engine_is_listed_and_switched() {
     let ran = p.ok("node engine melody");
     assert_eq!(ran.answer.log, ["melody has no engines"]);
 }
+
+#[test]
+fn a_chain_holding_one_use_switches_that_uses_engine() {
+    let mut p = Project::open("note-lane");
+    put(
+        &mut p,
+        "/w/ws/_modules/instruments/macro/module.k7x",
+        "engine(\"plaits\")\n",
+    );
+    put(
+        &mut p,
+        "/w/ws/_modules/instruments/macro/engines/plaits/module.k7x",
+        "extends(\"@engine/mu-plaits\")\n",
+    );
+    put(
+        &mut p,
+        "/w/ws/_modules/instruments/macro/engines/braids/module.k7x",
+        "extends(\"@engine/mu-braids\")\n",
+    );
+    // What the module chooser's pick writes: a chain named for the one use it holds.
+    let solo = format!("{}/chains/solo.k7x", p.dir);
+    put(
+        &mut p,
+        &solo,
+        "steps([id(\"b0f725f9-4050-471a-8757-5e3e3fb3017e\").extends(\"@workspace/instruments/macro\")])\n",
+    );
+    let ran = p.ok("node engine solo");
+    assert_eq!(ran.answer.log, ["solo: braids  [plaits]"]);
+    let ran = p.round_trip("node engine solo braids");
+    assert_eq!(ran.answer.log, ["solo: running engine 'braids'"]);
+    assert_eq!(ran.changed(&p.dir), ["chains/solo.k7x"]);
+    p.ok("node engine solo braids");
+    assert!(p.text("chains/solo.k7x").contains("braids"));
+}

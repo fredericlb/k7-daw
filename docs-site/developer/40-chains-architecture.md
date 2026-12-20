@@ -82,8 +82,8 @@ which assembly boxes are open, and the pending bypasses. `App.tsx` provides the 
 | Minimap Organize | `onOrganize` | `graph organize` |
 
 The line builders are in `apps/k7-daw-frontend/src/nodeInsert.ts`; the placeholder card drawn while
-the commands run is `apps/k7-daw-frontend/src/pendingNode.ts`. The module picker is
-`apps/k7-daw-frontend/src/components/ModulePicker.tsx`; it falls back to pre-writing the command in
+the commands run is `apps/k7-daw-frontend/src/pendingNode.ts`. The module chooser is
+`apps/k7-daw-frontend/src/components/ModuleChooser.tsx`, over what `ModulePicker.tsx` lists; it falls back to pre-writing the command in
 the bar when the catalogue (`GET /module-catalogue`) has not answered.
 
 Right-click menus are derived from the catalogue: `apps/k7-daw-frontend/src/contextMenu.ts` maps the

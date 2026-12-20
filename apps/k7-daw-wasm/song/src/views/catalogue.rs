@@ -3,8 +3,9 @@
 
 use super::{Spend, capped_finding};
 use crate::files::Finding;
-use crate::modules::types::split_module_key;
+use crate::modules::types::{ENGINES_DIR, split_module_key};
 use crate::modules::{LoadedModule, ModuleKind, Vocabulary, base_module_refs};
+use crate::resolve::{current_engine, engine_names};
 use crate::roots::{Roots, spell};
 use crate::source::path::join;
 use crate::source::{Kind, Source, SourceError};
@@ -25,6 +26,23 @@ pub fn panel_of(m: &LoadedModule) -> Option<Panel> {
     let side = |n: u64| u32::try_from(n).unwrap_or(u32::MAX);
     let (cols, rows) = (side(ui.cols.0), side(ui.rows.0));
     (cols > 0 && rows > 0).then_some(Panel { cols, rows })
+}
+
+/// One engine a module runs as, as the picker shows it beside its module.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct CatalogueEngine {
+    pub name: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub description: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub panel: Option<Panel>,
+    /// Its own module file, absolute like the module's `path`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub path: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -53,6 +71,76 @@ pub struct CatalogueModule {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub panel: Option<Panel>,
+    /// The module file's closing comment, what a person reads before picking it (`docs/moduleCatalogue.md`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub description: Option<String>,
+    /// Its engines, the one it runs by default first; empty for a module that runs as one thing.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<Vec<CatalogueEngine>>", optional))]
+    pub engines: Vec<CatalogueEngine>,
+}
+
+/// The most of a description a row carries.
+const DESCRIPTION_MAX: usize = 400;
+
+/// The comment lines a module file ENDS with, joined: by convention the sentence that says what it is.
+pub fn description_of(text: &str) -> Option<String> {
+    let mut lines: Vec<&str> = Vec::new();
+    for line in text.lines().rev() {
+        let line = line.trim();
+        if line.is_empty() && lines.is_empty() {
+            continue;
+        }
+        match line.strip_prefix("//") {
+            Some(c) => lines.push(c.trim()),
+            None => break,
+        }
+    }
+    // A file that is nothing but comments has its header, not a closing sentence.
+    if lines.is_empty() || text.lines().all(|l| l.trim().is_empty() || l.trim().starts_with("//")) {
+        return None;
+    }
+    lines.reverse();
+    let joined = lines.join(" ");
+    let mut out: String = joined.chars().take(DESCRIPTION_MAX).collect();
+    if out.len() < joined.len() {
+        out.push('…');
+    }
+    (!out.is_empty()).then_some(out)
+}
+
+/// The description of the module file at `file`, none when it cannot be read.
+fn described(source: &dyn Source, file: &str) -> Option<String> {
+    source.read_text(file).ok().as_deref().and_then(description_of)
+}
+
+/// A module's engines for the picker, each with its own description and panel, read beside the module file.
+fn engines_of(source: &dyn Source, v: &Vocabulary, m: &LoadedModule, file: Option<&str>) -> Vec<CatalogueEngine> {
+    let dir = file.and_then(|f| f.rsplit_once('/')).map(|(d, _)| d);
+    let mut names = engine_names(m);
+    if let Some(at) = current_engine(m).and_then(|c| names.iter().position(|n| *n == c)) {
+        let current = names.remove(at);
+        names.insert(0, current);
+    }
+    names
+        .into_iter()
+        .map(|name| {
+            let engine = m
+                .engine_refs
+                .as_ref()
+                .and_then(|r| r.get(&name))
+                .and_then(|r| v.modules.get(r));
+            let path = dir.map(|d| join(&join(&join(d, ENGINES_DIR), &name), "module.k7x"));
+            let description = path.as_deref().and_then(|f| described(source, f));
+            CatalogueEngine {
+                panel: engine.and_then(panel_of),
+                description,
+                path,
+                name,
+            }
+        })
+        .collect()
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -148,8 +236,17 @@ pub fn module_catalogue(
             .and_then(|p| p.name.clone())
             .filter(|n| !n.is_empty());
         let extends = m.authored.extends.clone().filter(|e| !e.is_empty());
-        let weight =
-            r.len() + name.len() + path.as_ref().map_or(0, String::len) + plugin.as_ref().map_or(0, String::len);
+        let description = path.as_deref().and_then(|f| described(source, f));
+        let engines = engines_of(source, v, m, path.as_deref());
+        let weight = r.len()
+            + name.len()
+            + path.as_ref().map_or(0, String::len)
+            + plugin.as_ref().map_or(0, String::len)
+            + description.as_ref().map_or(0, String::len)
+            + engines
+                .iter()
+                .map(|e| e.name.len() + e.description.as_ref().map_or(0, String::len))
+                .sum::<usize>();
         if !spend.bytes(weight) {
             break;
         }
@@ -168,6 +265,8 @@ pub fn module_catalogue(
             nodes: nodes.get(r.as_str()).copied().unwrap_or(0),
             has_ui: m.authored.ui.is_some(),
             panel: panel_of(m),
+            description,
+            engines,
         });
     }
     items.sort_by(|a, b| a.ref_.cmp(&b.ref_));

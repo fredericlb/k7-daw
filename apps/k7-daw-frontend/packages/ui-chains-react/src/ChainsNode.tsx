@@ -138,7 +138,7 @@ function NodeInner({
   // The engines the node can run as, when there is a choice and a host to ask — the dropdown's left bar.
   const engines =
     onEngine && n.module && n.engines && n.engines.length > 1
-      ? { names: n.engines, current: n.engine ?? n.engines[0] }
+      ? { names: n.engines, current: n.engine ?? n.engines[0], uses: n.uses }
       : undefined;
   // A module USED by reference has presets; a self-contained one or `@meta`'s has none.
   const hasPresets =

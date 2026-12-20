@@ -69,8 +69,10 @@ requires the right to edit that library (see [Libraries](./44-libraries.md)).
 
 Some modules hold several **engines**: different DSPs for the same job, each with its own panel.
 The compressor module, for instance, can run as Tracktion's compressor, Surge, Vari-Mu and more.
-A card with engines shows an engine dropdown; switching keeps the knob values of each engine
-separately.
+A card with engines shows the engine it runs as at the start of its header's second line. Click it
+and the module chooser opens on that module: its engines in a column, the card each one draws and
+what it says about itself beside them; **Use this engine** (or a double-click) switches. Switching
+keeps the knob values of each engine separately. The presets have their own button beside it.
 
 ```text
 node engine vox-comp vari-mu

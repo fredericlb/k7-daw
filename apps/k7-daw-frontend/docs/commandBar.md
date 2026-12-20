@@ -318,7 +318,8 @@ under the row the same way.
 
 ## `ModulePicker.tsx` — "which module?"
 
-Opened by the `+` on a graph arrow, before the command bar sees anything. The pick RUNS, like
+What the module chooser lists, drawn as a popin with the engines and a preview beside it
+([moduleChooser.md](moduleChooser.md)). Opened by the `+` on a graph arrow, before the command bar sees anything. The pick RUNS, like
 `ContextMenu`'s entries and unlike everything else here: a node names itself
 (`<lane>_<module>_<n>`, see `apps/k7-daw-wasm/song/docs/nodes.md`), so nothing is left for a person to
 supply and stopping at the bar would be asking them to press Enter on a line they did not write.

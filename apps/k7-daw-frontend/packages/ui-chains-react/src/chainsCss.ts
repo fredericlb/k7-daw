@@ -362,7 +362,7 @@ const CSS = `
 .dgx-load.inbar { position:static; }
 .dgx-footk { display:block; width:16px; height:16px; }
 .dgx-alt.on { color:var(--ground); background:var(--sand); border-color:var(--sand); cursor:default; }
-/* The header's one dropdown — engine and preset — on its second line; JS sets its least width (PresetButton.tsx). */
+/* The header's second line — the engine and the preset — as pills; JS sets the preset's least width (PresetButton.tsx). */
 .dgx-engine { flex:none; height:15px; padding:0 4px; border-radius:8px; font:9px/13px ui-monospace,monospace;
   cursor:pointer; color:var(--sand); background:var(--card); border:1px solid var(--line);
   text-overflow:ellipsis; overflow:hidden; white-space:nowrap; }
@@ -371,9 +371,10 @@ const CSS = `
 .dgx-preset { display:flex; align-items:center; gap:2px; color:var(--faint); flex:1 1 auto; max-width:300px; }
 .dgx-preset.on { color:var(--sand); }
 .dgx-preset span { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; text-align:left; }
-/* The engine, leading the one dropdown: what the module runs AS, before which settings it runs with. */
-.dgx-preset-eng { flex:none; max-width:60px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
-  font-weight:600; color:var(--text); padding-right:4px; border-right:1px solid var(--line); margin-right:2px; }
+/* The engine, leading the line: what the module runs AS, before which settings it runs with; it opens the chooser. */
+.dgx-engine-pick { display:flex; align-items:center; gap:2px; max-width:90px; color:var(--text); }
+.dgx-engine-pick b { min-width:0; overflow:hidden; text-overflow:ellipsis; font-weight:600; }
+.dgx-engine-pick svg { flex:none; width:9px; height:9px; }
 .dgx-preset svg { flex:none; width:9px; height:9px; }
 /* The previous and next arrows after it: a pill each, the width of the arrow. */
 .dgx-preset-step { width:15px; padding:0; display:grid; place-items:center; color:var(--dim); margin-left:-4px; }

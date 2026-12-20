@@ -1216,6 +1216,7 @@ export default function App({
     openPresets,
     stepPreset,
     picker: presetPicker,
+    engineChooser,
   } = useNodePresets(runCommand, shellGraph?.chains);
 
   // One note through a lane, off the engine link: an SFZ kit's pad on the graph, as the piano roll's click.
@@ -2091,7 +2092,12 @@ export default function App({
               pickMenuItem={pickMenuItem}
               pickRadial={pickRadial}
               setMenuHint={setMenuHint}
-              presetPicker={presetPicker}
+              presetPicker={
+                <>
+                  {presetPicker}
+                  {engineChooser(baseModules)}
+                </>
+              }
               liveCardProps={liveCardProps}
               baseModules={baseModules}
               onModulePick={onModulePick}

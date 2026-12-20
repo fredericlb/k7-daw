@@ -1,13 +1,12 @@
-// PresetPicker.tsx — "which preset?", asked by a node's one dropdown on the graph. The same popup as
-// the module and asset pickers, with a header of its own — SAVE the node as a new preset, kept in the
-// workspace or a library, and UPDATE the one last loaded — and, for a module with several engines, a
-// left bar to pick the ENGINE. Every action is a verb the caller runs. See apps/k7-daw-wasm/song/docs/userPresets.md.
+// PresetPicker.tsx — "which preset?", asked by a node's preset button on the graph. The same popup as
+// the asset picker, with a header of its own — SAVE the node as a new preset, kept in the workspace or a
+// library, and UPDATE the one last loaded. The engine is chosen apart, in the module chooser.
+// Every action is a verb the caller runs. See apps/k7-daw-wasm/song/docs/userPresets.md.
 
 import { isPresetName } from "@studio/k7-wasm/schema";
 import type { NodePresets, PresetEntry } from "@studio/k7-wasm/types";
 import { fuzzyScores } from "@studio/k7-wasm/ui";
 import { RefreshCw, Save } from "@studio/ui/icons";
-import type { NodeEngines } from "@studio/ui-chains-react";
 import { byPeople } from "@studio/web-protocol/tree";
 import { useState } from "react";
 import { m } from "../paraglide/messages.js";
@@ -63,8 +62,6 @@ export function PresetPicker({
   onApply,
   onSave,
   onUpdate,
-  engines,
-  onEngine,
   onClose,
 }: {
   x: number;
@@ -77,13 +74,8 @@ export function PresetPicker({
   onApply: (p: PresetEntry) => void;
   onSave: (name: string, scope: string) => void;
   onUpdate: (p: PresetEntry) => void;
-  /** The engines the node runs as, when there is a choice: the left bar. */
-  engines?: NodeEngines;
-  onEngine?: (name: string) => void;
   onClose: () => void;
 }) {
-  // The engine asked for, lit at once: the popup stays open, so a preset can be picked for it next.
-  const [engine, setEngine] = useState(engines?.current);
   const [name, setName] = useState("");
   const [scope, setScope] = useState(data.scopes[0] ?? "workspace");
   const clean = name.trim();
@@ -103,7 +95,7 @@ export function PresetPicker({
       ? current
       : undefined;
 
-  // A module with no presets at all (a self-contained one) still opens for its engines, without the save row.
+  // A module with no presets at all (a self-contained one) has no save row.
   const header = !data.scopes.length ? undefined : (
     <div className="flex flex-col gap-1 pb-1 pt-0.5">
       <div className="flex items-center gap-1">
@@ -164,36 +156,6 @@ export function PresetPicker({
     </div>
   );
 
-  const aside = engines && (
-    <div
-      className="mr-1 flex max-h-[min(28rem,80vh)] flex-col overflow-y-auto rounded-md border border-hairline bg-menu py-1 text-sm shadow-md"
-      role="menu"
-      aria-label={m["preset.engine"]()}
-    >
-      <div className="px-3 pb-1 text-[11px] uppercase tracking-wide text-fg-2">
-        {m["preset.engine"]()}
-      </div>
-      {engines.names.map((name) => (
-        <button
-          key={name}
-          type="button"
-          role="menuitemradio"
-          aria-checked={name === engine}
-          onClick={() => {
-            if (name === engine) return;
-            setEngine(name);
-            onEngine?.(name);
-          }}
-          className={`px-3 py-1 text-left font-mono hover:bg-row hover:text-fg-1 ${
-            name === engine ? "bg-row text-fg-1" : ""
-          }`}
-        >
-          {name}
-        </button>
-      ))}
-    </div>
-  );
-
   return (
     <TreePicker<PresetEntry>
       x={x}
@@ -210,7 +172,6 @@ export function PresetPicker({
       onPick={onApply}
       onClose={onClose}
       header={header}
-      aside={aside}
     />
   );
 }

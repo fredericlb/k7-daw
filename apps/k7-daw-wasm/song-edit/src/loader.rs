@@ -89,6 +89,23 @@ pub fn load_module_refs(fs: &dyn Fs, env: &Env, dir: &str) -> Res<Arc<Vocabulary
     Cache::new().vocabulary(fs, &roots).map_err(src)
 }
 
+/// The node `key` names: itself when it is one, else the one use held by the chain of that name, as a `+` pick makes it.
+///
+/// # Errors
+/// A read the source refuses.
+pub fn node_key(fs: &dyn Fs, env: &Env, dir: &str, key: &str) -> Res<String> {
+    let roots = roots_for(fs, env, dir);
+    let nodes = load_nodes(fs, &mut Cache::new(), &roots).map_err(src)?.nodes;
+    if nodes.contains_key(key) {
+        return Ok(key.to_owned());
+    }
+    let mut uses = nodes.iter().filter(|(_, m)| m.chain.as_deref() == Some(key));
+    Ok(match (uses.next(), uses.next()) {
+        (Some((k, _)), None) => k.clone(),
+        _ => key.to_owned(),
+    })
+}
+
 /// One node resolved as the compile resolves it, or None when `key` names no node.
 ///
 /// # Errors

@@ -246,3 +246,60 @@ fn a_root_named_twice_is_read_once_and_the_later_root_of_a_namespace_wins() {
     assert!(row(&l, "@lib/audio/n").is_some());
     assert!(row(&l, "@lib/audio/m").is_none());
 }
+
+#[test]
+fn a_row_carries_its_closing_comment_and_its_engines_the_default_first() {
+    let mut files = workspace();
+    files.extend([
+        (
+            "ws/_modules/instruments/strings/module.k7x",
+            "// strings — a header comment, not the description\nengine(\"violins\")\n// A string section.\n// Two lines read as one.\n",
+        ),
+        (
+            "ws/_modules/instruments/strings/engines/cellos/module.k7x",
+            "plugin({ type: \"internal\", name: \"cellos\" })\nui({ cols: 4, rows: 2, widgets: {} })\n// A cello section.\n",
+        ),
+        (
+            "ws/_modules/instruments/strings/engines/violins/module.k7x",
+            "plugin({ type: \"internal\", name: \"violins\" })\n// A violin section.\n",
+        ),
+    ]);
+    let l = catalogue(&files, &mem_world_roots());
+    let strings = row(&l, "@workspace/instruments/strings").expect("strings");
+    assert_eq!(
+        strings.description.as_deref(),
+        Some("A string section. Two lines read as one.")
+    );
+    let engines: Vec<_> = strings
+        .engines
+        .iter()
+        .map(|e| (e.name.as_str(), e.description.as_deref()))
+        .collect();
+    assert_eq!(
+        engines,
+        [
+            ("violins", Some("A violin section.")),
+            ("cellos", Some("A cello section."))
+        ]
+    );
+    assert_eq!(strings.engines[1].panel.map(|p| (p.cols, p.rows)), Some((4, 2)));
+    let cellos = strings.engines[1].path.as_deref().expect("a file");
+    assert!(
+        cellos.ends_with("_modules/instruments/strings/engines/cellos/module.k7x"),
+        "{cellos}"
+    );
+    // A module that ends with code says nothing, and runs as one thing.
+    let reverb = row(&l, "@workspace/audio/reverb").expect("reverb");
+    assert!(reverb.description.is_none() && reverb.engines.is_empty());
+    assert!(serde_json::to_value(reverb).expect("json").get("engines").is_none());
+}
+
+#[test]
+fn a_description_is_the_comment_a_file_ends_with() {
+    use song::views::catalogue::description_of;
+    assert_eq!(description_of("x(1)\n// One.\n\n"), Some("One.".into()));
+    assert_eq!(description_of("// only a header\n// and more\n"), None);
+    assert_eq!(description_of("x(1)\n"), None);
+    let long = format!("x(1)\n// {}\n", "a".repeat(500));
+    assert!(description_of(&long).expect("cut").ends_with('…'));
+}

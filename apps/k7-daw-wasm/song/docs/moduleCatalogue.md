@@ -25,6 +25,12 @@ Each row carries `panel`, the grid size of the module's panel when it has one, a
 `listBaseModuleRefs`: the picker draws the card of a node being created before that node exists,
 and a card is as big as its grid (`apps/k7-daw-frontend/docs/chainsGraph.md`).
 
+Each row also carries `description`, the comment lines its module file ENDS with — by convention the
+sentence that says what the module is, its download and licence included — and `engines`, each with its
+own description, panel and file, the engine the module runs by default first. The module chooser shows
+both beside the card (`apps/k7-daw-frontend/docs/moduleChooser.md`); a file that is only comments has a header, not a closing
+sentence, and says nothing.
+
 Generics only. A node (`IN:in-2`, a channel; a preset variant) has no face of its own — `loadModules`
 takes a widget grid whole from the generic, so a `ui:` written on a node is ignored — and a builder aimed
 at one would edit nothing. Nodes are a count on their generic's row instead.

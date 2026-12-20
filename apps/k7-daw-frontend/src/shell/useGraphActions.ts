@@ -161,6 +161,9 @@ export function useGraphActions({
             ref: m.ref,
             category: m.category,
             panel: m.panel,
+            description: m.description,
+            engines: m.engines,
+            path: m.path,
           })),
           ...refs.filter((r) => !known.has(r.ref)),
         ]);
@@ -204,7 +207,7 @@ export function useGraphActions({
     [setModulePicker],
   );
   const onModulePick = useCallback(
-    (pick: ModulePick) => {
+    (pick: ModulePick, engine?: string) => {
       // Read at pick time: the open picker is the store's, and this callback keeps one identity.
       const modulePicker = shell.getState().modulePicker;
       if (!modulePicker) return;
@@ -246,6 +249,11 @@ export function useGraphActions({
       if (pick.camera)
         void created.then(() =>
           runCommandRef.current(`node param ${node} @camera ${pick.camera}`),
+        );
+      // An engine other than the module's default, chosen with it: the node is born, then switched.
+      else if (engine)
+        void created.then(() =>
+          runCommandRef.current(`node engine ${node} ${engine}`),
         );
       else void created;
     },

@@ -10,10 +10,14 @@ type in the command bar.
 
 ### On a cable
 
-Hover a cable: a `+` appears at its middle. Click it and the **module picker** opens. It browses
-your modules by namespace, then type, then category, with a search field at the top for when you
-already know the name. Pick a module and the new node is spliced into that cable, between its two
-ends. The picker also offers **new curve…**, since an automation curve is a node too.
+Hover a cable: a `+` appears at its middle. Click it and the **module chooser** opens, a window
+in three parts. On the left, your modules, grouped by where they come from, their type and their
+category, with a search field at the top for when you already know the name. In the middle, the
+**engines** of the module you highlighted — `violins`, `cellos`, `harp` for the strings — its
+default first. On the right, the card the node will be, with what the module says about itself
+(its sound, its licence, the size of its download). Arrow keys walk the modules; **Add**, Enter or
+a double-click splices the new node into that cable, between its two ends, running the engine you
+chose. The chooser also offers the inputs and **new curve…**, since an automation curve is a node too.
 
 While the commands run, a placeholder card stands where the node will land.
 
@@ -27,7 +31,7 @@ splices the node `wah` into the cable from `melody` to `OUT`.
 
 ### On empty canvas
 
-Right-click empty canvas: the same picker opens, and the node is created where you clicked,
+Right-click empty canvas: the same chooser opens, and the node is created where you clicked,
 wired to nothing. Connect it afterwards with a cable.
 
 ### In a module row

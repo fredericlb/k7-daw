@@ -211,19 +211,31 @@ pub fn catalogue(ctx: &Ctx, text: &str) -> Option<String> {
     let space = Space::open(&ctx.home, &ctx.root);
     for row in &mut rows {
         let row = row.as_object_mut()?;
-        match row.get("path") {
-            Some(Value::String(p)) if !p.is_empty() => {
-                let rel = to_rel(&space, p);
-                row.insert("path".into(), Value::String(rel));
+        relative_path(&space, row)?;
+        // An engine's own file is spelled the same way as its module's.
+        if let Some(Value::Array(engines)) = row.get_mut("engines") {
+            for engine in engines {
+                relative_path(&space, engine.as_object_mut()?)?;
             }
-            Some(Value::Null | Value::String(_)) => {
-                row.shift_remove("path");
-            }
-            None => {}
-            Some(_) => return None,
         }
     }
     Some(k7_sync::json::stringify(&Value::Array(rows)))
+}
+
+/// One object's `path` made workspace-relative, or dropped when empty; None when it is not a string.
+fn relative_path(space: &Space, row: &mut serde_json::Map<String, Value>) -> Option<()> {
+    match row.get("path") {
+        Some(Value::String(p)) if !p.is_empty() => {
+            let rel = to_rel(space, p);
+            row.insert("path".into(), Value::String(rel));
+        }
+        Some(Value::Null | Value::String(_)) => {
+            row.shift_remove("path");
+        }
+        None => {}
+        Some(_) => return None,
+    }
+    Some(())
 }
 
 /// What one ask is made of natively: the session's key and the disk it reads, beside the ask itself.

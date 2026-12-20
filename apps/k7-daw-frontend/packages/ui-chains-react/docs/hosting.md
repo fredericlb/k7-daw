@@ -135,12 +135,12 @@ clear go down the socket while save is a command (`apps/k7-daw-engine/k7-runtime
 one more: a module's own field has no optimistic value, so the reload is the only feedback the
 control ever gets.
 
-### `onPresets` and `presetNames` — a dropdown whose list the host draws
+### `onPresets` and `presetNames` — buttons whose lists the host draws
 
-A node's second header line holds ONE dropdown, its engine and its preset, and it is only a BUTTON:
-pressing it reports the node, a viewport point and — when the module runs as more than one engine and
-the host gave `onEngine` — the engines and which is on, and the host draws the list there: the
-presets, and a left bar of the engines whose pick is the host's `node engine`. The list is
+A node's second header line holds its engine, when it has a choice, and its preset, and both are only
+BUTTONS: pressing one reports the node and a viewport point — and, for the engine, the engines, which
+is on and the module the node uses — and the host draws what opens there: for the engine, a chooser
+whose pick is the host's `node engine`; for the preset, the presets. The presets' list is
 the host's because what a preset is, where it is kept and how saving one is written are all
 file-service matters (`apps/k7-daw-wasm/song/docs/userPresets.md`), and because its header — save the node
 as a new preset, update the one loaded — is the host's commands. Same split as `onAssetBrowse`.

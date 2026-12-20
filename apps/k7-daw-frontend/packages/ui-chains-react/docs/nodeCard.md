@@ -130,14 +130,14 @@ The top line is the MODULE's name, and nothing else on a module card: its TAGS (
 the plugin failed to load, first because a fault outranks a state; the snowflake when it is frozen)
 and its cost are in the bottom bar's centre. A card with no bottom bar — a strip — keeps them beside
 its name, each a set width (`FREEZE_TAG_W` for both discs) counted in the width `headerNameW` leaves
-the name, and the cost on the header's bottom border. The second line is what the ENGINE does with the node — ONE dropdown (`PresetButton`) saying what it
-runs as (`apps/k7-daw-wasm/song/docs/engines.md`) and with which preset, opening one list the host draws: the
-presets, and a left bar of the engines when there is a choice. Two dropdowns side by side were two
-places to look for "how is this module set up", and the engine bar beside the presets keeps the pick
-and what it changes in one popup. The button's LEAST width is set, `presetButtonW` — the preset's
-room plus the longest engine name's when there are engines — and it takes the line's free width
-from there, capped at 300 px: a preset name like `Polysynths - Analyse` is the whole point of the
-button, and a fixed 70 px cut every one of them to its first word. Two arrows follow it when the
+the name, and the cost on the header's bottom border. The second line is what the ENGINE does with the node: what it runs as
+(`apps/k7-daw-wasm/song/docs/engines.md`), a pill drawn only when there is a choice, and with which
+preset (`PresetButton`). Each opens what the host draws: the engine pill a chooser that SHOWS each
+engine — its card and its words — since a name alone (`stage-73-v2`) does not say what a pick will
+sound or look like; the preset pill the presets' list. The preset's LEAST width is set,
+`PRESET_BUTTON_W`, and it takes the line's free width from there, capped at 300 px: a preset name like
+`Polysynths - Analyse` is the whole point of the button, and a fixed 70 px cut every one of them to
+its first word. Two arrows follow it when the
 module has presets, and the host given `onPresetStep` loads the previous or next one: browsing a
 shelf of six hundred patches one popup at a time is no way to listen through it.
 

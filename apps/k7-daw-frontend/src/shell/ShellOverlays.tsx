@@ -32,7 +32,7 @@ import {
 } from "../components/EngineSyncFailedDialog";
 import { HelpPage } from "../components/HelpPage";
 import { ImportDialog } from "../components/ImportDialog";
-import { ModulePicker } from "../components/ModulePicker";
+import { AddModuleChooser } from "../components/ModuleChooserHosts";
 import { RadialMenu } from "../components/RadialMenu";
 import { TapChainEditor } from "../components/TapChainEditor";
 import { TrackModulesPane } from "../components/TrackModulesPane";
@@ -291,10 +291,8 @@ export function ShellOverlays({
           name="module picker"
           onClose={() => setModulePicker(null)}
         >
-          <ModulePicker
-            x={modulePicker.x}
-            y={modulePicker.y}
-            baseModules={baseModules}
+          <AddModuleChooser
+            modules={baseModules}
             onPick={onModulePick}
             onClose={() => setModulePicker(null)}
           />

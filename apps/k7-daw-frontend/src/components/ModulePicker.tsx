@@ -1,16 +1,15 @@
-// ModulePicker.tsx — "which module?", asked by the `+` on a graph arrow before the
-// command bar sees anything. Browses namespace -> type -> category -> module (the
-// catalogue's own shape), with a search field at the root for when you can already name
-// it. Only BASE modules and never `@engine`, and nothing is run — it pre-writes. See
-// docs/commandBar.md.
+// ModulePicker.tsx — what "which module?" offers, for the module chooser (ModuleChooser.tsx): the catalogue
+// filed namespace -> type -> category -> module, the inputs and a new curve beside it, and the search over
+// them. Only BASE modules and never `@engine`, and nothing is run — it pre-writes. See docs/commandBar.md.
 
 import { isEngineRef } from "@studio/k7-wasm/schema";
 import { fuzzyScores } from "@studio/k7-wasm/ui";
+import type { CatalogueEngine } from "@studio/web-protocol";
 import { REMOTE_CAMERA_PREFIX } from "@studio/web-protocol/cameras";
 import { byPeople } from "@studio/web-protocol/tree";
 import { m as msg } from "../paraglide/messages.js";
 import type { PanelSize } from "../pendingNode";
-import { type TreeNode, TreePicker } from "./TreePicker";
+import type { TreeNode } from "./TreePicker";
 
 /** What the picker BROWSES: a module's ref plus its type folder — CARRIED, since a flat ref (`@ns/adt`) spells no folder. */
 export interface PickerModule {
@@ -19,6 +18,11 @@ export interface PickerModule {
   category?: string;
   /** Its panel grid, when it draws one — what the card is sized by before the node exists. */
   panel?: PanelSize;
+  /** What its catalogue row says of it, for the chooser's preview (moduleChooserModel.ts). */
+  description?: string;
+  engines?: CatalogueEngine[];
+  /** Its module file, workspace-relative. */
+  path?: string;
 }
 
 /** What the picker hands back. */
@@ -124,6 +128,11 @@ function inputBranch(): TreeNode<ModulePick> {
       },
     ],
   };
+}
+
+/** What the pickers offer beside the catalogue: the inputs a graph starts from, and a new curve. */
+export function extraBranches(): TreeNode<ModulePick>[] {
+  return [inputBranch(), curveBranch()];
 }
 
 /** The `@engine` catalogue is not offered HERE: a built-in is what a module extends, not a node to drop — docs/commandBar.md. */
@@ -307,35 +316,4 @@ export function searchBuiltins(query: string): TreeNode<ModulePick>[] {
       ),
     )
     .map((n) => ({ ...n, key: `s:${n.key}` }));
-}
-
-/** The `+` on a graph arrow: browse namespace → type → category → module, or search. */
-export function ModulePicker({
-  x,
-  y,
-  baseModules,
-  onPick,
-  onClose,
-}: {
-  x: number; // viewport coords of the `+` that opened it
-  y: number;
-  baseModules: (PickerModule | string)[];
-  onPick: (pick: ModulePick) => void;
-  onClose: () => void;
-}) {
-  return (
-    <TreePicker<ModulePick>
-      x={x}
-      y={y}
-      tree={[...buildTree(baseModules), inputBranch(), curveBranch()]}
-      search={(q) => [...searchBuiltins(q), ...searchModules(baseModules, q)]}
-      searchLimit={SEARCH_LIMIT}
-      placeholder={msg["module.search"]()}
-      menuLabel={msg["module.menu"]()}
-      searchLabel={msg["module.searchLabel"]()}
-      emptyLabel={msg["module.noMatch"]()}
-      onPick={onPick}
-      onClose={onClose}
-    />
-  );
 }
